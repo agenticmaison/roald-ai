@@ -21,5 +21,9 @@
   "errors": {
     "generic": "Something went wrong.",
     "retry": "Try again"
+  },
+  "ui": {
+    "close": "Close",
+    "loading": "Loading"
   }
 }
