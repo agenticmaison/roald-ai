@@ -9,6 +9,8 @@ Roald is a web app for business owners and department heads in Hong Kong. A user
 - `packages/internationalization`: `messages/en.json` and `messages/zh-Hant.json`, plus locale helpers. Uses next-intl.
 - `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
 - `packages/email`: Resend client.
+- `packages/database`: Postgres via `pg`. `getPool()`, `query()`, `transaction()` (server-only). Plain SQL migrations in `migrations/NNNN_description.sql`, applied by `scripts/migrate.ts` and tracked with checksums in `schema_migrations`; never edit an applied file.
+- `docker-compose.yml`: local Postgres 17, credentials from the git-ignored root `.env`.
 - `packages/next-config`, `packages/seo`, `packages/typescript-config`: shared config.
 
 ## Commands
@@ -19,9 +21,13 @@ npm run build
 npm run typecheck
 npm run test
 npm run check      # Biome via ultracite; `npm run fix` to autofix
+npm run db:up      # start local Postgres (Docker) and wait until healthy
+npm run db:down    # stop it (data stays in the named volume)
+npm run db:migrate # apply pending migrations to DATABASE_URL
+npm run db:new -- create_things   # next numbered empty migration
 ```
 
-Copy `apps/*/.env.example` to `.env.local` before running.
+Copy `.env.example` to `.env` (Docker Postgres) and `apps/*/.env.example` to `.env.local` before running. The migrate script reads `DATABASE_URL` from the shell, `packages/database/.env`, or `apps/app/.env.local`. The database integration test runs only when `DATABASE_URL` is set to a local database.
 
 ## Engineering conventions (from the plan; follow them in every change)
 

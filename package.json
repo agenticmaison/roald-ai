@@ -8,6 +8,10 @@
     "fix": "ultracite fix",
     "test": "turbo test",
     "typecheck": "turbo typecheck",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w @repo/database",
+    "db:new": "npm run new -w @repo/database --",
     "clean": "git clean -xdf node_modules"
   },
   "devDependencies": {
