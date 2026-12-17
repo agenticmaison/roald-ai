@@ -7,6 +7,7 @@
     "start": "next start -p 3000",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false",
+    "test": "vitest run",
     "e2e": "playwright test"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "@repo/log": "*",
     "@repo/model": "*",
     "@repo/next-config": "*",
+    "@repo/ops": "*",
     "@repo/scope": "*",
     "@repo/search": "*",
     "@repo/seo": "*",
@@ -43,6 +45,7 @@
     "@types/react-dom": "19.3.0",
     "pg": "8.23.1",
     "tailwindcss": "4.3.5",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }

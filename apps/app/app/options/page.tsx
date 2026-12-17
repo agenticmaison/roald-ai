@@ -8,6 +8,7 @@ import { launchOfferOpen, optionsPageData } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Page } from "@/components/page";
 import { OptionsView } from "./options-view";
 
 // The options page (screen 4): three options on the left, the selected
@@ -52,7 +53,7 @@ const OptionsPage = async () => {
   const t = await getTranslations("app.options");
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 pt-6 pb-16">
+    <Page className="gap-8 pt-6 pb-16">
       <div className="flex flex-col gap-3">
         <span className="label-caps">
           {data.round > 1 ? t("labelRound", { round: data.round }) : t("label")}
@@ -61,7 +62,7 @@ const OptionsPage = async () => {
         <p className="max-w-prose text-muted-foreground">{t("intro")}</p>
       </div>
       <OptionsView data={data} />
-    </main>
+    </Page>
   );
 };
 

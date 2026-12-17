@@ -10,11 +10,16 @@ import { E2E } from "../playwright.config";
 // then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
 // options page with Roald's pick selected, another option, both languages,
 // a "Not right? Tell Roald" round, choosing a build, and the options-ready
-// emails in the server log. Screenshots go to docs/interview/ and
-// docs/synthesis/.
+// emails in the server log; then Sean's review screen (/ops): a 404 for the
+// user, the interview in full for the operator, a price review, invoiced
+// and paid marks, and the gate at 1 of 10. Screenshots go to
+// docs/interview/, docs/synthesis/ and docs/ops/.
 
 const SHOTS = "../../docs/interview";
 const SYNTH_SHOTS = "../../docs/synthesis";
+const OPS_SHOTS = "../../docs/ops";
+const HTTPS = /^https:\/\//;
+const COPY_EMAILS = /Copy all \d+ emails/;
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
 const HOST = "acme-trading.localhost";
@@ -61,6 +66,26 @@ const answer = async (page: Page, text: string) => {
 
 const progress = (page: Page) => page.getByTestId("progress-count");
 
+interface Box {
+  width: number;
+  x: number;
+}
+
+// The header and the page content share one page width: the wordmark sits
+// on the content's left edge, and on full-width pages the language switch
+// sits on its right edge.
+const expectAligned = async (p: Page, bothEdges = false) => {
+  const brand = (await p.locator("header > a").boundingBox()) as Box;
+  const language = (await p.locator("header > form").boundingBox()) as Box;
+  const content = (await p.locator("main > div").first().boundingBox()) as Box;
+  expect(Math.abs(brand.x - content.x)).toBeLessThanOrEqual(1);
+  if (bothEdges) {
+    expect(
+      Math.abs(language.x + language.width - (content.x + content.width))
+    ).toBeLessThanOrEqual(1);
+  }
+};
+
 const signIn = async (browser: Browser, email: string, mobile: boolean) => {
   const context = await browser.newContext({
     baseURL: E2E.appUrl,
@@ -93,6 +118,7 @@ test("an interview from sign-up to a chosen build", async ({
 
   // Sign up and confirm the email with the link from the server log.
   await page.goto("/sign-up");
+  await expectAligned(page);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByLabel("Business name").fill("Acme Trading");
@@ -115,6 +141,7 @@ test("an interview from sign-up to a chosen build", async ({
     "Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong."
   );
   await expect(progress(page)).toHaveText("0 of 5 covered");
+  await expectAligned(page);
   await page.screenshot({
     path: `${SHOTS}/opening-desktop.png`,
     style: HIDE_DEV,
@@ -217,6 +244,7 @@ test("an interview from sign-up to a chosen build", async ({
     style: HIDE_DEV,
   });
   await page.goto("/interview/done");
+  await expectAligned(page);
   await expect(
     page.locator('[data-testid="steps"] li[data-state="done"]').first()
   ).toBeVisible();
@@ -232,6 +260,7 @@ test("an interview from sign-up to a chosen build", async ({
   // The options page: three options, Roald's pick selected, its scope beside.
   const options = page.getByTestId("option");
   await expect(options).toHaveCount(3);
+  await expectAligned(page, true);
   await expect(options.nth(0)).toContainText("Order inbox");
   const pick = page.locator('[data-testid="option"][data-pick="true"]');
   await expect(pick).toHaveCount(1);
@@ -443,4 +472,226 @@ test("an interview from sign-up to a chosen build", async ({
     "synthesis",
     "website_read",
   ]);
+
+  // ------------------------------------------------ Sean's review screen
+
+  // The user who just chose a build is not an operator: every /ops page
+  // and route is a plain 404.
+  for (const path of [
+    "/ops",
+    "/ops/invites",
+    "/ops/interviews",
+    `/ops/interviews/${interviewId}`,
+    "/ops/usage",
+  ]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+  }
+  for (const path of ["/api/ops/choice", "/api/ops/price-review"]) {
+    const response = await page.request.post(path, {
+      data: { interviewId, action: "mark_paid" },
+    });
+    expect(response.status(), path).toBe(404);
+  }
+
+  // The operator: an account whose verified email is in OPERATOR_EMAILS.
+  await db.query('DELETE FROM "user" WHERE email = $1', [E2E.operatorEmail]);
+  await db.query(
+    `INSERT INTO invite_requests (email, locale) VALUES ('e2e-invite@example.com', 'zh-Hant')
+     ON CONFLICT (email) DO NOTHING`
+  );
+  const opsContext = await browser.newContext({
+    baseURL: E2E.appUrl,
+    viewport: { width: 1440, height: 1000 },
+  });
+  const ops = await opsContext.newPage();
+  await ops.goto("/sign-up");
+  await ops.getByLabel("Email").fill(E2E.operatorEmail);
+  await ops.getByLabel("Password").fill(PASSWORD);
+  await ops.getByLabel("Business name").fill("Roald Ops");
+  await ops.getByLabel("Business website").fill("https://ops.roald.test");
+  await ops.getByLabel("1 to 5", { exact: true }).check();
+  await ops.getByLabel("Owner").check();
+  const opsLinksBefore = devLinks().length;
+  await ops.getByRole("button", { name: "Create account" }).click();
+  await expect(ops.getByText("Check your email")).toBeVisible();
+  await expect.poll(() => devLinks().length).toBeGreaterThan(opsLinksBefore);
+  await ops.goto(devLinks().at(-1) as string);
+
+  // The gate before Sean marks anything.
+  await ops.goto("/ops");
+  await expect(ops.getByTestId("gate-paid")).toHaveText("0");
+
+  // The interview, from the list.
+  await ops.goto("/ops/interviews");
+  const row = ops.getByTestId("interview-row").filter({ hasText: HOST });
+  await expect(row).toContainText("Acme Trading");
+  await expect(row).toContainText("Yes");
+  await row.getByRole("link", { name: "Acme Trading" }).click();
+  await ops.waitForURL(`**/ops/interviews/${interviewId}`);
+  await expect(ops.getByTestId("interview-facts")).toContainText(email);
+  await expect(ops.getByTestId("transcript")).toContainText(
+    "Orders that come in on WhatsApp get lost"
+  );
+  await expect(ops.getByTestId("record")).toContainText("Workflows");
+  await expect(ops.getByTestId("website")).toContainText(
+    "Acme Trading supplies commercial kitchen equipment"
+  );
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/interview-top-desktop.png`,
+    style: HIDE_DEV,
+  });
+
+  // Both rounds, with what the options page never shows: scores with
+  // reasoning, value types, the candidates synthesis dropped, and the
+  // research sources as links.
+  await expect(ops.getByTestId("round-1")).toBeVisible();
+  const latest = ops.getByTestId("round-2");
+  await expect(latest.getByTestId("ops-option")).toHaveCount(3);
+  await expect(latest.getByTestId("reviewer-only")).toHaveCount(3);
+  await expect(latest.getByTestId("reviewer-only").first()).toContainText(
+    "Value type"
+  );
+  await expect(latest.getByTestId("candidate").first()).toBeVisible();
+  const sources = latest.getByTestId("source-link");
+  expect(await sources.count()).toBeGreaterThan(0);
+  await expect(sources.first()).toHaveAttribute("href", HTTPS);
+  await expect(latest.getByTestId("price-breakdown").first()).toContainText(
+    "Original price"
+  );
+  await expect(ops.getByTestId("feedback")).toContainText(
+    "Quotes first, then stock."
+  );
+  await expect(ops.getByTestId("usage")).toContainText("synthesis");
+  await latest.getByTestId("candidate").first().locator("summary").click();
+  await latest.getByTestId("candidates").scrollIntoViewIfNeeded();
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/interview-synthesis-desktop.png`,
+    style: HIDE_DEV,
+  });
+
+  // A price review on the chosen option: Sean's real cost beside the
+  // formula's price, and the difference.
+  const chosenRow = await db.query<{
+    option_id: string;
+    original_price: number;
+  }>(
+    `SELECT c.option_id, o.original_price FROM choices c
+       JOIN options o ON o.id = c.option_id WHERE c.interview_id = $1`,
+    [interviewId]
+  );
+  const chosenOption = chosenRow.rows[0] as {
+    option_id: string;
+    original_price: number;
+  };
+  const chosenCard = ops.locator(
+    `[data-testid="ops-option"][data-option-id="${chosenOption.option_id}"]`
+  );
+  await expect(chosenCard).toContainText("chosen");
+  const review = chosenCard.getByTestId("price-review-form");
+  await review.getByLabel("What it would really cost you (HK$)").fill("24,000");
+  await review
+    .getByLabel("Calibration note")
+    .fill("Two connections, not one: the quote template lives in Word.");
+  await review.getByRole("button", { name: "Save price review" }).click();
+  await expect(chosenCard.getByTestId("real-cost")).toHaveText("HK$24,000");
+  const difference = 24_000 - chosenOption.original_price;
+  await expect(chosenCard.getByTestId("price-difference")).toContainText(
+    `${difference > 0 ? "+" : "-"}HK$${Math.abs(difference).toLocaleString("en-HK")}`
+  );
+  await chosenCard.getByTestId("price-reviews").scrollIntoViewIfNeeded();
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/interview-option-review-desktop.png`,
+    style: HIDE_DEV,
+  });
+
+  // Mark invoiced, then paid; each asks first. Undo paid, then paid again.
+  const status = ops.getByTestId("choice-status");
+  const confirmAndWait = async (button: string, expected: string) => {
+    await ops.getByRole("button", { name: button, exact: true }).click();
+    await expect(ops.getByTestId("confirm")).toBeVisible();
+    await ops
+      .getByRole("button", { name: `Confirm: ${button.toLowerCase()}` })
+      .click();
+    await expect(status).toContainText(expected);
+  };
+  await ops.getByTestId("choice").scrollIntoViewIfNeeded();
+  await confirmAndWait("Mark invoiced", "invoiced");
+  await expect(status).toContainText("deposit not paid");
+  await confirmAndWait("Mark deposit paid", "deposit paid");
+  await confirmAndWait("Undo paid", "deposit not paid");
+  await confirmAndWait("Mark deposit paid", "deposit paid");
+  await expect(ops.getByTestId("choice")).toContainText(
+    `by ${E2E.operatorEmail}`
+  );
+
+  const marked = await db.query(
+    `SELECT c.status, c.invoiced_by, c.paid_by, c.paid_at IS NOT NULL AS paid,
+            (SELECT array_agg(action ORDER BY created_at) FROM choice_marks m WHERE m.choice_id = c.id) AS marks,
+            (SELECT count(*)::int FROM price_reviews r WHERE r.option_id = c.option_id) AS reviews
+       FROM choices c WHERE c.interview_id = $1`,
+    [interviewId]
+  );
+  expect(marked.rows[0]).toEqual({
+    status: "invoiced",
+    invoiced_by: E2E.operatorEmail,
+    paid_by: E2E.operatorEmail,
+    paid: true,
+    marks: ["mark_invoiced", "mark_paid", "undo_paid", "mark_paid"],
+    reviews: 1,
+  });
+
+  // Once invoiced, the user can't change their choice.
+  await page.goto("/options");
+  const locked = await page.request.post("/api/options/choose", {
+    data: { optionId: chosenOption.option_id },
+  });
+  expect(locked.status()).toBeGreaterThanOrEqual(400);
+
+  // The gate: 1 of 10 paid.
+  await ops.goto("/ops");
+  await expect(ops.getByTestId("gate-paid")).toHaveText("1");
+  await expect(ops.getByTestId("gate")).toContainText("1 of 10 paid");
+  await expect(ops.getByTestId("funnel")).toContainText("WhatsApp / WeChat");
+  await expectAligned(ops, true);
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/dashboard-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  await ops.setViewportSize({ width: 375, height: 812 });
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/dashboard-phone.png`,
+    style: HIDE_DEV,
+  });
+  await ops.setViewportSize({ width: 1440, height: 1000 });
+
+  await ops.goto("/ops/invites");
+  await expect(ops.getByRole("button", { name: COPY_EMAILS })).toBeVisible();
+  await expect(ops.getByRole("table")).toContainText("e2e-invite@example.com");
+
+  await ops.goto("/ops/usage");
+  await expect(ops.getByTestId("per-interview")).toContainText(HOST);
+  await expect(ops.getByTestId("model-purpose")).toContainText("synthesis");
+  await expect(ops.getByTestId("search-purpose")).toContainText(
+    "system_connection_docs"
+  );
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/usage-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+
+  // Operator views are logged as JSON lines with ids only.
+  const opsLines = readFileSync(E2E.serverLog, "utf8")
+    .split("\n")
+    .filter((line) => line.includes('"ops.'));
+  expect(opsLines.some((line) => line.includes(interviewId as string))).toBe(
+    true
+  );
+  for (const line of opsLines) {
+    expect(line).not.toContain(E2E.operatorEmail);
+    expect(line).not.toContain("Acme");
+  }
+  await opsContext.close();
 });

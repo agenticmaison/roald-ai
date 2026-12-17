@@ -9,6 +9,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/app/actions/auth";
 import { StartInterviewForm } from "@/app/start-interview-form";
+import { Page } from "@/components/page";
 
 // Signed-in pages are always rendered fresh (engineering conventions).
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ const Home = async () => {
       : false;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-6 pt-6 pb-16">
+    <Page className="gap-10 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
         <p className="label-caps">{t("business")}</p>
         <DisplayHeading>{business?.name ?? t("title")}</DisplayHeading>
@@ -64,7 +65,7 @@ const Home = async () => {
           {t("signOut")}
         </Button>
       </form>
-    </main>
+    </Page>
   );
 };
 

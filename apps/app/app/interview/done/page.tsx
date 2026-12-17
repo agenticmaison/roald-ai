@@ -8,6 +8,7 @@ import { statusView } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Page } from "@/components/page";
 import { WaitingSteps } from "./waiting-steps";
 
 // The waiting page (screen 3): the steps Roald is working through, with the
@@ -42,7 +43,7 @@ const WaitingPage = async () => {
   const t = await getTranslations("app.waiting");
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 pt-6 pb-16">
+    <Page className="gap-8 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
         <span className="label-caps text-accent">
           {synthesis.round > 1
@@ -56,7 +57,7 @@ const WaitingPage = async () => {
         initial={statusView(synthesis)}
         synthesisId={synthesis.id}
       />
-    </main>
+    </Page>
   );
 };
 

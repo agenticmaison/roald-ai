@@ -7,6 +7,7 @@ import { roundsView } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { Page } from "@/components/page";
 import { RescopeChat } from "./rescope-chat";
 
 // "Not right? Tell Roald": the user says what's wrong, Roald asks one
@@ -38,7 +39,7 @@ const RescopePage = async () => {
   const t = await getTranslations("app.rescope");
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 pt-6 pb-16">
+    <Page className="gap-8 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
         <span className="label-caps">{t("label")}</span>
         <DisplayHeading>{t("title")}</DisplayHeading>
@@ -51,7 +52,7 @@ const RescopePage = async () => {
             : null
         }
       />
-    </main>
+    </Page>
   );
 };
 

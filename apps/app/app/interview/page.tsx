@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
+import { Page } from "@/components/page";
 import { InterviewChat } from "./interview-chat";
 
 // Signed-in, never cached (engineering conventions).
@@ -46,13 +47,13 @@ const InterviewPage = async () => {
     Date.now() - interview.lastActiveAt.getTime() > RECAP_GAP_MS;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 pt-6">
+    <Page className="gap-8 pt-6" column="text">
       <div className="flex flex-col gap-3">
         <p className="label-caps">{business?.name ?? t("title")}</p>
         <DisplayHeading size="section">{t("title")}</DisplayHeading>
       </div>
       <InterviewChat initial={state} recapDue={recapDue} />
-    </main>
+    </Page>
   );
 };
 

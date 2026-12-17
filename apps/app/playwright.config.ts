@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end run of the interview, synthesis and the options page against `npm run dev -w app`, with the
+// End-to-end run of the interview, synthesis, the options page and Sean's
+// review screen (/ops) against `npm run dev -w app`, with the
 // fake OpenRouter server and a local business website. No real model is
 // called. Run from the repo root:
 //
@@ -19,6 +20,8 @@ const APP_URL = `http://localhost:${APP_PORT}`;
 
 export const E2E = {
   appUrl: APP_URL,
+  // Signs up during the run and opens the operator screens (/ops).
+  operatorEmail: "e2e-operator@example.com",
   siteUrl: `http://acme-trading.localhost:${SITE_PORT}`,
   serverLog: "e2e/.output/next.log",
 };
@@ -76,6 +79,7 @@ export default defineConfig({
         PARALLEL_API_KEY: "",
         CONTACT_EMAIL: "hello@roald.ai",
         LAUNCH_OFFER_CLOSED: "",
+        OPERATOR_EMAILS: "e2e-operator@example.com",
       },
     },
   ],

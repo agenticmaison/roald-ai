@@ -134,7 +134,9 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
       options[2]?.id
     );
     await pool.query(
-      "UPDATE choices SET status = 'invoiced' WHERE interview_id = $1",
+      // As the review screen marks it (migration 0050: who and when).
+      `UPDATE choices SET status = 'invoiced', invoiced_at = now(), invoiced_by = 'sean@example.com'
+        WHERE interview_id = $1`,
       [a.interviewId]
     );
     expect(

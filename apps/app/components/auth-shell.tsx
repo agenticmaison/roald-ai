@@ -1,5 +1,6 @@
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import type { ReactNode } from "react";
+import { Page } from "@/components/page";
 
 interface AuthShellProperties {
   readonly children: ReactNode;
@@ -9,8 +10,8 @@ interface AuthShellProperties {
 // The frame for the sign-up and sign-in pages: the page title in Anton and a
 // narrow column of plain form fields.
 export const AuthShell = ({ children, title }: AuthShellProperties) => (
-  <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-6 pt-6 pb-16">
+  <Page className="gap-8 pt-6 pb-16" column="form">
     <DisplayHeading size="section">{title}</DisplayHeading>
     {children}
-  </main>
+  </Page>
 );
