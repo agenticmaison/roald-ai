@@ -1,7 +1,12 @@
 {
   "common": {
     "wordmark": "ROALD",
-    "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。"
+    "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。",
+    "language": {
+      "label": "語言",
+      "en": "EN",
+      "zhHant": "繁"
+    }
   },
   "web": {
     "meta": {
@@ -15,7 +20,112 @@
       "description": "你與 Roald 的訪談。"
     },
     "home": {
-      "placeholder": "應用程式正在建立中。"
+      "title": "你的業務",
+      "business": "業務",
+      "start": "開始訪談",
+      "startNote": "訪談即將開放。",
+      "signOut": "登出"
+    }
+  },
+  "auth": {
+    "fields": {
+      "email": "電郵",
+      "password": "密碼",
+      "passwordHint": "最少 8 個字元。",
+      "newPassword": "新密碼",
+      "businessName": "業務名稱",
+      "website": "業務網站",
+      "websiteHint": "例如 example.com.hk",
+      "staffCount": "員工人數",
+      "staffCountPlaceholder": "請選擇",
+      "role": "你的職位",
+      "roleOther": "請說明你的職位"
+    },
+    "staff": {
+      "s1_5": "1 至 5 人",
+      "s6_20": "6 至 20 人",
+      "s21_50": "21 至 50 人",
+      "s51_200": "51 至 200 人",
+      "s200plus": "200 人以上"
+    },
+    "roles": {
+      "owner": "東主",
+      "department_head": "部門主管",
+      "other": "其他"
+    },
+    "signUp": {
+      "title": "註冊",
+      "intro": "介紹一下你的業務。Roald 會在訪談前閱讀你的網站。",
+      "submit": "建立帳戶",
+      "haveAccount": "已有帳戶？",
+      "signInLink": "登入",
+      "sentTitle": "請查看電郵",
+      "sentBody": "我們已寄出確認電郵地址的連結，請打開連結繼續。",
+      "resend": "再寄一次連結",
+      "resent": "如該地址仍需確認，新連結已寄出。"
+    },
+    "signIn": {
+      "title": "登入",
+      "submit": "登入",
+      "noAccount": "第一次使用 Roald？",
+      "signUpLink": "註冊",
+      "forgot": "忘記密碼？",
+      "passwordChanged": "密碼已更改，請用新密碼登入。",
+      "notVerified": "請先確認你的電郵。我們已寄出新連結。"
+    },
+    "verify": {
+      "title": "確認你的電郵",
+      "checkBody": "我們已寄出連結，請打開它以確認你的電郵地址。",
+      "verifiedTitle": "電郵已確認",
+      "verifiedBody": "你的電郵地址已確認。",
+      "continue": "繼續",
+      "failedTitle": "連結無效",
+      "failedBody": "連結可能已過期或已被使用，請在下方索取新連結。",
+      "resendSubmit": "寄出新連結",
+      "resent": "如該地址仍需確認，新連結已寄出。",
+      "backToSignIn": "返回登入"
+    },
+    "forgot": {
+      "title": "重設密碼",
+      "intro": "輸入你的電郵，我們會寄出設定新密碼的連結。",
+      "submit": "寄出連結",
+      "sent": "如有帳戶使用該地址，連結已寄出。",
+      "back": "返回登入"
+    },
+    "reset": {
+      "title": "設定新密碼",
+      "submit": "儲存新密碼",
+      "invalid": "連結無效，可能已過期或已被使用。",
+      "requestNew": "索取新連結"
+    },
+    "errors": {
+      "required": "請填寫此欄。",
+      "email": "請輸入有效的電郵地址。",
+      "passwordShort": "最少使用 8 個字元。",
+      "passwordLong": "最多使用 128 個字元。",
+      "tooLong": "內容太長。",
+      "website": "請輸入你的網站地址，例如 example.com.hk。",
+      "invalidCredentials": "電郵與密碼不符。",
+      "generic": "出現問題，請再試一次。"
+    }
+  },
+  "email": {
+    "fallback": "如按鈕無法使用，請將此連結複製到瀏覽器：",
+    "verify": {
+      "subject": "確認你的 Roald 電郵",
+      "preview": "確認你的電郵地址以開始。",
+      "heading": "確認你的電郵",
+      "body": "打開此連結以確認你的電郵地址並繼續使用 Roald。連結一小時內有效。",
+      "action": "確認電郵",
+      "ignore": "如你沒有註冊 Roald，請忽略此電郵。"
+    },
+    "reset": {
+      "subject": "重設你的 Roald 密碼",
+      "preview": "為 Roald 設定新密碼。",
+      "heading": "重設密碼",
+      "body": "打開此連結以設定新密碼。連結一小時內有效。",
+      "action": "設定新密碼",
+      "ignore": "如你沒有要求重設密碼，請忽略此電郵，你的密碼不會改變。"
     }
   },
   "errors": {

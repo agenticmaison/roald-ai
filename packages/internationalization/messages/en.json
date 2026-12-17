@@ -1,7 +1,12 @@
 {
   "common": {
     "wordmark": "ROALD",
-    "tagline": "Tell Roald how your business runs. He proposes three things we can build for you."
+    "tagline": "Tell Roald how your business runs. He proposes three things we can build for you.",
+    "language": {
+      "label": "Language",
+      "en": "EN",
+      "zhHant": "繁"
+    }
   },
   "web": {
     "meta": {
@@ -15,7 +20,112 @@
       "description": "Your interview with Roald."
     },
     "home": {
-      "placeholder": "The app is being built."
+      "title": "Your business",
+      "business": "Business",
+      "start": "Start the interview",
+      "startNote": "The interview opens soon.",
+      "signOut": "Sign out"
+    }
+  },
+  "auth": {
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least 8 characters.",
+      "newPassword": "New password",
+      "businessName": "Business name",
+      "website": "Business website",
+      "websiteHint": "For example example.com.hk",
+      "staffCount": "Number of staff",
+      "staffCountPlaceholder": "Choose one",
+      "role": "Your role",
+      "roleOther": "Describe your role"
+    },
+    "staff": {
+      "s1_5": "1 to 5",
+      "s6_20": "6 to 20",
+      "s21_50": "21 to 50",
+      "s51_200": "51 to 200",
+      "s200plus": "More than 200"
+    },
+    "roles": {
+      "owner": "Owner",
+      "department_head": "Department head",
+      "other": "Something else"
+    },
+    "signUp": {
+      "title": "Sign up",
+      "intro": "Tell us about your business. Roald reads your website before the interview.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account?",
+      "signInLink": "Sign in",
+      "sentTitle": "Check your email",
+      "sentBody": "We sent a link to confirm your email address. Open it to continue.",
+      "resend": "Send the link again",
+      "resent": "If the address needs confirming, a new link is on its way."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "noAccount": "New to Roald?",
+      "signUpLink": "Sign up",
+      "forgot": "Forgot your password?",
+      "passwordChanged": "Your password has changed. Sign in with the new one.",
+      "notVerified": "Confirm your email first. We sent you a new link."
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "checkBody": "We sent you a link. Open it to confirm your email address.",
+      "verifiedTitle": "Email confirmed",
+      "verifiedBody": "Your email address is confirmed.",
+      "continue": "Continue",
+      "failedTitle": "That link didn't work",
+      "failedBody": "It may have expired or been used already. Ask for a new one below.",
+      "resendSubmit": "Send a new link",
+      "resent": "If the address needs confirming, a new link is on its way.",
+      "backToSignIn": "Back to sign in"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "intro": "Enter your email and we'll send you a link to set a new password.",
+      "submit": "Send the link",
+      "sent": "If an account uses that address, a link is on its way.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "submit": "Save the new password",
+      "invalid": "That link didn't work. It may have expired or been used already.",
+      "requestNew": "Ask for a new link"
+    },
+    "errors": {
+      "required": "Fill this in.",
+      "email": "Enter a valid email address.",
+      "passwordShort": "Use at least 8 characters.",
+      "passwordLong": "Use at most 128 characters.",
+      "tooLong": "That's too long.",
+      "website": "Enter your website's address, like example.com.hk.",
+      "invalidCredentials": "That email and password don't match.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "email": {
+    "fallback": "If the button doesn't work, copy this link into your browser:",
+    "verify": {
+      "subject": "Confirm your email for Roald",
+      "preview": "Confirm your email address to start.",
+      "heading": "Confirm your email",
+      "body": "Open this link to confirm your email address and continue to Roald. The link works for one hour.",
+      "action": "Confirm email",
+      "ignore": "If you didn't sign up for Roald, ignore this email."
+    },
+    "reset": {
+      "subject": "Reset your Roald password",
+      "preview": "Set a new password for Roald.",
+      "heading": "Reset your password",
+      "body": "Open this link to choose a new password. The link works for one hour.",
+      "action": "Choose a new password",
+      "ignore": "If you didn't ask to reset your password, ignore this email. Your password stays the same."
     }
   },
   "errors": {

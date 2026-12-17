@@ -8,8 +8,9 @@ Roald is a web app for business owners and department heads in Hong Kong. A user
 - `apps/app`: the product at app.roald.ai (port 3000). No locale in the URL: the `NEXT_LOCALE` cookie, then `Accept-Language`.
 - `packages/internationalization`: `messages/en.json` and `messages/zh-Hant.json`, plus locale helpers. Uses next-intl.
 - `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
-- `packages/email`: Resend client.
-- `packages/database`: Postgres via `pg`. `getPool()`, `query()`, `transaction()` (server-only). Plain SQL migrations in `migrations/NNNN_description.sql`, applied by `scripts/migrate.ts` and tracked with checksums in `schema_migrations`; never edit an applied file.
+- `packages/auth`: Better Auth (email + password, verified email required) on the shared `pg` Pool, no cookie cache. `getSession()` / `requireSession()` in `session.ts`; sign-up with the business in `sign-up.ts`; the `businesses` table in `businesses.ts`.
+- `packages/email`: Resend client and `sendAuthEmail` (React Email templates in the user's locale). Without `RESEND_TOKEN`, development logs each link as one JSON line (`email.dev_link`); production fails.
+- `packages/database`: Postgres via `pg`. `getPool()`, `query()`, `transaction()` (server-only). Plain SQL migrations in `migrations/NNNN_description.sql`, applied by `scripts/migrate.ts` and tracked with checksums in `schema_migrations`; never edit an applied file. Numbering: `0001` extensions, `0002`–`0009` the model layer, `0010`–`0011` auth (Better Auth's tables, hand-written to match better-auth 1.7.29; `businesses`). New migrations take the next free number after the highest on `main`. Branches that add migrations in parallel should each use their own local database (`CREATE DATABASE` in the same container): the runner refuses a pending file that sorts before an applied one.
 - `docker-compose.yml`: local Postgres 17, credentials from the git-ignored root `.env`.
 - `packages/next-config`, `packages/seo`, `packages/typescript-config`: shared config.
 
