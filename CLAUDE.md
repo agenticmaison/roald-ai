@@ -10,6 +10,7 @@ Roald is a web app for business owners and department heads in Hong Kong. A user
 - `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
 - `packages/email`: Resend client.
 - `packages/database`: Postgres via `pg`. `getPool()`, `query()`, `transaction()` (server-only). Plain SQL migrations in `migrations/NNNN_description.sql`, applied by `scripts/migrate.ts` and tracked with checksums in `schema_migrations`; never edit an applied file.
+- `packages/scope`: the scope schema Roald's synthesis outputs (zod, plus a strict JSON Schema for OpenRouter `response_format`), the price formula `priceScope()` with its placeholder weights in `pricing-config.ts`, the launch offer rule, and `formatHkd()`. Pure TypeScript. Reviewer-only fields sit under `review`; give the options page `customerView(scope)`.
 - `docker-compose.yml`: local Postgres 17, credentials from the git-ignored root `.env`.
 - `packages/next-config`, `packages/seo`, `packages/typescript-config`: shared config.
 
