@@ -1,0 +1,41 @@
+# Roald
+
+Roald is a web app for business owners and department heads in Hong Kong. A user signs up, an AI interviewer named Roald asks how their business runs, and Roald proposes three priced builds. The full plan, which is the source of truth, is the "Roald.ai plan" Claude Doc. This repo covers the Roald web app only.
+
+## Layout
+
+- `apps/web`: the public site at roald.ai (port 3001). Locale in the URL: `/` is English, `/zh-Hant` is Traditional Chinese.
+- `apps/app`: the product at app.roald.ai (port 3000). No locale in the URL: the `NEXT_LOCALE` cookie, then `Accept-Language`.
+- `packages/internationalization`: `messages/en.json` and `messages/zh-Hant.json`, plus locale helpers. Uses next-intl.
+- `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
+- `packages/email`: Resend client.
+- `packages/next-config`, `packages/seo`, `packages/typescript-config`: shared config.
+
+## Commands
+
+```bash
+npm run dev        # both apps
+npm run build
+npm run typecheck
+npm run test
+npm run check      # Biome via ultracite; `npm run fix` to autofix
+```
+
+Copy `apps/*/.env.example` to `.env.local` before running.
+
+## Engineering conventions (from the plan; follow them in every change)
+
+1. **Dependencies.** Pin every dependency to an exact version (no `^` or `~`; `.npmrc` sets `save-exact`). The version must have been published at least two weeks before it's added. Install with `npm install --before=<today minus 14 days>` so transitive packages follow the same rule. `npm view --before` is unreliable: check `npm view <pkg> time` when choosing a version by hand. Commit the lockfile.
+2. **Access.** Every signed-in page and every route handler starts with its own session check, read from the database. A proxy or middleware may only redirect a signed-out visitor; it never decides access.
+3. **No caching of signed-in content.** Signed-in pages and route handlers render fresh (`dynamic = "force-dynamic"` or equivalent), and responses carry `Cache-Control: private, no-store`. `apps/app` sets that header on every non-static route in `next.config.ts`.
+4. **Text.** Every string a user reads lives in both `messages/en.json` and `messages/zh-Hant.json`. A test fails if the two files have different keys. All customer-facing copy is a placeholder until design.
+5. **Database.** Changes are plain SQL files in a `migrations/` folder. No ORM schema files.
+6. **Logs.** One JSON line per request. No names or figures from customer data.
+7. **Secrets.** No credential in the repo or a compose file. Everything comes from a git-ignored env file. A missing required value stops the app at startup (t3-env in each app's `env.ts`).
+8. **Models.** Every model call writes one usage row with its purpose, tokens and cost. Models, versions and provider policy live in one record. Check each reply against the model and provider that actually served it. Models come through OpenRouter, and only from makers that permit users in Hong Kong. Sean chooses the model.
+
+## Working rules
+
+- Stage 1 only: public page, sign-up and sign-in, the interview, synthesis and scoring, the price formula, the options page. No payment in the app.
+- Ask Sean before creating external accounts or anything that costs money (Vercel, Neon, OpenRouter, Resend, a search API, domains).
+- Work on a branch and open a pull request against `main`.

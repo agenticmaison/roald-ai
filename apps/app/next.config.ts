@@ -1,14 +1,14 @@
-import { withToolbar } from "@repo/feature-flags/lib/toolbar";
-import { config, withAnalyzer } from "@repo/next-config";
-import { withLogging, withSentry } from "@repo/observability/next-config";
+import { config, noStoreHeaders, withAnalyzer } from "@repo/next-config";
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 import { env } from "@/env";
 
-let nextConfig: NextConfig = withToolbar(withLogging(config));
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
-if (env.VERCEL) {
-  nextConfig = withSentry(nextConfig);
-}
+let nextConfig: NextConfig = withNextIntl({
+  ...config,
+  headers: noStoreHeaders,
+});
 
 if (env.ANALYZE === "true") {
   nextConfig = withAnalyzer(nextConfig);

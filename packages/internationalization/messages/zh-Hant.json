@@ -1,0 +1,25 @@
+{
+  "common": {
+    "wordmark": "ROALD",
+    "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。"
+  },
+  "web": {
+    "meta": {
+      "title": "Roald",
+      "description": "按你業務運作方式打造的軟件。"
+    }
+  },
+  "app": {
+    "meta": {
+      "title": "Roald",
+      "description": "你與 Roald 的訪談。"
+    },
+    "home": {
+      "placeholder": "應用程式正在建立中。"
+    }
+  },
+  "errors": {
+    "generic": "出現問題。",
+    "retry": "再試一次"
+  }
+}

@@ -1,37 +1,32 @@
-import "server-only";
-import type en from "./dictionaries/en.json";
-import languine from "./languine.json" with { type: "json" };
+import en from "./messages/en.json" with { type: "json" };
 
-export const locales = [
-  languine.locale.source,
-  ...languine.locale.targets,
-] as const;
+export const locales = ["en", "zh-Hant"] as const;
+export type Locale = (typeof locales)[number];
+export const defaultLocale: Locale = "en";
 
-export type Dictionary = typeof en;
+export type Messages = typeof en;
 
-const dictionaries: Record<string, () => Promise<Dictionary>> =
-  Object.fromEntries(
-    locales.map((locale) => [
-      locale,
-      () =>
-        import(`./dictionaries/${locale}.json`)
-          .then((mod) => mod.default)
-          .catch((_err) =>
-            import("./dictionaries/en.json").then((mod) => mod.default)
-          ),
-    ])
-  );
+export const isLocale = (value: unknown): value is Locale =>
+  typeof value === "string" && (locales as readonly string[]).includes(value);
 
-export const getDictionary = async (locale: string): Promise<Dictionary> => {
-  const normalizedLocale = locale.split("-")[0];
+export const loadMessages = async (locale: Locale): Promise<Messages> =>
+  (await import(`./messages/${locale}.json`)).default as Messages;
 
-  if (!locales.includes(normalizedLocale as (typeof locales)[number])) {
-    return dictionaries.en();
+/** Picks the best supported locale from an Accept-Language header. */
+export const matchLocale = (acceptLanguage: string | null): Locale => {
+  if (!acceptLanguage) {
+    return defaultLocale;
   }
-
-  try {
-    return await dictionaries[normalizedLocale]();
-  } catch (_error) {
-    return dictionaries.en();
+  const tags = acceptLanguage
+    .split(",")
+    .map((part) => part.split(";")[0]?.trim().toLowerCase() ?? "");
+  for (const tag of tags) {
+    if (tag === "en" || tag.startsWith("en-")) {
+      return "en";
+    }
+    if (tag.startsWith("zh")) {
+      return "zh-Hant";
+    }
   }
+  return defaultLocale;
 };

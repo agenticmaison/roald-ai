@@ -1,33 +1,26 @@
-import { env } from "@/env";
 import "./styles.css";
-import { AnalyticsProvider } from "@repo/analytics/provider";
 import { DesignSystemProvider } from "@repo/design-system";
 import { fonts } from "@repo/design-system/lib/fonts";
-import { Toolbar } from "@repo/feature-flags/components/toolbar";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 
 interface RootLayoutProperties {
   readonly children: ReactNode;
 }
 
-const RootLayout = ({ children }: RootLayoutProperties) => (
-  <html className={fonts} lang="en" suppressHydrationWarning>
-    <body>
-      <AnalyticsProvider>
-        <DesignSystemProvider
-          helpUrl={env.NEXT_PUBLIC_DOCS_URL}
-          privacyUrl={new URL(
-            "/legal/privacy",
-            env.NEXT_PUBLIC_WEB_URL
-          ).toString()}
-          termsUrl={new URL("/legal/terms", env.NEXT_PUBLIC_WEB_URL).toString()}
-        >
-          {children}
-        </DesignSystemProvider>
-      </AnalyticsProvider>
-      <Toolbar />
-    </body>
-  </html>
-);
+const RootLayout = async ({ children }: RootLayoutProperties) => {
+  const locale = await getLocale();
+
+  return (
+    <html className={fonts} lang={locale} suppressHydrationWarning>
+      <body>
+        <NextIntlClientProvider>
+          <DesignSystemProvider>{children}</DesignSystemProvider>
+        </NextIntlClientProvider>
+      </body>
+    </html>
+  );
+};
 
 export default RootLayout;

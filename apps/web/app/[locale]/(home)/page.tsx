@@ -1,50 +1,34 @@
-import { showBetaFeature } from "@repo/feature-flags";
-import { getDictionary } from "@repo/internationalization";
+import { isLocale } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
-import { Cases } from "./components/cases";
-import { CTA } from "./components/cta";
-import { FAQ } from "./components/faq";
-import { Features } from "./components/features";
-import { Hero } from "./components/hero";
-import { Stats } from "./components/stats";
-import { Testimonials } from "./components/testimonials";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 interface HomeProps {
-  params: Promise<{
-    locale: string;
-  }>;
+  readonly params: Promise<{ locale: string }>;
 }
 
 export const generateMetadata = async ({
   params,
 }: HomeProps): Promise<Metadata> => {
   const { locale } = await params;
-  const dictionary = await getDictionary(locale);
+  const t = await getTranslations({ locale, namespace: "web.meta" });
 
-  return createMetadata(dictionary.web.home.meta);
+  return createMetadata({ title: t("title"), description: t("description") });
 };
 
+// Placeholder. The public page is built in its own task.
 const Home = async ({ params }: HomeProps) => {
   const { locale } = await params;
-  const dictionary = await getDictionary(locale);
-  const betaFeature = await showBetaFeature();
+  if (isLocale(locale)) {
+    setRequestLocale(locale);
+  }
+  const t = await getTranslations("common");
 
   return (
-    <>
-      {betaFeature && (
-        <div className="w-full bg-black py-2 text-center text-white">
-          Beta feature now available
-        </div>
-      )}
-      <Hero dictionary={dictionary} />
-      <Cases dictionary={dictionary} />
-      <Features dictionary={dictionary} />
-      <Stats dictionary={dictionary} />
-      <Testimonials dictionary={dictionary} />
-      <FAQ dictionary={dictionary} />
-      <CTA dictionary={dictionary} />
-    </>
+    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6">
+      <h1 className="font-bold text-6xl tracking-tight">{t("wordmark")}</h1>
+      <p className="text-lg">{t("tagline")}</p>
+    </main>
   );
 };
 

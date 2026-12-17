@@ -1,0 +1,25 @@
+{
+  "common": {
+    "wordmark": "ROALD",
+    "tagline": "Tell Roald how your business runs. He proposes three things we can build for you."
+  },
+  "web": {
+    "meta": {
+      "title": "Roald",
+      "description": "Software built around how your business runs."
+    }
+  },
+  "app": {
+    "meta": {
+      "title": "Roald",
+      "description": "Your interview with Roald."
+    },
+    "home": {
+      "placeholder": "The app is being built."
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong.",
+    "retry": "Try again"
+  }
+}
