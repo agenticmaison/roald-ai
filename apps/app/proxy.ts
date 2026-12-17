@@ -1,8 +1,10 @@
 import { getSessionCookie } from "@repo/auth/proxy";
 import { type NextRequest, NextResponse } from "next/server";
 
-// Pages a signed-out visitor may open.
-const PUBLIC_PATHS = [
+// Paths a request without a session cookie may reach. /api/jobs/run is
+// called by Vercel Cron, which has no session: the route checks CRON_SECRET
+// itself.
+export const PUBLIC_PATHS = [
   "/sign-in",
   "/sign-up",
   "/verify-email",
@@ -10,6 +12,7 @@ const PUBLIC_PATHS = [
   "/reset-password",
   "/api/auth",
   "/dev/design",
+  "/api/jobs/run",
 ];
 
 const isPublic = (pathname: string) =>
