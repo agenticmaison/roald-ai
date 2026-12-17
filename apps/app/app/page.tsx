@@ -1,3 +1,4 @@
+import { Wordmark } from "@repo/design-system/components/wordmark";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -16,8 +17,8 @@ const Home = async () => {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6">
-      <h1 className="font-bold text-6xl tracking-tight">
-        {t("common.wordmark")}
+      <h1>
+        <Wordmark size="xl" />
       </h1>
       <p className="text-lg">{t("app.home.placeholder")}</p>
     </main>

@@ -21,5 +21,9 @@
   "errors": {
     "generic": "出現問題。",
     "retry": "再試一次"
+  },
+  "ui": {
+    "close": "關閉",
+    "loading": "載入中"
   }
 }
