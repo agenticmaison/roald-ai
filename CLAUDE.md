@@ -10,6 +10,9 @@ Roald is a web app for business owners and department heads in Hong Kong. A user
 - `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
 - `packages/email`: Resend client.
 - `packages/database`: Postgres via `pg`. `getPool()`, `query()`, `transaction()` (server-only). Plain SQL migrations in `migrations/NNNN_description.sql`, applied by `scripts/migrate.ts` and tracked with checksums in `schema_migrations`; never edit an applied file.
+- `packages/model`: model calls through OpenRouter with plain `fetch` (`complete()`, `stream()`; server-only). `policy.ts` is the one record of models, provider policy and prices per purpose (slugs from `MODEL_*` env vars; OpenAI, Anthropic and Google refused). Each call checks the served model and provider and writes one `model_usage` row.
+- `packages/jobs`: Postgres-backed background jobs (`jobs` table, `FOR UPDATE SKIP LOCKED` with a lease, backoff). `enqueue()`, `registerJob()`, `runJobs()`; `apps/app` runs them from `/api/jobs/run` (Vercel Cron, `CRON_SECRET`) and `after(kickJobs)`.
+- `packages/log`: one JSON line per event on stdout. Ids, counts and timings only; never prompt or reply text, names or business figures.
 - `docker-compose.yml`: local Postgres 17, credentials from the git-ignored root `.env`.
 - `packages/next-config`, `packages/seo`, `packages/typescript-config`: shared config.
 

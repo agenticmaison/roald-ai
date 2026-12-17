@@ -11,6 +11,9 @@
   "dependencies": {
     "@repo/database": "*",
     "@repo/design-system": "*",
+    "@repo/jobs": "*",
+    "@repo/log": "*",
+    "@repo/model": "*",
     "@repo/next-config": "*",
     "@repo/seo": "*",
     "@t3-oss/env-nextjs": "0.13.11",
