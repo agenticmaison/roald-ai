@@ -5,8 +5,90 @@
   },
   "web": {
     "meta": {
-      "title": "Roald",
-      "description": "Software built around how your business runs."
+      "title": "Software built around how your business runs",
+      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you, each with a price. By invitation."
+    },
+    "language": {
+      "label": "Language",
+      "en": "EN",
+      "enName": "English",
+      "zhHant": "繁",
+      "zhHantName": "繁體中文"
+    },
+    "hero": {
+      "title": "Software built around how your business runs",
+      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you, each with a price. You pick one.",
+      "factsLabel": "The interview",
+      "facts": {
+        "chat": "Typed chat",
+        "length": "30–45 minutes",
+        "language": "English or Chinese",
+        "resume": "Stop and pick up later"
+      },
+      "cta": "Ask for an invitation"
+    },
+    "steps": {
+      "title": "From interview to running build",
+      "interview": {
+        "title": "Interview",
+        "body": "Roald asks how your business runs, in a typed chat of 30 to 45 minutes."
+      },
+      "options": {
+        "title": "Three options",
+        "body": "He proposes three things we could build for you, each with a price."
+      },
+      "deposit": {
+        "title": "Choose and pay a deposit",
+        "body": "Pick one and pay a HK$3,000 deposit."
+      },
+      "files": {
+        "title": "Upload sample files",
+        "body": "Send us samples of the files your build will work with."
+      },
+      "review": {
+        "title": "Review",
+        "body": "We review your choice and your files within 3 working days."
+      },
+      "balance": {
+        "title": "Pay the balance",
+        "body": "Pay the rest of the price and we start building."
+      },
+      "build": {
+        "title": "Ready to try",
+        "body": "Your build is ready to try within 4 weeks."
+      },
+      "trial": {
+        "title": "7-day trial",
+        "body": "Try it for 7 days against checks we agree in writing."
+      },
+      "live": {
+        "title": "Live",
+        "body": "It runs in your business, with a monthly fee to keep it running."
+      }
+    },
+    "price": {
+      "title": "Price",
+      "label": "Launch price · first 20 customers",
+      "upTo": "Up to",
+      "figure": "HK$30,000",
+      "body": "Each build has an original price of up to HK$60,000. The first 20 customers pay half that: up to HK$30,000. Places at this price are limited.",
+      "note": "Each of your three options comes with its own price."
+    },
+    "invite": {
+      "title": "Ask for an invitation",
+      "body": "Roald is open by invitation while we start. Leave your email and we will write to you if we can offer you a place.",
+      "label": "Email",
+      "submit": "Request an invitation",
+      "pending": "Sending…",
+      "privacy": "We use your email only to contact you about Roald.",
+      "invalid": "Enter a valid email address.",
+      "error": "Something went wrong. Try again, or email us.",
+      "successTitle": "Thank you.",
+      "successBody": "We have your email. We will write to you if we can offer you a place."
+    },
+    "contact": {
+      "title": "Talk to a person",
+      "body": "Questions before you pay a deposit? Email us. A person, not Roald, will reply."
     }
   },
   "app": {
