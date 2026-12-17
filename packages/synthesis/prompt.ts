@@ -94,6 +94,8 @@ export const candidatesMessages = (
     "List every credible candidate build. Add the ones that help someone decide better or faster before you rank anything: counting only hours saved buries them.",
     "For each, name its value type (time saved, cost reduced, risk avoided, better or faster decisions, or revenue) and the number it moves, and its shape: where the build lives, what starts it and what it produces.",
     "List the customer's systems each would connect to by the names in the record. Say what the user said that it rests on, and what it assumes about the data.",
+    "Three options are proposed and each must solve a different problem, so cover every problem the record names (at least three different problems when the record has them) as well as any other credible ways to solve the main one. Word the problem the same way for candidates that solve the same problem.",
+    "Shape each candidate so it can pass the gate that follows: it must not read a website's screens, log in as a staff member or read a mailbox; it uses WhatsApp or WeChat only through their official business APIs (for example a number on the WhatsApp Business Platform that customers or staff send to), never by automating the app, WhatsApp Web or a personal account; it connects only to systems with a published, documented way to connect; and it shows a first result within 4 weeks. If the business would have to change how it works for that (such as moving a number onto the official API), say so in data_assumptions.",
     `Write the name in ${LANGUAGE[input.locale]}; everything else in English for the reviewer.`,
     ...feedbackRule(input),
   ]),
@@ -134,6 +136,7 @@ export const SCORING_RULES = [
   "Time 5: within a week. 3: two to three weeks. 1: not within 4 weeks.",
   "Grounding 5: the user named this need directly; 1: you inferred it. Adoption 5: the people who would use it would take it up easily.",
   "Flag honestly whether it would read a website's screens, log in as a staff member, read a mailbox, or need WhatsApp or WeChat outside their official business APIs.",
+  "Judge those flags by how the build itself would work, not by how the business works today. A build on the official WhatsApp Business Platform (Cloud API) is not outside the official API, even if the business now uses the WhatsApp Business app and would have to move a number onto it: count that change in feasibility and adoption instead. Flag it only when the build would automate the app, WhatsApp Web or a personal account, or use an unofficial library. A build that doesn't touch WhatsApp or WeChat is never flagged.",
 ] as const;
 
 export const scoreMessages = (
@@ -156,6 +159,7 @@ export const SCOPE_RULES = [
   "Write a structured scope for each chosen candidate, in the order given.",
   "Never write a price: code prices each scope from its pricing inputs.",
   "pricingInputs lists every connection, data source, user role and channel the build needs, and nothing more. Connect only to systems the research shows as documented, with that method, plan and the research's source URLs. whatsapp means the official WhatsApp Business API only.",
+  'The options page shows each connection, so its fields hold no notes for the reviewer: planTier is the plan the research names, or only "To be confirmed" when the research doesn\'t name one (the research notes already tell the reviewer what to check).',
   `Write ${MIN_CHECKS} to ${MAX_CHECKS} checks a person can see happen when the build works. Each check names what it assumes about the data.`,
   "Trial: 7 days, unless the work is rare (such as month-end), then long enough to cover it, with the reason.",
   "List the sample files the user must upload, and what the build won't do.",
