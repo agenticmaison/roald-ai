@@ -23,8 +23,45 @@
       "title": "你的業務",
       "business": "業務",
       "start": "開始訪談",
-      "startNote": "訪談即將開放。",
-      "signOut": "登出"
+      "startNote": "Roald 會先閱讀你的網站。訪談需時 30 至 45 分鐘，你可以隨時停下，之後用任何裝置繼續。",
+      "signOut": "登出",
+      "starting": "開始中…",
+      "startError": "未能開始訪談，請再試一次。",
+      "continue": "繼續訪談",
+      "continueNote": "Roald 會從你上次停下的地方繼續。",
+      "seeProgress": "查看 Roald 的進度",
+      "completeNote": "訪談已完成，Roald 正在準備你的方案。",
+      "takenTitle": "這間公司已經做過訪談",
+      "takenBody": "每間公司有一次免費訪談，{host} 的訪談已由另一個帳戶開始。如果是你，請用那個帳戶登入。如果是公司裡的其他人，請他繼續。"
+    },
+    "interview": {
+      "metaTitle": "訪談",
+      "title": "訪談",
+      "roald": "Roald",
+      "you": "你",
+      "readingTitle": "Roald 正在閱讀你的網站。",
+      "readingBody": "大約需要一分鐘，讀完便會開始訪談。",
+      "progressLabel": "進度",
+      "progress": "已完成 {covered} / {total}",
+      "thinking": "Roald 正在回覆…",
+      "inputLabel": "你的回答",
+      "placeholder": "輸入你的回答",
+      "waiting": "請等 Roald 回覆完",
+      "hint": "按 Enter 傳送，Shift+Enter 換行。",
+      "send": "傳送",
+      "errorTitle": "Roald 未能回覆",
+      "errorBody": "你的回答已儲存，請稍後再試。",
+      "retry": "再試一次",
+      "finishTitle": "Roald 已取得所需資料",
+      "finishBody": "完成訪談後，Roald 便會開始準備你的方案。",
+      "finish": "完成訪談",
+      "finishing": "完成中…",
+      "finishError": "未能完成訪談，請再試一次。",
+      "done": {
+        "label": "訪談已完成",
+        "title": "Roald 正在準備你的方案",
+        "body": "他正把訪談整理成三個我們可以為你建立的方案，準備好後會通知你。"
+      }
     }
   },
   "auth": {

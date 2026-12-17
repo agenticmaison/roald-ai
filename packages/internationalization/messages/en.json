@@ -23,8 +23,45 @@
       "title": "Your business",
       "business": "Business",
       "start": "Start the interview",
-      "startNote": "The interview opens soon.",
-      "signOut": "Sign out"
+      "startNote": "Roald reads your website first. The interview takes 30 to 45 minutes, and you can stop and come back on any device.",
+      "signOut": "Sign out",
+      "starting": "Starting…",
+      "startError": "We couldn't start the interview. Try again.",
+      "continue": "Continue the interview",
+      "continueNote": "Roald picks up where you left off.",
+      "seeProgress": "See where Roald is",
+      "completeNote": "Your interview is done. Roald is working on your options.",
+      "takenTitle": "This business has already had its interview",
+      "takenBody": "Each business gets one free interview, and one for {host} was started from another account. If that was you, sign in with that account. If it was someone else in your business, ask them to continue it."
+    },
+    "interview": {
+      "metaTitle": "Interview",
+      "title": "Interview",
+      "roald": "Roald",
+      "you": "You",
+      "readingTitle": "Roald is reading your website.",
+      "readingBody": "This takes a minute. The interview starts when he's done.",
+      "progressLabel": "Progress",
+      "progress": "{covered} of {total} covered",
+      "thinking": "Roald is writing…",
+      "inputLabel": "Your answer",
+      "placeholder": "Type your answer",
+      "waiting": "Wait for Roald to finish",
+      "hint": "Enter sends. Shift+Enter starts a new line.",
+      "send": "Send",
+      "errorTitle": "Roald couldn't reply",
+      "errorBody": "Your answer is saved. Try again in a moment.",
+      "retry": "Try again",
+      "finishTitle": "Roald has what he needs",
+      "finishBody": "Finish the interview and Roald starts working on your options.",
+      "finish": "Finish the interview",
+      "finishing": "Finishing…",
+      "finishError": "We couldn't finish the interview. Try again.",
+      "done": {
+        "label": "Interview done",
+        "title": "Roald is working on your options",
+        "body": "He's turning the interview into three things we could build for you. We'll let you know when they're ready."
+      }
     }
   },
   "auth": {

@@ -1,4 +1,7 @@
+import { registerInterviewJobs } from "@repo/interview/server";
 import { handleCronRequest } from "@repo/jobs";
+
+registerInterviewJobs();
 
 // Vercel Cron calls this every minute (vercel.json) with
 // `Authorization: Bearer $CRON_SECRET`. There is no user session here: the

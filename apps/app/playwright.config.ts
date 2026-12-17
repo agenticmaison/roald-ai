@@ -1,0 +1,71 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// End-to-end run of the interview against `npm run dev -w app`, with the
+// fake OpenRouter server and a local business website. No real model is
+// called. Run from the repo root:
+//
+//   npm run db:up && npm run e2e -w app
+//
+// Needs a Chromium: `npx playwright install chromium` once, or set
+// E2E_CHROMIUM_PATH to one already on this machine.
+//
+// Uses apps/app/.env.local for the database and secrets; the variables below
+// override the model server, ports and website allowlist for the run.
+
+const APP_PORT = Number(process.env.E2E_APP_PORT ?? 3123);
+const MODEL_PORT = Number(process.env.E2E_MODEL_PORT ?? 4011);
+const SITE_PORT = Number(process.env.E2E_SITE_PORT ?? 4020);
+const APP_URL = `http://localhost:${APP_PORT}`;
+
+export const E2E = {
+  appUrl: APP_URL,
+  siteUrl: `http://acme-trading.localhost:${SITE_PORT}`,
+  serverLog: "e2e/.output/next.log",
+};
+
+export default defineConfig({
+  testDir: "./e2e",
+  outputDir: "./e2e/.output/results",
+  timeout: 180_000,
+  expect: { timeout: 20_000 },
+  workers: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: APP_URL,
+    trace: "retain-on-failure",
+    ...devices["Desktop Chrome"],
+    // Optional: a Chromium already on this machine, instead of running
+    // `npx playwright install` (which downloads one).
+    launchOptions: process.env.E2E_CHROMIUM_PATH
+      ? { executablePath: process.env.E2E_CHROMIUM_PATH }
+      : {},
+  },
+  webServer: [
+    {
+      command: "node ../../packages/model/dev/fake-openrouter.ts",
+      url: `http://127.0.0.1:${MODEL_PORT}/health`,
+      env: { FAKE_OPENROUTER_PORT: String(MODEL_PORT) },
+      reuseExistingServer: false,
+    },
+    {
+      command: "node e2e/site-server.ts",
+      port: SITE_PORT,
+      env: { E2E_SITE_PORT: String(SITE_PORT) },
+      reuseExistingServer: false,
+    },
+    {
+      command: `mkdir -p e2e/.output && npm run dev -w app -- -p ${APP_PORT} > ${E2E.serverLog} 2>&1`,
+      cwd: ".",
+      url: `${APP_URL}/sign-in`,
+      timeout: 180_000,
+      reuseExistingServer: false,
+      env: {
+        BETTER_AUTH_URL: APP_URL,
+        NEXT_PUBLIC_APP_URL: APP_URL,
+        OPENROUTER_BASE_URL: `http://127.0.0.1:${MODEL_PORT}/api/v1`,
+        WEBSITE_FETCH_DEV_ALLOW_HOSTS: "acme-trading.localhost",
+        RESEND_TOKEN: "",
+      },
+    },
+  ],
+});
