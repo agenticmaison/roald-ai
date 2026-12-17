@@ -21,6 +21,9 @@
 //   - Structured output (response_format json_schema): JSON generated from
 //     the schema. For the interview record, coverage follows the number of
 //     user answers so far (all five after eight answers).
+//   - Synthesis steps (map, candidates, research, scores, scopes, shrink,
+//     pick) get scripted, valid replies from fake-synthesis.ts, and the
+//     rescoping follow-up gets a scripted question.
 //   - A Roald turn whose latest user message contains "#fail" gets HTTP 500
 //     the first two times (the model layer retries once), so the chat shows
 //     its error and retry. Structured calls are never failed.
@@ -30,10 +33,15 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
+import { RESCOPE_FOLLOW_UP, synthesisReply } from "./fake-synthesis.ts";
 
 const PORT = Number(process.env.FAKE_OPENROUTER_PORT ?? 4010);
 const PROVIDER = "FakeRouter";
 const DELAY_MS = Number(process.env.FAKE_OPENROUTER_DELAY_MS ?? 12);
+// Slows synthesis calls so the waiting page's steps can be watched.
+const SYNTHESIS_DELAY_MS = Number(
+  process.env.FAKE_OPENROUTER_SYNTHESIS_DELAY_MS ?? 0
+);
 
 interface Message {
   content: string;
@@ -160,6 +168,11 @@ const roaldReply = (messages: Message[]): string => {
   );
   const answered = userTurns.length;
 
+  if (system.includes("TASK: rescope_follow_up")) {
+    const wrong = messages.at(-1)?.content ?? "";
+    const said = wrong.slice(wrong.indexOf("What the user says is wrong:"));
+    return CJK.test(said) ? RESCOPE_FOLLOW_UP.zh : RESCOPE_FOLLOW_UP.en;
+  }
   if (system.includes("TASK: opening")) {
     return website ? lines.known(firstSentence(website)) : lines.unknown;
   }
@@ -335,6 +348,10 @@ const structuredReply = (body: Body): string => {
     interview_record: recordFill(messages),
     website_summary: websiteFill(messages),
   };
+  const canned = synthesisReply(format?.name ?? "", messages);
+  if (canned !== undefined) {
+    return JSON.stringify(canned);
+  }
   const fill = fills[format?.name ?? ""] ?? (() => undefined);
   return JSON.stringify(generate(format?.schema ?? {}, [], fill));
 };
@@ -387,6 +404,13 @@ const handle = async (request: IncomingMessage, response: ServerResponse) => {
     }
   }
 
+  const formatName = body.response_format?.json_schema?.name ?? "";
+  if (
+    SYNTHESIS_DELAY_MS > 0 &&
+    (formatName.startsWith("synthesis") || formatName === "scope")
+  ) {
+    await sleep(SYNTHESIS_DELAY_MS);
+  }
   const reply = body.response_format
     ? structuredReply(body)
     : roaldReply(messages);

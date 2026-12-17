@@ -1,0 +1,155 @@
+import { setLogWriter } from "@repo/log";
+import { type PricingConfig, pricingConfig } from "@repo/scope";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { pricingVersion } from "./pricing";
+import { runSynthesis } from "./run";
+import { setup } from "./test-helpers";
+import type { FeedbackRecord } from "./types";
+import {
+  FREE_ROUNDS,
+  launchOfferOpen,
+  optionsPageData,
+  roundsView,
+} from "./view";
+
+let restore: ReturnType<typeof setLogWriter>;
+beforeAll(() => {
+  restore = setLogWriter(() => undefined);
+});
+afterAll(() => {
+  setLogWriter(restore);
+});
+
+const finished = async () => {
+  const t = setup();
+  const synthesis = await t.store.ensureFirstRound(t.interview.id);
+  await runSynthesis(synthesis.id, t.deps);
+  const done = await t.store.getSynthesis(synthesis.id);
+  if (!done) {
+    throw new Error("no synthesis");
+  }
+  return { ...t, synthesis: done };
+};
+
+const pageData = async (t: Awaited<ReturnType<typeof finished>>) =>
+  optionsPageData({
+    synthesis: t.synthesis,
+    options: await t.store.listOptions(t.synthesis.id),
+    choice: await t.store.getChoice(t.interview.id),
+    feedback: await t.store.listFeedback(t.interview.id),
+    launchOffer: true,
+    contactEmail: "hello@roald.ai",
+  });
+
+describe("the options page data", () => {
+  it("never carries reviewer-only fields", async () => {
+    const t = await finished();
+    const data = await pageData(t);
+    const serialized = JSON.stringify(data);
+    for (const reviewOnly of [
+      '"review"',
+      '"scores"',
+      '"reasoning"',
+      '"valueType"',
+      '"metric"',
+      '"rejectedCandidates"',
+      "Courier status reader",
+      "Supplier portal sync",
+      "Daily order summary",
+      "Scored ",
+      "documented",
+    ]) {
+      expect(serialized).not.toContain(reviewOnly);
+    }
+    // But it has what the page shows.
+    expect(data.options.map((o) => o.name)).toEqual([
+      "Order inbox",
+      "Stock check",
+      "Payment chaser",
+    ]);
+    expect(data.options[0]?.scope.checks.length).toBeGreaterThanOrEqual(5);
+    expect(data.options.filter((o) => o.isPick)).toHaveLength(1);
+  });
+
+  it("shows the price stored at creation, even after the pricing config changes", async () => {
+    const t = await finished();
+    const before = (await pageData(t)).options.map((o) => [
+      o.originalPrice,
+      o.launchPrice,
+      o.monthlyFeeIntroductory,
+    ]);
+    // A config change: everything costs twice as much.
+    const doubled: PricingConfig = {
+      ...pricingConfig,
+      baseAmount: pricingConfig.baseAmount * 2,
+      monthlyBaseFee: { introductory: 1800, standard: 4000 },
+    };
+    Object.assign(pricingConfig, doubled);
+    try {
+      const after = (await pageData(t)).options.map((o) => [
+        o.originalPrice,
+        o.launchPrice,
+        o.monthlyFeeIntroductory,
+      ]);
+      expect(after).toEqual(before);
+      const stored = await t.store.listOptions(t.synthesis.id);
+      expect(stored[0]?.pricingConfigVersion).not.toBe(
+        pricingVersion(pricingConfig)
+      );
+    } finally {
+      Object.assign(pricingConfig, {
+        baseAmount: doubled.baseAmount / 2,
+        monthlyBaseFee: { introductory: 900, standard: 2000 },
+      });
+    }
+    expect(before[0]).toEqual([19_000, 9500, 900]);
+  });
+
+  it("shows a choice only when it is one of these options, and locks it once invoiced", async () => {
+    const t = await finished();
+    const options = await t.store.listOptions(t.synthesis.id);
+    const id = options[1]?.id as string;
+    await t.store.choose(t.interview.id, t.interview.userId as string, id);
+    expect((await pageData(t)).choice).toEqual({ optionId: id, locked: false });
+    t.invoice(t.interview.id);
+    expect((await pageData(t)).choice).toEqual({ optionId: id, locked: true });
+  });
+});
+
+describe("rounds", () => {
+  const feedback = (answered: number, open = 0): FeedbackRecord[] =>
+    Array.from({ length: answered + open }, (_, i) => ({
+      id: `f${i}`,
+      interviewId: "i",
+      afterRound: i + 1,
+      whatIsWrong: "x",
+      followUp: "y",
+      answer: i < answered ? "z" : null,
+      answeredAt: i < answered ? new Date() : null,
+    }));
+
+  it("counts answered rounds against the free three", () => {
+    expect(FREE_ROUNDS).toBe(3);
+    expect(roundsView([])).toEqual({ used: 0, free: 3, canAsk: true });
+    expect(roundsView(feedback(1, 1))).toEqual({
+      used: 1,
+      free: 3,
+      canAsk: true,
+    });
+    expect(roundsView(feedback(2))).toMatchObject({ canAsk: true });
+    expect(roundsView(feedback(3))).toEqual({
+      used: 3,
+      free: 3,
+      canAsk: false,
+    });
+  });
+});
+
+describe("the launch offer", () => {
+  it("applies until it is closed by env", () => {
+    expect(launchOfferOpen({})).toBe(true);
+    expect(launchOfferOpen({ LAUNCH_OFFER_CLOSED: "0" })).toBe(true);
+    expect(launchOfferOpen({ LAUNCH_OFFER_CLOSED: "1" })).toBe(false);
+    expect(launchOfferOpen({ LAUNCH_OFFER_CLOSED: "true" })).toBe(false);
+  });
+});

@@ -6,8 +6,13 @@ import { AuthEmail } from "./templates/auth-email";
 
 export type AuthEmailKind = "verify_email" | "reset_password";
 
-interface SendAuthEmailInput {
-  readonly kind: AuthEmailKind;
+/** Emails about the user's options, not about their account. */
+export type NoticeEmailKind = "options_ready";
+
+type EmailKind = AuthEmailKind | NoticeEmailKind;
+
+interface SendEmailInput<K extends EmailKind> {
+  readonly kind: K;
   readonly locale: Locale;
   readonly to: string;
   readonly url: string;
@@ -16,21 +21,22 @@ interface SendAuthEmailInput {
 const MESSAGE_GROUP = {
   verify_email: "verify",
   reset_password: "reset",
+  options_ready: "optionsReady",
 } as const;
 
 /**
- * Sends a verification or password-reset email in the user's locale.
+ * Sends an email with one link (verify, reset, options ready) in the user's locale.
  *
  * With RESEND_TOKEN set, it goes through Resend. Without it, outside
  * production only, the link is logged as one JSON line so local sign-up works.
  * In production a missing token is an error.
  */
-export const sendAuthEmail = async ({
+const sendLinkEmail = async ({
   kind,
   locale,
   to,
   url,
-}: SendAuthEmailInput): Promise<void> => {
+}: SendEmailInput<EmailKind>): Promise<void> => {
   const { RESEND_FROM, RESEND_TOKEN } = keys();
 
   if (!RESEND_TOKEN) {
@@ -79,3 +85,15 @@ export const sendAuthEmail = async ({
     throw new Error(`Resend refused the ${kind} email: ${error.name}`);
   }
 };
+
+export const sendAuthEmail = (
+  input: SendEmailInput<AuthEmailKind>
+): Promise<void> => sendLinkEmail(input);
+
+/**
+ * Sends a notice with one link, such as "your options are ready", in the
+ * user's locale. Same delivery rules as sendAuthEmail.
+ */
+export const sendNoticeEmail = (
+  input: SendEmailInput<NoticeEmailKind>
+): Promise<void> => sendLinkEmail(input);

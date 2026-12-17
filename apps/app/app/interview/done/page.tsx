@@ -2,20 +2,27 @@ import { requireSession } from "@repo/auth/session";
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { interviewStore } from "@repo/interview/server";
 import { createMetadata } from "@repo/seo/metadata";
+import { keys as synthesisKeys } from "@repo/synthesis/keys";
+import { synthesisStore } from "@repo/synthesis/server";
+import { statusView } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { WaitingSteps } from "./waiting-steps";
 
-// Placeholder: the synthesis task builds the real waiting page.
+// The waiting page (screen 3): the steps Roald is working through, with the
+// current one marked. The user can leave; they get an email when it's done.
+// Signed-in, never cached.
 export const dynamic = "force-dynamic";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const t = await getTranslations("app.interview.done");
-  return createMetadata({ title: t("title"), description: t("body") });
+  const t = await getTranslations("app.waiting");
+  return createMetadata({ title: t("metaTitle"), description: t("body") });
 };
 
-const DonePage = async () => {
+const WaitingPage = async () => {
   const session = await requireSession();
+  // Looked up by the signed-in user, so it is always theirs.
   const interview = await interviewStore().getInterviewForUser(session.user.id);
   if (!interview) {
     redirect("/");
@@ -23,15 +30,34 @@ const DonePage = async () => {
   if (interview.status !== "complete") {
     redirect("/interview");
   }
-  const t = await getTranslations("app.interview.done");
+  const store = synthesisStore();
+  // Round 1 is created here if its job hasn't started yet, so there is
+  // always a round to follow. Idempotent.
+  const synthesis =
+    (await store.latestSynthesis(interview.id)) ??
+    (await store.ensureFirstRound(interview.id));
+  if (synthesis.status === "complete") {
+    redirect("/options");
+  }
+  const t = await getTranslations("app.waiting");
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 pt-6 pb-16">
-      <span className="label-caps text-accent">{t("label")}</span>
-      <DisplayHeading>{t("title")}</DisplayHeading>
-      <p className="max-w-prose text-lg">{t("body")}</p>
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-6 pt-6 pb-16">
+      <div className="flex flex-col gap-3">
+        <span className="label-caps text-accent">
+          {synthesis.round > 1
+            ? t("labelRound", { round: synthesis.round })
+            : t("label")}
+        </span>
+        <DisplayHeading>{t("title")}</DisplayHeading>
+      </div>
+      <WaitingSteps
+        contactEmail={synthesisKeys().CONTACT_EMAIL}
+        initial={statusView(synthesis)}
+        synthesisId={synthesis.id}
+      />
     </main>
   );
 };
 
-export default DonePage;
+export default WaitingPage;

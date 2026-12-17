@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// End-to-end run of the interview against `npm run dev -w app`, with the
+// End-to-end run of the interview, synthesis and the options page against `npm run dev -w app`, with the
 // fake OpenRouter server and a local business website. No real model is
 // called. Run from the repo root:
 //
@@ -44,7 +44,11 @@ export default defineConfig({
     {
       command: "node ../../packages/model/dev/fake-openrouter.ts",
       url: `http://127.0.0.1:${MODEL_PORT}/health`,
-      env: { FAKE_OPENROUTER_PORT: String(MODEL_PORT) },
+      env: {
+        FAKE_OPENROUTER_PORT: String(MODEL_PORT),
+        // Slow enough to watch the waiting page's steps move.
+        FAKE_OPENROUTER_SYNTHESIS_DELAY_MS: "700",
+      },
       reuseExistingServer: false,
     },
     {
@@ -65,6 +69,13 @@ export default defineConfig({
         OPENROUTER_BASE_URL: `http://127.0.0.1:${MODEL_PORT}/api/v1`,
         WEBSITE_FETCH_DEV_ALLOW_HOSTS: "acme-trading.localhost",
         RESEND_TOKEN: "",
+        MODEL_SYNTHESIS: "fakemaker/roald-dev",
+        MODEL_RESEARCH: "fakemaker/roald-dev",
+        // Canned search results: no Parallel calls.
+        SEARCH_FAKE: "1",
+        PARALLEL_API_KEY: "",
+        CONTACT_EMAIL: "hello@roald.ai",
+        LAUNCH_OFFER_CLOSED: "",
       },
     },
   ],

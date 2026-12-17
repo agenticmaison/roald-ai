@@ -5,6 +5,7 @@
 export const DEV_ONLY_ENV = [
   "OPENROUTER_BASE_URL",
   "WEBSITE_FETCH_DEV_ALLOW_HOSTS",
+  "SEARCH_FAKE",
 ] as const;
 
 type Env = Readonly<Record<string, string | undefined>>;

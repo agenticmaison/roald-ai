@@ -49,6 +49,13 @@ export interface CallInput {
 
 /** Ask for JSON matching `schema` (OpenRouter `response_format: json_schema`). */
 export interface Structured<T> {
+  /**
+   * The JSON Schema sent as `response_format`. Defaults to `schema`'s own
+   * export; pass a strict-mode version (e.g. from `@repo/scope`) when the
+   * default uses keywords strict mode refuses. The reply is always
+   * validated with `schema`.
+   */
+  jsonSchema?: Record<string, unknown>;
   name: string;
   schema: z.ZodType<T>;
 }
@@ -559,7 +566,7 @@ const responseFormat = <T>(
           json_schema: {
             name: structured.name,
             strict: true,
-            schema: z.toJSONSchema(structured.schema),
+            schema: structured.jsonSchema ?? z.toJSONSchema(structured.schema),
           },
         },
       }

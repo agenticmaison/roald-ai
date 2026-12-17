@@ -5,4 +5,9 @@ const { RESEND_TOKEN } = keys();
 
 export const resend = RESEND_TOKEN ? new Resend(RESEND_TOKEN) : undefined;
 
-export { type AuthEmailKind, sendAuthEmail } from "./send";
+export {
+  type AuthEmailKind,
+  type NoticeEmailKind,
+  sendAuthEmail,
+  sendNoticeEmail,
+} from "./send";

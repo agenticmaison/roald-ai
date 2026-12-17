@@ -6,10 +6,15 @@ import { E2E } from "../playwright.config";
 // The whole interview against the dev server, the fake model server and a
 // local business website: sign up, start, the opening based on the website,
 // turns until all five are covered (one in Traditional Chinese, one that
-// fails and is retried), a resume on a fresh 375px browser with a recap, and
-// the done page. Screenshots go to docs/interview/.
+// fails and is retried), a resume on a fresh 375px browser with a recap;
+// then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
+// options page with Roald's pick selected, another option, both languages,
+// a "Not right? Tell Roald" round, choosing a build, and the options-ready
+// emails in the server log. Screenshots go to docs/interview/ and
+// docs/synthesis/.
 
 const SHOTS = "../../docs/interview";
+const SYNTH_SHOTS = "../../docs/synthesis";
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
 const HOST = "acme-trading.localhost";
@@ -22,14 +27,22 @@ test.afterAll(async () => {
   await db.end();
 });
 
-const devLinks = (): string[] =>
+const devLines = (): { kind: string; url: string }[] =>
   readFileSync(E2E.serverLog, "utf8")
     .split("\n")
     .filter((line) => line.includes('"email.dev_link"'))
     .map(
       (line) =>
-        (JSON.parse(line.slice(line.indexOf("{"))) as { url: string }).url
+        JSON.parse(line.slice(line.indexOf("{"))) as {
+          kind: string;
+          url: string;
+        }
     );
+
+const devLinks = (): string[] =>
+  devLines()
+    .filter((line) => line.kind === "verify_email")
+    .map((line) => line.url);
 
 const ANSWER_BOX = /Your answer|你的回答/;
 
@@ -69,10 +82,11 @@ const signIn = async (browser: Browser, email: string, mobile: boolean) => {
   return page;
 };
 
-test("an interview from sign-up to the done page", async ({
+test("an interview from sign-up to a chosen build", async ({
   browser,
   page,
 }) => {
+  test.setTimeout(360_000);
   // One free interview per website host: clear earlier runs.
   await db.query("DELETE FROM interviews WHERE website_host = $1", [HOST]);
   const email = `e2e-${Date.now()}@example.com`;
@@ -186,17 +200,184 @@ test("an interview from sign-up to the done page", async ({
     style: HIDE_DEV,
   });
   await phone.getByRole("button", { name: "Finish the interview" }).click();
+
+  // The waiting page: Roald's steps with the current one marked. The user
+  // may leave; an email follows.
   await phone.waitForURL("**/interview/done");
   await expect(
     phone.getByRole("heading", { name: "Roald is working on your options" })
   ).toBeVisible();
-  await phone.screenshot({ path: `${SHOTS}/done-phone.png`, style: HIDE_DEV });
-  await page.goto("/interview");
-  await page.waitForURL("**/interview/done");
-  await page.screenshot({ path: `${SHOTS}/done-desktop.png`, style: HIDE_DEV });
+  await expect(phone.getByText("You don't need to wait here.")).toBeVisible();
+  await expect(phone.getByTestId("steps").locator("li")).toHaveCount(7);
+  await expect(
+    phone.locator('[data-testid="steps"] li[aria-current="step"]')
+  ).toHaveCount(1);
+  await phone.screenshot({
+    path: `${SYNTH_SHOTS}/waiting-phone.png`,
+    style: HIDE_DEV,
+  });
+  await page.goto("/interview/done");
+  await expect(
+    page.locator('[data-testid="steps"] li[data-state="done"]').first()
+  ).toBeVisible();
+  await page.screenshot({
+    path: `${SYNTH_SHOTS}/waiting-desktop.png`,
+    style: HIDE_DEV,
+  });
 
-  // What was stored: the record, the flag, events, a queued synthesis job,
-  // one usage row per model call, and no reply saved twice.
+  // Both pages move to the options when synthesis is done.
+  await page.waitForURL("**/options", { timeout: 60_000 });
+  await phone.waitForURL("**/options", { timeout: 60_000 });
+
+  // The options page: three options, Roald's pick selected, its scope beside.
+  const options = page.getByTestId("option");
+  await expect(options).toHaveCount(3);
+  await expect(options.nth(0)).toContainText("Order inbox");
+  const pick = page.locator('[data-testid="option"][data-pick="true"]');
+  await expect(pick).toHaveCount(1);
+  await expect(pick).toHaveAttribute("data-selected", "true");
+  await expect(pick).toContainText("Roald's pick");
+  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  const scope = page.getByTestId("scope");
+  await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
+    "Payment chaser"
+  );
+  await expect(scope).toContainText("What it does");
+  await expect(scope).toContainText("How you'll know it works");
+  await expect(scope).toContainText("What it won't do");
+  // Original price struck through, then the launch price; the monthly fee.
+  await expect(options.nth(0).getByTestId("original-price")).toContainText(
+    "HK$19,000"
+  );
+  await expect(options.nth(0).getByTestId("launch-price")).toContainText(
+    "HK$9,500"
+  );
+  await expect(options.nth(0).getByTestId("monthly-fee")).toHaveText(
+    "HK$900 a month"
+  );
+  // Nothing reviewer-only reaches the browser, in the HTML or the props.
+  const html = await page.content();
+  for (const reviewOnly of [
+    '\\"review\\"',
+    '"review"',
+    "reasoning",
+    "valueType",
+    "Courier status reader",
+    "Supplier portal sync",
+    "Daily order summary",
+  ]) {
+    expect(html).not.toContain(reviewOnly);
+  }
+  await page.screenshot({
+    path: `${SYNTH_SHOTS}/options-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  await phone.screenshot({
+    path: `${SYNTH_SHOTS}/options-phone.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+
+  // Select another option: by click, then with the arrow keys.
+  await options.nth(1).click();
+  await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
+    "Stock check"
+  );
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("radio", { checked: true })).toBeFocused();
+  await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
+    "Order inbox"
+  );
+
+  // The same page in Traditional Chinese.
+  await page
+    .context()
+    .addCookies([{ name: "NEXT_LOCALE", value: "zh-Hant", url: E2E.appUrl }]);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "三個我們可以建立的項目"
+  );
+  await expect(pick).toContainText("Roald 推薦");
+  await page.screenshot({
+    path: `${SYNTH_SHOTS}/options-desktop-zh-Hant.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  await phone
+    .context()
+    .addCookies([{ name: "NEXT_LOCALE", value: "zh-Hant", url: E2E.appUrl }]);
+  await phone.reload();
+  await expect(phone.getByTestId("scope")).toContainText("Roald 推薦的原因");
+  await phone.screenshot({
+    path: `${SYNTH_SHOTS}/options-phone-zh-Hant.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  await page
+    .context()
+    .addCookies([{ name: "NEXT_LOCALE", value: "en", url: E2E.appUrl }]);
+  await page.reload();
+
+  // Not right? Tell Roald: what's wrong, one follow-up, a new round.
+  await expect(page.getByText("3 free rounds left")).toBeVisible();
+  await page.getByRole("link", { name: "Not right? Tell Roald" }).click();
+  await page.waitForURL("**/options/rescope");
+  await page
+    .getByLabel("What doesn't fit?")
+    .fill("Orders are fine now. Quotes and stock are the real problem.");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByTestId("rescope-transcript")).toContainText(
+    "Which part of the business"
+  );
+  await page.screenshot({
+    path: `${SYNTH_SHOTS}/rescope-desktop.png`,
+    style: HIDE_DEV,
+  });
+  await page.getByLabel("Your answer").fill("Quotes first, then stock.");
+  await page.getByRole("button", { name: "Work on new options" }).click();
+  await page.waitForURL("**/interview/done");
+  await expect(page.getByText("Round 2")).toBeVisible();
+  await page.waitForURL("**/options", { timeout: 60_000 });
+  await expect(page.getByText("Your options, round 2")).toBeVisible();
+  await expect(options).toHaveCount(3);
+  await expect(options.nth(0)).toContainText("Reorder alert");
+  await expect(options.nth(1)).toContainText("Quote drafter");
+  await expect(page.getByText("2 free rounds left")).toBeVisible();
+
+  // Choose this build: recorded, no payment, an invoice from Sean.
+  const selected = await scope.getByRole("heading", { level: 2 }).textContent();
+  await page.getByRole("button", { name: "Choose this build" }).click();
+  const confirmation = page.getByTestId("choice-confirmation");
+  await expect(confirmation).toContainText(`You chose ${selected}`);
+  await expect(confirmation).toContainText("HK$3,000 deposit");
+  await expect(confirmation).toContainText("hello@roald.ai");
+  // No payment fields: nothing to type on this page.
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await page.screenshot({
+    path: `${SYNTH_SHOTS}/chosen-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  // It stays chosen, and can still change.
+  await page.reload();
+  await expect(confirmation).toBeVisible();
+  await options.nth(1).click();
+  await expect(
+    page.getByRole("button", { name: "Choose this build instead" })
+  ).toBeVisible();
+
+  // The options-ready email, once per round, links to the options page.
+  const readyLinks = devLines()
+    .filter((line) => line.kind === "options_ready")
+    .map((line) => line.url);
+  expect(readyLinks).toEqual([
+    `${E2E.appUrl}/options`,
+    `${E2E.appUrl}/options`,
+  ]);
+
+  // What was stored: the record, the flag, events, both synthesis rounds,
+  // one usage row per model call and per search, no reply saved twice.
   const interview = await db.query(
     `SELECT status, completed_at, needs_whatsapp_or_wechat, coverage, active_seconds,
             (SELECT count(*)::int FROM interview_messages WHERE interview_id = i.id) AS messages,
@@ -219,19 +400,47 @@ test("an interview from sign-up to the done page", async ({
   expect(events.rows.map((r) => r.kind).sort()).toEqual(
     expect.arrayContaining(["completed", "message_sent", "opened", "resumed"])
   );
+  const rounds = await db.query<{
+    id: string;
+    round: number;
+    status: string;
+    options: number;
+  }>(
+    `SELECT s.id, s.round, s.status,
+            (SELECT count(*)::int FROM options o WHERE o.synthesis_id = s.id) AS options
+       FROM syntheses s WHERE interview_id = $1 ORDER BY round`,
+    [interviewId]
+  );
+  expect(rounds.rows.map(({ id: _id, ...rest }) => rest)).toEqual([
+    { round: 1, status: "complete", options: 3 },
+    { round: 2, status: "complete", options: 3 },
+  ]);
   const jobs = await db.query(
     "SELECT status FROM jobs WHERE kind = 'synthesis' AND payload->>'interviewId' = $1",
     [interviewId]
   );
-  expect(jobs.rows).toEqual([{ status: "queued" }]);
-  const usage = await db.query<{ purpose: string; n: number }>(
-    `SELECT purpose, count(*)::int AS n FROM model_usage
-      WHERE subject_id = $1 GROUP BY purpose ORDER BY purpose`,
+  expect(jobs.rows).toEqual([{ status: "done" }, { status: "done" }]);
+  const choice = await db.query(
+    "SELECT status FROM choices WHERE interview_id = $1",
     [interviewId]
+  );
+  expect(choice.rows).toEqual([{ status: "chosen" }]);
+  const searches = await db.query<{ provider: string; n: number }>(
+    `SELECT provider, count(*)::int AS n FROM search_usage
+      WHERE subject_id = ANY($1::text[]) GROUP BY provider`,
+    [rounds.rows.map((r) => r.id)]
+  );
+  expect(searches.rows).toEqual([{ provider: "fake", n: 4 }]);
+  const usage = await db.query<{ purpose: string }>(
+    `SELECT DISTINCT purpose FROM model_usage
+      WHERE subject_id = $1 OR subject_id = ANY($2::text[]) ORDER BY purpose`,
+    [interviewId, rounds.rows.map((r) => r.id)]
   );
   expect(usage.rows.map((r) => r.purpose)).toEqual([
     "interview",
     "interview_record",
+    "research",
+    "synthesis",
     "website_read",
   ]);
 });

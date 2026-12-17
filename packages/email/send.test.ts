@@ -71,3 +71,30 @@ describe("sendAuthEmail with RESEND_TOKEN", () => {
     expect(body.html).toContain(input.url.replace("&", "&amp;"));
   });
 });
+
+describe("sendNoticeEmail without RESEND_TOKEN", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("logs the options-ready link outside production, without the address", async () => {
+    vi.stubEnv("RESEND_TOKEN", "");
+    vi.stubEnv("NODE_ENV", "development");
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const { sendNoticeEmail } = await import("./send");
+    await sendNoticeEmail({
+      kind: "options_ready",
+      locale: "en",
+      to: "owner@example.com",
+      url: "http://localhost:3000/options",
+    });
+    const line = info.mock.calls[0]?.[0] as string;
+    expect(JSON.parse(line)).toMatchObject({
+      msg: "email.dev_link",
+      kind: "options_ready",
+      url: "http://localhost:3000/options",
+    });
+    expect(line).not.toContain("owner@example.com");
+  });
+});

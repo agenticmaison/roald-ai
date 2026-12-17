@@ -7,9 +7,12 @@ import {
   registerInterviewJobs,
 } from "@repo/interview/server";
 import { kickJobs } from "@repo/jobs";
+import { registerSynthesisJobs } from "@repo/synthesis/server";
 import { after } from "next/server";
 
 registerInterviewJobs();
+// Finishing the interview kicks the queue, which then runs synthesis.
+registerSynthesisJobs();
 
 /**
  * The signed-in user's id, read from the database session (no cookie
@@ -30,7 +33,7 @@ export const routeDeps = (): RouteDeps => ({
   },
 });
 
-/** Runs due jobs right after the response (website read, and later synthesis). */
+/** Runs due jobs right after the response (website read, synthesis). */
 export const kickJobsAfterResponse = () => {
   after(kickJobs);
 };
