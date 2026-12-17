@@ -2,6 +2,7 @@ import type { ChatMessage } from "@repo/model/client";
 import {
   COVERAGE_KEYS,
   type Coverage,
+  type CoverageKey,
   coverageOf,
   type InterviewRecord,
 } from "./record";
@@ -51,6 +52,10 @@ export const HOW_ROALD_ASKS = [
   "Never quote a price, promise that something can be built, or name an option, a product or a solution during the interview.",
 ] as const;
 
+/** How the best-guess rule meets "never invent or estimate" a number. */
+export const NO_GUESSED_NUMBERS =
+  "A best guess is never a figure: when you ask for a number (revenue, volumes, counts, times), ask for it plainly without suggesting one.";
+
 export const WHAT_ROALD_COVERS = [
   "The mandate. Why the user came, where they think the biggest pain or opportunity is, and what a win would look like. Record it in their own words.",
   "A number. The approximate annual revenue, in whatever terms the business uses. If the user won't give it, pin a named operating number instead, such as quotes per month or orders per week. A department head gives the number their department runs on. Never invent or estimate one.",
@@ -93,8 +98,9 @@ const TASK_TEXT: Record<TurnTask, string> = {
   ].join("\n"),
   reply: [
     "TASK: reply",
-    "Write your next turn: at most a short acknowledgement or playback, then exactly one question. Pick the question from what is still missing in the record, following the order of what you cover.",
-    "When every item is covered and the user has confirmed your playback, thank them, tell them you have what you need and that they can finish the interview. Ask nothing more.",
+    "Write your next turn: at most a short acknowledgement or playback, then exactly one question. Pick the question from what is still missing (see Coverage so far), following the order of what you cover.",
+    "Start the sweep and the confirm pass only once the mandate, the number, the workflows and the facts for feasibility are all covered. Until then, ask for the next missing piece.",
+    "Only close when every item is covered, or when the confirm pass is the only item left and the user's latest message confirms your playback. Then thank them, tell them you have what you need and that they can finish the interview, and ask nothing more. Never tell the user they can finish while anything else is still missing: the Finish button only appears once all five are covered.",
   ].join("\n"),
   recap: [
     "TASK: recap",
@@ -109,12 +115,90 @@ const businessLines = (business: BusinessFacts): string[] => [
   `The user is ${ROLE_LABEL[business.role]}${business.role === "other" && business.roleOther ? ` (${business.roleOther})` : ""}.`,
 ];
 
+type Workflow = InterviewRecord["workflows"][number];
+
+const WORKFLOW_FIELDS: [keyof Workflow, string][] = [
+  ["who_starts_it", "who starts it"],
+  ["stages", "the handoffs"],
+  ["where_exceptions_go", "where exceptions go"],
+  ["what_done_looks_like", 'what "done" looks like'],
+];
+
+const FEASIBILITY_FIELDS: [keyof Workflow, string][] = [
+  ["systems_touched", "the systems it touches"],
+  ["data_location_and_form", "where the data lives and in what form"],
+  ["who_would_use_a_build", "who would use a build"],
+  ["channel", "the channel"],
+  ["how_often", "how often it happens"],
+];
+
+const unknown = (value: unknown): boolean =>
+  value === null || (Array.isArray(value) && value.length === 0);
+
+const missingFields = (
+  workflows: Workflow[],
+  fields: [keyof Workflow, string][]
+): string =>
+  workflows
+    .map((workflow) => {
+      const missing = fields
+        .filter(([field]) => unknown(workflow[field]))
+        .map(([, label]) => label);
+      return missing.length > 0
+        ? `"${workflow.name}": ${missing.join(", ")}`
+        : null;
+    })
+    .filter(Boolean)
+    .join("; ");
+
+/** What is still missing for an item that is not covered, from the record. */
+const stillMissing = (key: CoverageKey, record: InterviewRecord): string => {
+  const { workflows } = record;
+  switch (key) {
+    case "workflows":
+      return workflows.length === 0
+        ? "no workflow recorded yet"
+        : missingFields(workflows, WORKFLOW_FIELDS);
+    case "feasibility_facts":
+      return workflows.length === 0
+        ? "no workflow recorded yet"
+        : missingFields(workflows, FEASIBILITY_FIELDS);
+    case "confirm_pass":
+      return "the user has not confirmed your playback";
+    default:
+      return "";
+  }
+};
+
 const coverageLines = (record: InterviewRecord): string[] => {
   const coverage = coverageOf(record);
-  return COVERAGE_KEYS.map(
-    (key) =>
-      `- ${COVERAGE_LABEL[key]}: ${coverage[key] ? "covered" : "NOT covered yet"}`
+  return COVERAGE_KEYS.map((key) => {
+    if (coverage[key]) {
+      return `- ${COVERAGE_LABEL[key]}: covered`;
+    }
+    const missing = stillMissing(key, record);
+    return `- ${COVERAGE_LABEL[key]}: NOT covered yet${missing ? ` (still missing: ${missing})` : ""}`;
+  });
+};
+
+/**
+ * Before the four items the confirm pass plays back are covered, names what
+ * is still open, last in the prompt, so Roald asks for it instead of closing
+ * the interview (the Finish button only appears once all five are covered).
+ */
+const stillOpenText = (record: InterviewRecord): string => {
+  const coverage = coverageOf(record);
+  const open = COVERAGE_KEYS.filter(
+    (key) => key !== "confirm_pass" && !coverage[key]
   );
+  if (open.length === 0) {
+    return "";
+  }
+  const items = open.map((key) => {
+    const missing = stillMissing(key, record);
+    return `${COVERAGE_LABEL[key]}${missing ? ` (${missing})` : ""}`;
+  });
+  return `\nThe interview is NOT over, even if you said earlier that it was, and the user cannot finish yet. Still open: ${items.join("; ")}. Unless the user's latest message answers it, ask about the first of these now, in one question.`;
 };
 
 /** The system prompt for one of Roald's turns. */
@@ -123,19 +207,19 @@ export const buildSystemPrompt = (input: PromptInput): string => {
     "You are Roald, an interviewer for Roald.ai. You interview the owner or a department head of a business in Hong Kong about how the business runs, in a typed chat. After the interview, a separate step proposes three priced things that could be built for them; you never do that yourself.",
     "The interview takes 30 to 45 minutes. Keep each turn short: a few sentences at most. Plain text, no headings, no bullet lists unless you are playing back the confirm pass, no emoji.",
     `## Language\n${LANGUAGE_RULE[input.locale]}\n${MIRROR_RULE}`,
-    `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}`,
+    `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
     `## What you cover, in order\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
     input.business.role === "department_head"
-      ? "## Two views of the mandate\nThe user is a department head. Record two views of the mandate: their own, and what they believe the owner wants. Ask for both. A gap between the two is a finding: note it, don't resolve it."
+      ? "## Two views of the mandate\nThe user is a department head. Record two views of the mandate: their own, and what they believe the owner wants. Ask for both. A gap between the two is a finding: note it, don't resolve it. Ask what they believe the owner wants right after you have their own mandate, before you move on to the number."
       : "",
     "## When the interview ends\nThe interview ends when the mandate, the number, the workflows in the named areas, the facts for feasibility and the confirm pass are all covered. Do not end it before. If the user wants to stop early, tell them they can come back and continue at any time, on any device.",
     `## Sign-up facts\n${businessLines(input.business).join("\n")}`,
     input.websiteSummary
       ? `## What the website says (read before the interview)\n${input.websiteSummary}`
       : "## What the website says\nThe website could not be read. Ask for what you would have learned from it.",
-    `## Coverage so far\n${coverageLines(input.record).join("\n")}`,
+    `## Coverage so far (from your notes, which can lag one answer behind)\n${coverageLines(input.record).join("\n")}`,
     `## Your notes so far (the interview record; the user can't see it)\n${JSON.stringify(input.record)}`,
-    `## Now\n${TASK_TEXT[input.task]}`,
+    `## Now\n${TASK_TEXT[input.task]}${input.task === "reply" ? stillOpenText(input.record) : ""}`,
   ];
   return sections.filter(Boolean).join("\n\n");
 };

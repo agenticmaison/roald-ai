@@ -7,6 +7,7 @@ import {
   HOW_ROALD_ASKS,
   LANGUAGE_RULE,
   MIRROR_RULE,
+  NO_GUESSED_NUMBERS,
   type PromptInput,
   TRANSCRIPT_END,
   TRANSCRIPT_START,
@@ -50,6 +51,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("Ask one question at a time");
     expect(prompt).toContain("Never quote a price");
     expect(prompt).toContain("Never invent or estimate one");
+    expect(prompt).toContain(NO_GUESSED_NUMBERS);
   });
 
   it("tells Roald the language and to mirror a switch", () => {
@@ -75,6 +77,40 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("Acme sells kitchen tools to restaurants.");
   });
 
+  it("tells Roald what is still missing, so he doesn't close early", () => {
+    const record = emptyRecord();
+    expect(buildSystemPrompt(input({ record }))).toContain(
+      "- the workflows in the areas they named: NOT covered yet (still missing: no workflow recorded yet)"
+    );
+    record.workflows.push({
+      name: "Night orders",
+      area: "orders",
+      who_starts_it: "Restaurants, on WhatsApp",
+      stages: [],
+      where_exceptions_go: null,
+      what_done_looks_like: "On the truck next morning",
+      where_time_and_money_pile_up: null,
+      systems_touched: ["Google Sheets"],
+      data_location_and_form: null,
+      who_would_use_a_build: null,
+      channel: "WhatsApp",
+      how_often: "Nightly",
+    });
+    const prompt = buildSystemPrompt(input({ record, task: "reply" }));
+    expect(prompt).toContain(
+      '(still missing: "Night orders": the handoffs, where exceptions go)'
+    );
+    expect(prompt).toContain(
+      '(still missing: "Night orders": where the data lives and in what form, who would use a build)'
+    );
+    expect(prompt).toContain(
+      "- the confirm pass (playback confirmed by the user): NOT covered yet (still missing: the user has not confirmed your playback)"
+    );
+    expect(prompt).toContain(
+      "Never tell the user they can finish while anything else is still missing"
+    );
+  });
+
   it("says when the website couldn't be read", () => {
     const prompt = buildSystemPrompt(
       input({ websiteSummary: null, task: "opening", transcript: [] })
@@ -91,6 +127,7 @@ describe("Roald's system prompt", () => {
     );
     expect(head).toContain("Two views of the mandate");
     expect(head).toContain("what they believe the owner wants");
+    expect(head).toContain("before you move on to the number");
   });
 });
 
