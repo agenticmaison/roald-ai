@@ -4,7 +4,7 @@ Roald is a web app for business owners and department heads in Hong Kong. A user
 
 ## Layout
 
-- `apps/web`: the public site at roald.ai (port 3001). Locale in the URL: `/` is English, `/zh-Hant` is Traditional Chinese.
+- `apps/web`: the public site at roald.ai (port 3001). Locale in the URL: `/` is English, `/zh-Hant` is Traditional Chinese. One statically rendered page; only the invitation form's server action touches the database (`invite_requests`). Needs `DATABASE_URL` and `CONTACT_EMAIL`.
 - `apps/app`: the product at app.roald.ai (port 3000). No locale in the URL: the `NEXT_LOCALE` cookie, then `Accept-Language`.
 - `packages/internationalization`: `messages/en.json` and `messages/zh-Hant.json`, plus locale helpers. Uses next-intl.
 - `packages/design-system`: shared UI (shadcn components, to be restyled to the marquee direction).
