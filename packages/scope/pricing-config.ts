@@ -48,5 +48,5 @@ export const pricingConfig: PricingConfig = {
   launchDiscountPercent: 50,
   launchCustomerLimit: 20,
   exportFeePercent: 20,
-  monthlyBaseFee: { introductory: 1000, standard: 2000 },
+  monthlyBaseFee: { introductory: 900, standard: 2000 },
 };
