@@ -1,3 +1,4 @@
+import { Wordmark } from "@repo/design-system/components/wordmark";
 import { isLocale } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
@@ -26,7 +27,9 @@ const Home = async ({ params }: HomeProps) => {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-6 px-6">
-      <h1 className="font-bold text-6xl tracking-tight">{t("wordmark")}</h1>
+      <h1>
+        <Wordmark size="xl" />
+      </h1>
       <p className="text-lg">{t("tagline")}</p>
     </main>
   );
