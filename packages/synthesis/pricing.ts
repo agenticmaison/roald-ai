@@ -18,21 +18,37 @@ export const priceOptions = (
   pick: { index: number; reason: string },
   config: PricingConfig
 ): NewOption[] =>
-  scopes.map((scope, index) => {
-    const price = priceScope(scope, config);
-    return {
-      position: index + 1,
-      isPick: index === pick.index,
-      pickReason: index === pick.index ? pick.reason : null,
+  scopes.map((scope, index) =>
+    priceOption(
       scope,
-      price,
-      originalPrice: price.originalPrice,
-      launchPrice: price.launchPrice,
-      monthlyFeeIntroductory: price.monthlyBaseFee.introductory,
-      monthlyFeeStandard: price.monthlyBaseFee.standard,
-      pricingConfigVersion: pricingVersion(config),
-    };
-  });
+      index + 1,
+      index === pick.index ? pick.reason : null,
+      config
+    )
+  );
+
+/** One new option, priced now. `pickReason` set makes it Roald's pick. */
+export const priceOption = (
+  scope: Scope,
+  position: number,
+  pickReason: string | null,
+  config: PricingConfig
+): NewOption => {
+  const price = priceScope(scope, config);
+  return {
+    position,
+    isPick: pickReason !== null,
+    pickReason,
+    carriedFrom: null,
+    scope,
+    price,
+    originalPrice: price.originalPrice,
+    launchPrice: price.launchPrice,
+    monthlyFeeIntroductory: price.monthlyBaseFee.introductory,
+    monthlyFeeStandard: price.monthlyBaseFee.standard,
+    pricingConfigVersion: pricingVersion(config),
+  };
+};
 
 export const DELIVERY_WEEKS = 4;
 

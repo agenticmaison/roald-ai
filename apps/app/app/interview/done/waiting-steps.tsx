@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/ui/button";
-import { STEPS } from "@repo/synthesis/steps";
+import { stepsFor } from "@repo/synthesis/steps";
 import type { StatusView } from "@repo/synthesis/view";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,9 +74,11 @@ export const WaitingSteps = ({
 
   const complete = status.status === "complete";
   const failed = status.status === "failed";
+  // A rescoping round reads the feedback instead of mapping again.
+  const steps = stepsFor(status.round);
   const current = complete
-    ? STEPS.length
-    : Math.max(0, STEPS.indexOf(status.step as (typeof STEPS)[number]));
+    ? steps.length
+    : Math.max(0, steps.indexOf(status.step));
 
   if (failed) {
     return (
@@ -96,11 +98,13 @@ export const WaitingSteps = ({
 
   return (
     <div className="flex flex-col gap-8">
-      <p className="max-w-prose text-lg">{t("body")}</p>
+      <p className="max-w-prose text-lg">
+        {status.round > 1 ? t("bodyRescope") : t("body")}
+      </p>
       <section aria-label={t("stepsLabel")} className="flex flex-col gap-2">
         <span className="label-caps">{t("stepsLabel")}</span>
         <ol aria-live="polite" className="flex flex-col" data-testid="steps">
-          {STEPS.map((step, index) => {
+          {steps.map((step, index) => {
             const state = stateOf(index, current, complete);
             return (
               <li

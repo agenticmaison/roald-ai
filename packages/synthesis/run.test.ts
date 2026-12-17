@@ -42,7 +42,7 @@ describe("runSynthesis", () => {
     expect(options.filter((o) => o.isPick).map((o) => o.scope.name)).toEqual([
       "Payment chaser",
     ]);
-    expect(done?.result?.pick.option).toBe(3);
+    expect(done?.result?.pick?.option).toBe(3);
     expect(options.every((o) => o.originalPrice <= pricingConfig.cap)).toBe(
       true
     );
@@ -140,6 +140,73 @@ describe("runSynthesis", () => {
     expect((await t.store.latestSynthesis(t.interview.id))?.status).toBe(
       "complete"
     );
+  });
+
+  it("resumes a failed round Sean re-queues from its saved steps, without redoing finished ones", async () => {
+    let scoringDown = true;
+    const t = setup({
+      override: (name) =>
+        name === "synthesis_score" && scoringDown
+          ? new ModelHttpError(503)
+          : undefined,
+    });
+    // The last attempt fails: the round is failed for good.
+    await expect(
+      handleSynthesisJob({ interviewId: t.interview.id }, job(5, 5), t.deps)
+    ).rejects.toThrow();
+    const failed = await t.store.latestSynthesis(t.interview.id);
+    expect(failed?.status).toBe("failed");
+    // A job for a failed round does nothing until it is re-queued.
+    const callsBefore = t.calls.length;
+    await expect(
+      handleSynthesisJob(
+        { interviewId: t.interview.id, synthesisId: failed?.id },
+        job(1),
+        t.deps
+      )
+    ).resolves.toEqual({ status: "already_failed" });
+    expect(t.calls.length).toBe(callsBefore);
+
+    const requeued = await t.store.requeue(
+      failed?.id as string,
+      "sean@example.com"
+    );
+    expect(requeued).toMatchObject({ status: "queued", error: null });
+    expect(t.retries).toEqual([
+      {
+        synthesisId: failed?.id,
+        operatorEmail: "sean@example.com",
+        previousError: "model_http_503",
+      },
+    ]);
+    expect(t.enqueued.at(-1)).toEqual({
+      interviewId: t.interview.id,
+      synthesisId: failed?.id,
+    });
+    scoringDown = false;
+    const searchesBefore = t.searchUsage.length;
+    await handleSynthesisJob(
+      t.enqueued.at(-1) as { interviewId: string; synthesisId: string },
+      job(1),
+      t.deps
+    );
+    const after = t.calls.slice(callsBefore).map((c) => c.name);
+    expect(after[0]).toBe("synthesis_score");
+    for (const done of [
+      "synthesis_map",
+      "synthesis_candidates",
+      "synthesis_research",
+    ]) {
+      expect(after).not.toContain(done);
+    }
+    expect(t.searchUsage.length).toBe(searchesBefore);
+    expect((await t.store.latestSynthesis(t.interview.id))?.status).toBe(
+      "complete"
+    );
+    // Only a failed round can be re-queued.
+    expect(
+      await t.store.requeue(failed?.id as string, "sean@example.com")
+    ).toBeNull();
   });
 
   it("marks the round failed on the last attempt and tells Sean in the log", async () => {

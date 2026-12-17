@@ -150,6 +150,7 @@
       "stepsLabel": "Roald 正在做甚麼",
       "steps": {
         "record": "閱讀訪談紀錄",
+        "feedback": "閱讀你告訴 Roald 的意見",
         "map": "整理現時的運作流程",
         "candidates": "找出可以建立的項目",
         "research": "查核你的系統能否連接",
@@ -164,7 +165,8 @@
       "seeOptions": "查看你的方案",
       "failedTitle": "Roald 未能完成你的方案",
       "failedBody": "我們這邊出了問題。Sean 已收到通知，會再聯絡你。你不需要做任何事。",
-      "contact": "你亦可以電郵至 {email}。"
+      "contact": "你亦可以電郵至 {email}。",
+      "bodyRescope": "他會保留你沒有反對的方案，內容不變，並為其餘部分尋找新方案。大約需要幾分鐘。"
     },
     "options": {
       "metaTitle": "你的方案",
@@ -209,7 +211,13 @@
       "notRight": "不合適？告訴 Roald",
       "roundsLeft": "{left, plural, =0 {已沒有免費輪次} other {尚餘 # 次免費輪次}}",
       "noRoundsTitle": "想要不同的方案？",
-      "noRoundsBody": "你已用完三次免費輪次。如需進一步調整，請與我們的同事聯絡：電郵至 {email}。"
+      "noRoundsBody": "你已用完三次免費輪次。如需進一步調整，請與我們的同事聯絡：電郵至 {email}。",
+      "titleFewer": "{count, plural, =0 {這一輪沒有可以建立的新項目} other {# 個我們可以建立的項目}}",
+      "keptTag": "保留自第 {round} 輪",
+      "newTag": "本輪新方案",
+      "rescopeIntro": "你保留了第 {round} 輪的 {kept} 個方案，內容和價格不變。{replaced, plural, =0 {} other {Roald 為其餘部分找到 # 個新方案。}}",
+      "notFoundTitle": "Roald 未能為這個要求找到可行的項目",
+      "fewer": "{count, plural, =0 {所以這一輪沒有方案。告訴 Roald 更多資料，他會再找。} other {所以這一輪只有 # 個方案，而不是三個。}}"
     },
     "rescope": {
       "metaTitle": "告訴 Roald",

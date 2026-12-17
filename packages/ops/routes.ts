@@ -7,14 +7,21 @@ import { CHOICE_ACTIONS, type OpsStore } from "./store";
 // same as a route that doesn't exist. Responses are never cached.
 
 export interface OpsRouteDeps {
+  /** Runs due jobs after the response (Next's after(kickJobs)). */
+  kick: () => void;
   log: (
     operator: Operator,
     event: string,
-    fields: { action?: string; interview_id?: string; option_id?: string }
+    fields: {
+      action?: string;
+      interview_id?: string;
+      option_id?: string;
+      synthesis_id?: string;
+    }
   ) => void;
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
-  store: Pick<OpsStore, "markChoice" | "addPriceReview">;
+  store: Pick<OpsStore, "markChoice" | "addPriceReview" | "retrySynthesis">;
 }
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
@@ -100,4 +107,41 @@ export const handlePriceReview = async (
     option_id: body.data.optionId,
   });
   return json({ ok: true }, 201);
+};
+
+const retrySchema = z.object({ synthesisId: z.uuid() });
+
+/**
+ * POST /api/ops/synthesis/retry: "Retry synthesis" on a failed round. The
+ * round goes back in the queue with a new job and resumes from its saved
+ * steps, so finished steps aren't paid for again. Logged with who and when.
+ */
+export const handleRetrySynthesis = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = retrySchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const result = await deps.store.retrySynthesis(
+    body.data.synthesisId,
+    operator.email
+  );
+  if (result.status === "not_found") {
+    return notFound();
+  }
+  if (result.status === "not_failed") {
+    return json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "synthesis_retry", {
+    interview_id: result.interviewId,
+    synthesis_id: body.data.synthesisId,
+  });
+  deps.kick();
+  return json({ ok: true });
 };

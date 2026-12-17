@@ -13,6 +13,7 @@ import {
   when,
 } from "@/components/ops/ui";
 import { PriceReviewForm } from "./price-review-form";
+import { RetrySynthesis } from "./retry-synthesis";
 
 // One synthesis round as the reviewer reads it: the record check, the
 // current-state map, every candidate with its scores and reasoning and the
@@ -77,8 +78,10 @@ export const RoundView = ({
   readonly chosenOptionId: string | null;
   readonly round: Round;
 }) => {
-  const { synthesis, options } = round;
+  const { synthesis, options, retries } = round;
   const review = reviewRound(synthesis);
+  const flagged = review.candidates.filter((c) => c.flag);
+  const rescope = synthesis.rescope;
   const id = `round-${synthesis.round}`;
 
   return (
@@ -98,6 +101,66 @@ export const RoundView = ({
         Created {when(synthesis.createdAt)} · completed{" "}
         {when(synthesis.completedAt)}
       </p>
+
+      {synthesis.status === "failed" ? (
+        <div className="flex flex-col gap-2" data-testid="retry">
+          <RetrySynthesis round={synthesis.round} synthesisId={synthesis.id} />
+        </div>
+      ) : null}
+      {retries.length > 0 ? (
+        <Sub title={`Retries (${retries.length})`}>
+          <Lines
+            items={retries.map(
+              (r) =>
+                `${when(r.createdAt)} by ${r.operatorEmail}${r.previousError ? ` (was ${r.previousError})` : ""}`
+            )}
+          />
+        </Sub>
+      ) : null}
+
+      {flagged.length > 0 ? (
+        <div
+          className="flex flex-col gap-1 border-accent border-l-4 pl-3 text-sm"
+          data-testid="score-flags"
+        >
+          <p className="label-caps">Check these scores</p>
+          <Lines items={flagged.map((c) => `${c.candidate.name}: ${c.flag}`)} />
+        </div>
+      ) : null}
+
+      {rescope ? (
+        <Sub title={`Rescoped from round ${rescope.fromRound}`}>
+          <div data-testid="rescope">
+            <Facts
+              items={[
+                [
+                  "Objected to",
+                  <Lines
+                    items={rescope.objected.map(
+                      (o) => `Option ${o.position}, ${o.name}: ${o.why}`
+                    )}
+                    key="o"
+                  />,
+                ],
+                ["Wants instead", rescope.wants],
+                [
+                  "Kept unchanged",
+                  <Lines
+                    items={rescope.kept.map(
+                      (k) =>
+                        `${k.name} (option ${k.fromPosition} → ${k.position})`
+                    )}
+                    key="k"
+                  />,
+                ],
+                ["Replaced", String(rescope.replaced)],
+                ["Couldn't replace", String(rescope.unfilled)],
+                ["Note to the user", rescope.note],
+              ]}
+            />
+          </div>
+        </Sub>
+      ) : null}
 
       {review.check ? (
         <Sub title="Record check">
@@ -163,89 +226,96 @@ export const RoundView = ({
 
       <Sub title={`Candidates (${review.candidates.length})`}>
         <div className="flex flex-col gap-3" data-testid="candidates">
-          {review.candidates.map(({ candidate, score, gate, rejection }) => (
-            <details
-              className="border-border border-t pt-2"
-              data-testid="candidate"
-              key={candidate.id}
-            >
-              <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-mono text-muted-foreground text-xs">
-                  {candidate.id}
-                </span>
-                <span className="font-semibold">{candidate.name}</span>
-                <Tag>{candidate.value_type.replace("_", " ")}</Tag>
-                {score ? (
-                  <span className="font-mono text-xs">
-                    I{score.impact.score} F{score.feasibility.score} T
-                    {score.time.score} · G{score.grounding} A{score.adoption}
+          {review.candidates.map(
+            ({ candidate, score, gate, rejection, flag }) => (
+              <details
+                className="border-border border-t pt-2"
+                data-testid="candidate"
+                key={candidate.id}
+              >
+                <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-mono text-muted-foreground text-xs">
+                    {candidate.id}
                   </span>
-                ) : null}
-                {gate ? (
-                  <Tag tone="accent">gate: failed</Tag>
-                ) : (
-                  <Tag>gate: passed</Tag>
-                )}
-                {rejection ? null : <Tag tone="ink">proposed</Tag>}
-              </summary>
-              <div className="flex flex-col gap-2 py-2 text-sm">
-                <Facts
-                  items={[
-                    ["Problem", candidate.problem],
-                    ["Workflow", candidate.workflow],
-                    ["Value number", candidate.value_number],
-                    ["Helps decide", candidate.helps_decide ? "yes" : "no"],
-                    ["Lives in", candidate.shape.lives_in],
-                    ["Trigger", candidate.shape.trigger],
-                    ["Output", candidate.shape.output],
-                    ["Systems", candidate.systems.join(", ") || null],
-                    ["Grounding", candidate.grounding],
-                    ["Data assumptions", candidate.data_assumptions],
-                    ["Gate", gate ?? "passed"],
-                    ["Not proposed", rejection],
-                  ]}
-                />
-                {score ? (
-                  <div className="flex flex-col gap-1">
-                    <Score label="Impact" score={score.impact} />
-                    <Score label="Feasibility" score={score.feasibility} />
-                    <Score label="Time" score={score.time} />
-                    <Facts
-                      items={[
-                        ["Connections", score.feasibility_parts.connections],
-                        [
-                          "Data readiness",
-                          score.feasibility_parts.data_readiness,
-                        ],
-                        ["Staff change", score.feasibility_parts.staff_change],
-                        ["Grounding", `${score.grounding}/5`],
-                        ["Adoption", `${score.adoption}/5`],
-                        ["Connections #", String(score.connections_count)],
-                        [
-                          "Weeks to result",
-                          String(score.weeks_to_first_result),
-                        ],
-                        [
-                          "Flags",
+                  <span className="font-semibold">{candidate.name}</span>
+                  <Tag>{candidate.value_type.replace("_", " ")}</Tag>
+                  {score ? (
+                    <span className="font-mono text-xs">
+                      I{score.impact.score} F{score.feasibility.score} T
+                      {score.time.score} · G{score.grounding} A{score.adoption}
+                    </span>
+                  ) : null}
+                  {gate ? (
+                    <Tag tone="accent">gate: failed</Tag>
+                  ) : (
+                    <Tag>gate: passed</Tag>
+                  )}
+                  {rejection ? null : <Tag tone="ink">proposed</Tag>}
+                  {flag ? <Tag tone="accent">check score</Tag> : null}
+                </summary>
+                <div className="flex flex-col gap-2 py-2 text-sm">
+                  <Facts
+                    items={[
+                      ["Problem", candidate.problem],
+                      ["Workflow", candidate.workflow],
+                      ["Value number", candidate.value_number],
+                      ["Helps decide", candidate.helps_decide ? "yes" : "no"],
+                      ["Lives in", candidate.shape.lives_in],
+                      ["Trigger", candidate.shape.trigger],
+                      ["Output", candidate.shape.output],
+                      ["Systems", candidate.systems.join(", ") || null],
+                      ["Grounding", candidate.grounding],
+                      ["Data assumptions", candidate.data_assumptions],
+                      ["Gate", gate ?? "passed"],
+                      ["Score check", flag],
+                      ["Not proposed", rejection],
+                    ]}
+                  />
+                  {score ? (
+                    <div className="flex flex-col gap-1">
+                      <Score label="Impact" score={score.impact} />
+                      <Score label="Feasibility" score={score.feasibility} />
+                      <Score label="Time" score={score.time} />
+                      <Facts
+                        items={[
+                          ["Connections", score.feasibility_parts.connections],
                           [
-                            score.reads_screens && "reads screens",
-                            score.logs_in_as_staff && "logs in as staff",
-                            score.reads_mailbox && "reads a mailbox",
-                            score.chat_outside_official_api &&
-                              "chat outside official API",
-                          ]
-                            .filter(Boolean)
-                            .join(", ") || "none",
-                        ],
-                      ]}
-                    />
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">Not scored yet.</p>
-                )}
-              </div>
-            </details>
-          ))}
+                            "Data readiness",
+                            score.feasibility_parts.data_readiness,
+                          ],
+                          [
+                            "Staff change",
+                            score.feasibility_parts.staff_change,
+                          ],
+                          ["Grounding", `${score.grounding}/5`],
+                          ["Adoption", `${score.adoption}/5`],
+                          ["Connections #", String(score.connections_count)],
+                          [
+                            "Weeks to result",
+                            String(score.weeks_to_first_result),
+                          ],
+                          [
+                            "Flags",
+                            [
+                              score.reads_screens && "reads screens",
+                              score.logs_in_as_staff && "logs in as staff",
+                              score.reads_mailbox && "reads a mailbox",
+                              score.chat_outside_official_api &&
+                                "chat outside official API",
+                            ]
+                              .filter(Boolean)
+                              .join(", ") || "none",
+                          ],
+                        ]}
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">Not scored yet.</p>
+                  )}
+                </div>
+              </details>
+            )
+          )}
           {review.candidates.length === 0 ? <None /> : null}
         </div>
       </Sub>
@@ -322,6 +392,9 @@ export const RoundView = ({
                   <span className="label-caps">Option {option.position}</span>
                   <h5 className="font-semibold text-xl">{s.name}</h5>
                   {option.isPick ? <Tag tone="accent">Roald's pick</Tag> : null}
+                  {option.carriedFrom ? (
+                    <Tag>kept unchanged, stored price</Tag>
+                  ) : null}
                   {chosenOptionId === option.id ? (
                     <Tag tone="ink">chosen</Tag>
                   ) : null}

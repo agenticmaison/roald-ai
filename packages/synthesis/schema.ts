@@ -142,6 +142,16 @@ export const candidateScoreSchema = z.object({
   adoption: scale.describe(
     "5: the people who'd use it would take it up easily."
   ),
+  data_problem: z
+    .boolean()
+    .describe(
+      "True only when the data the build needs doesn't exist yet, or is too messy to use without a clean-up project first."
+    ),
+  heavy_staff_change: z
+    .boolean()
+    .describe(
+      "True only when many people (staff or customers) must change how they work for the build to be used. A few people changing a habit is not heavy."
+    ),
   connections_count: z.int().min(0).max(20),
   reads_screens: z
     .boolean()
@@ -165,10 +175,37 @@ export const pickReasonSchema = z.object({
   reason: text("Why Roald recommends this option, for the user."),
 });
 
+// ------------------------------------------------- rescoping rounds
+
+export const feedbackClassSchema = z.object({
+  objections: z
+    .array(
+      z.object({
+        option: z.literal([1, 2, 3]).describe("The option's number."),
+        why: text("Why the user objects to it, in a few words."),
+      })
+    )
+    .describe("Only the options the user objects to."),
+  wants: text("What the user wants instead."),
+});
+export type FeedbackClass = z.infer<typeof feedbackClassSchema>;
+
+export const rescopeNoteSchema = z.object({
+  note: text(
+    "Why Roald couldn't find a workable build for the request, for the user."
+  ),
+});
+
 type JsonSchema = Record<string, unknown>;
 
 export const strict: Record<
-  "map" | "candidates" | "research" | "scores" | "pickReason",
+  | "map"
+  | "candidates"
+  | "research"
+  | "scores"
+  | "pickReason"
+  | "feedback"
+  | "rescopeNote",
   JsonSchema
 > = {
   map: toStrictJsonSchema(mapSchema),
@@ -176,4 +213,6 @@ export const strict: Record<
   research: toStrictJsonSchema(researchSchema),
   scores: toStrictJsonSchema(scoresSchema),
   pickReason: toStrictJsonSchema(pickReasonSchema),
+  feedback: toStrictJsonSchema(feedbackClassSchema),
+  rescopeNote: toStrictJsonSchema(rescopeNoteSchema),
 };

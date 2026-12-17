@@ -94,6 +94,11 @@ export interface Assessed {
 }
 
 export interface Rejected {
+  /**
+   * For the reviewer: a score that looks wrong against the rubric. The
+   * score still stands; code never overrides it.
+   */
+  flag?: string;
   id: string;
   name: string;
   reason: string;
@@ -140,26 +145,69 @@ export const gateReason = (
 export const rejectLine = (reason: GateReason, detail?: string): string =>
   detail ? `${GATE_LINES[reason]} (${detail}).` : GATE_LINES[reason];
 
+/**
+ * A sanity check on a low feasibility score. The rubric puts one documented
+ * connection at 3: only data that doesn't exist, an undocumented system or
+ * heavy staff change should push a candidate to 2 or below. So a score of 2
+ * or below where every system the candidate connects to is documented, and
+ * the scorer names no data or adoption problem, is flagged for the
+ * reviewer. The score itself stands.
+ */
+export const feasibilityFlag = (
+  { candidate, score }: Assessed,
+  research: ResearchIndex
+): string | null => {
+  if (score.feasibility.score > MIN_FEASIBILITY_DROPPED) {
+    return null;
+  }
+  const allDocumented = candidate.systems.every(
+    (system) => research.get(normalise(system))?.documented === true
+  );
+  // Scores saved before these fields existed count as naming no problem.
+  const namesProblem =
+    score.data_problem === true ||
+    score.heavy_staff_change === true ||
+    score.adoption <= 2;
+  if (!allDocumented || namesProblem) {
+    return null;
+  }
+  return `Check the score: feasibility ${score.feasibility.score} although every connection is documented and the scorer names no data or adoption problem (the rubric puts one documented connection at 3).`;
+};
+
+export interface GateResult {
+  /** Candidates whose low feasibility score looks wrong, for the reviewer. */
+  flagged: Rejected[];
+  passed: Assessed[];
+  rejected: Rejected[];
+}
+
 /** Splits candidates into those that pass the gate and one line per rejection. */
 export const applyGate = (
   assessed: Assessed[],
   research: ResearchIndex
-): { passed: Assessed[]; rejected: Rejected[] } => {
+): GateResult => {
   const passed: Assessed[] = [];
   const rejected: Rejected[] = [];
+  const flagged: Rejected[] = [];
   for (const item of assessed) {
     const broken = gateReason(item, research);
     if (broken) {
-      rejected.push({
+      const flag = feasibilityFlag(item, research);
+      const line: Rejected = {
         id: item.candidate.id,
         name: item.candidate.name,
         reason: rejectLine(broken.reason, broken.detail),
-      });
+        ...(flag ? { flag } : {}),
+      };
+      rejected.push(line);
+      if (flag) {
+        flagged.push(line);
+      }
     } else {
       passed.push(item);
     }
   }
-  return { passed, rejected };
+  return { passed, rejected, flagged };
 };
 
 // ------------------------------------------------------- step 8: the ranking
@@ -206,10 +254,12 @@ export const rank = (items: Assessed[]): Assessed[] => {
 export const chooseDistinct = (
   ranked: Assessed[],
   count: number,
-  exclude: ReadonlySet<string> = new Set()
+  exclude: ReadonlySet<string> = new Set(),
+  /** Normalised problems already solved, e.g. by options kept from before. */
+  taken: ReadonlySet<string> = new Set()
 ): Assessed[] => {
   const chosen: Assessed[] = [];
-  const problems = new Set<string>();
+  const problems = new Set<string>(taken);
   for (const item of ranked) {
     if (chosen.length === count) {
       break;
@@ -228,12 +278,17 @@ export const chooseDistinct = (
 export const notChosenLines = (
   ranked: Assessed[],
   chosen: Assessed[],
-  exclude: ReadonlySet<string> = new Set()
+  exclude: ReadonlySet<string> = new Set(),
+  /** Option names by normalised problem, for options kept from before. */
+  kept: ReadonlyMap<string, string> = new Map()
 ): Rejected[] => {
   const chosenIds = new Set(chosen.map((c) => c.candidate.id));
-  const byProblem = new Map(
-    chosen.map((c) => [normalise(c.candidate.problem), c.candidate.name])
-  );
+  const byProblem = new Map([
+    ...kept,
+    ...chosen.map(
+      (c) => [normalise(c.candidate.problem), c.candidate.name] as const
+    ),
+  ]);
   return ranked
     .filter(
       (item) =>
@@ -256,13 +311,15 @@ export const notChosenLines = (
  * clear measurable case (impact 3 or more), few connections, easy adoption
  * and fast proof. Ties go to the higher-ranked option. Returns an index.
  */
+export const pickStrength = ({ score }: Assessed): number =>
+  score.feasibility.score +
+  score.time.score +
+  score.adoption +
+  (score.impact.score >= 3 ? 2 : 0) -
+  Math.max(0, score.connections_count - 1);
+
 export const pickIndex = (chosen: Assessed[]): number => {
-  const strength = ({ score }: Assessed) =>
-    score.feasibility.score +
-    score.time.score +
-    score.adoption +
-    (score.impact.score >= 3 ? 2 : 0) -
-    Math.max(0, score.connections_count - 1);
+  const strength = pickStrength;
   let best = 0;
   for (let i = 1; i < chosen.length; i++) {
     if (strength(chosen[i] as Assessed) > strength(chosen[best] as Assessed)) {

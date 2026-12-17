@@ -1,4 +1,5 @@
 import {
+  feasibilityFlag,
   gateReason,
   indexResearch,
   type RecordCheck,
@@ -19,6 +20,8 @@ import type { SynthesisRecord } from "@repo/synthesis/types";
 
 export interface ReviewedCandidate {
   candidate: Candidate;
+  /** A low feasibility score the rubric doesn't explain: check it. */
+  flag: string | null;
   /** Null when it passed the feasibility gate. */
   gate: string | null;
   /** Its line in the round's rejected list, if it was not proposed. */
@@ -64,6 +67,7 @@ export const reviewRound = (synthesis: SynthesisRecord): RoundReview => {
       return {
         candidate,
         score,
+        flag: score ? feasibilityFlag({ candidate, score }, index) : null,
         gate: broken ? rejectLine(broken.reason, broken.detail) : null,
         rejection: rejections.get(candidate.id) ?? null,
       };

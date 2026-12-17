@@ -33,18 +33,22 @@ import {
   normalise,
   notChosenLines,
   pickIndex,
+  pickStrength,
   type RecordCheck,
   type Rejected,
   type ResearchIndex,
   rank,
   recordUsable,
 } from "./gate";
-import { deliveryDate, priceOptions } from "./pricing";
+import { deliveryDate, priceOption, priceOptions } from "./pricing";
 import {
   candidatesMessages,
   type Feedback,
+  feedbackMessages,
   mapMessages,
   pickReasonMessages,
+  type RescopeBrief,
+  rescopeNoteMessages,
   researchMessages,
   researchObjective,
   researchQueries,
@@ -55,19 +59,38 @@ import {
   shrinkMessages,
 } from "./prompt";
 import {
+  arrange,
+  copyOption,
+  FINAL_STEP,
+  feedbackProblems,
+  finalItemsOf,
+  planCarry,
+} from "./rescope";
+import {
   type Candidate,
   type CandidateScore,
   type CurrentStateMap,
   candidatesSchema,
+  type FeedbackClass,
+  feedbackClassSchema,
   mapSchema,
   pickReasonSchema,
   type Research,
+  rescopeNoteSchema,
   researchSchema,
   type SystemResearch,
   scoresSchema,
   strict,
 } from "./schema";
-import type { Step, SynthesisRecord, SynthesisStore } from "./types";
+import type {
+  NewOption,
+  OptionRecord,
+  RescopeRecord,
+  RoundResult,
+  Step,
+  SynthesisRecord,
+  SynthesisStore,
+} from "./types";
 
 // Synthesis: the interview record in, three priced options out. It runs as
 // the `synthesis` job, once per round, over the whole written record.
@@ -312,6 +335,8 @@ export const settleScope = (
 
 interface Slot {
   candidateId: string;
+  /** A rescoping round's slot nothing workable could fill. */
+  dropped?: boolean;
   scope: Scope;
   shrinks: number;
 }
@@ -377,23 +402,28 @@ interface FitContext {
   overCap: Rejected[];
   ranked: Assessed[];
   replace: (next: Assessed) => Promise<Scope>;
+  /** Problems already solved by options kept from the round before. */
+  reserved: ReadonlySet<string>;
   save: () => Promise<void>;
   shrink: (scope: Scope, originalPrice: number) => Promise<Scope>;
   slots: Slot[];
   synthesisId: string;
+  /** Round 1 fails without three options; a rescoping round drops the slot. */
+  whenExhausted: "fail" | "drop";
 }
 
 /** The next ranked candidate for slot `i`: not used, not over the cap, a different problem. */
 const nextCandidate = (ctx: FitContext, i: number): Assessed | undefined => {
   const taken = new Set(ctx.slots.map((s) => s.candidateId));
   const out = new Set(ctx.overCap.map((r) => r.id));
-  const problems = new Set(
-    ctx.slots
-      .filter((_, j) => j !== i)
+  const problems = new Set([
+    ...ctx.reserved,
+    ...ctx.slots
+      .filter((s, j) => j !== i && !s.dropped)
       .map((s) =>
         normalise((ctx.byId.get(s.candidateId) as Assessed).candidate.problem)
-      )
-  );
+      ),
+  ]);
   return ctx.ranked.find(
     (a) =>
       !(
@@ -413,6 +443,9 @@ const fitUnderCap = async (ctx: FitContext): Promise<void> => {
   for (let i = 0; i < ctx.slots.length; i++) {
     for (;;) {
       const slot = ctx.slots[i] as Slot;
+      if (slot.dropped) {
+        break;
+      }
       const price = priceScope(slot.scope, ctx.config);
       if (!price.outOfBounds) {
         break;
@@ -436,6 +469,11 @@ const fitUnderCap = async (ctx: FitContext): Promise<void> => {
       });
       const next = nextCandidate(ctx, i);
       if (!next) {
+        if (ctx.whenExhausted === "drop") {
+          ctx.slots[i] = { ...slot, dropped: true };
+          await ctx.save();
+          break;
+        }
         await ctx.save();
         throw new SynthesisFailure("too_few_options", true);
       }
@@ -450,14 +488,649 @@ const fitUnderCap = async (ctx: FitContext): Promise<void> => {
   }
 };
 
+/** What a finished round stores. */
+interface Done {
+  candidates: number;
+  options: NewOption[];
+  rejected: Rejected[];
+  rescope: RescopeRecord | null;
+  research: SystemResearch[];
+  result: RoundResult;
+}
+
+interface Round {
+  config: PricingConfig;
+  date: string;
+  deps: RunDeps;
+  input: SynthesisInput;
+  signal?: AbortSignal;
+  /** A step's stored output, or runs it and stores the output. */
+  step: <T>(key: string, current: Step, run: () => Promise<T>) => Promise<T>;
+  steps: Record<string, unknown>;
+  synthesisId: string;
+}
+
+const mapStep = (round: Round, current: Step, reuse?: CurrentStateMap) =>
+  round.step<CurrentStateMap>("map", current, () =>
+    reuse
+      ? Promise.resolve(reuse)
+      : callStep(round.deps.model, {
+          purpose: "synthesis",
+          name: "synthesis_map",
+          schema: mapSchema,
+          jsonSchema: strict.map,
+          messages: mapMessages(round.input),
+          subjectId: round.synthesisId,
+          signal: round.signal,
+        })
+  );
+
+const candidatesStep = async (
+  round: Round,
+  map: CurrentStateMap,
+  brief?: RescopeBrief
+): Promise<Candidate[]> =>
+  (
+    await round.step<{ candidates: Candidate[] }>(
+      "candidates",
+      "candidates",
+      () =>
+        callStep(round.deps.model, {
+          purpose: "synthesis",
+          name: "synthesis_candidates",
+          schema: candidatesSchema,
+          jsonSchema: strict.candidates,
+          messages: candidatesMessages(round.input, map, brief),
+          subjectId: round.synthesisId,
+          signal: round.signal,
+          validate: validateCandidates,
+        })
+    )
+  ).candidates;
+
+/**
+ * Researches each system a candidate touches, once. A system an earlier
+ * round of the same interview already researched is reused, with no new
+ * search or model call.
+ */
+const researchStep = async (
+  round: Round,
+  candidates: Candidate[],
+  reuse: ReadonlyMap<string, SystemResearch> = new Map()
+): Promise<SystemResearch[]> => {
+  const systems = [
+    ...new Map(
+      candidates.flatMap((c) => c.systems).map((s) => [normalise(s), s.trim()])
+    ).entries(),
+  ];
+  const research: SystemResearch[] = [];
+  for (const [key, name] of systems) {
+    research.push(
+      await round.step<SystemResearch>(
+        `research/${key}`,
+        "research",
+        async () => {
+          const earlier = reuse.get(key);
+          if (earlier) {
+            return earlier;
+          }
+          const queries = researchQueries(name);
+          const found = await round.deps.search.search({
+            purpose: "system_connection_docs",
+            objective: researchObjective(name),
+            queries,
+            subject: { type: "synthesis", id: round.synthesisId },
+          });
+          const read = await callStep(round.deps.model, {
+            purpose: "research",
+            name: "synthesis_research",
+            schema: researchSchema,
+            jsonSchema: strict.research,
+            messages: researchMessages(name, found.results),
+            subjectId: round.synthesisId,
+            signal: round.signal,
+            validate: validateResearch(found.results),
+          });
+          return { ...read, system: name, queries };
+        }
+      )
+    );
+  }
+  return research;
+};
+
+/** Scores, then in code the gate (with its sanity check) and the ranking. */
+const scoreAndGate = async (
+  round: Round,
+  candidates: Candidate[],
+  research: SystemResearch[]
+) => {
+  const scores = await round.step<{ candidates: CandidateScore[] }>(
+    "score",
+    "score",
+    () =>
+      callStep(round.deps.model, {
+        purpose: "synthesis",
+        name: "synthesis_score",
+        schema: scoresSchema,
+        jsonSchema: strict.scores,
+        messages: scoreMessages(round.input, candidates, research),
+        subjectId: round.synthesisId,
+        signal: round.signal,
+        validate: validateScores(candidates),
+      })
+  );
+  const scoreById = new Map(scores.candidates.map((s) => [s.id, s]));
+  const assessed: Assessed[] = candidates.map((candidate) => ({
+    candidate,
+    score: scoreById.get(candidate.id) as CandidateScore,
+  }));
+  const researchIndex = indexResearch(research);
+  const gate = applyGate(assessed, researchIndex);
+  if (gate.flagged.length > 0) {
+    // For the reviewer: a low feasibility score the rubric doesn't explain.
+    log.warn("synthesis.feasibility_flagged", {
+      synthesis_id: round.synthesisId,
+      flagged: gate.flagged.length,
+    });
+  }
+  const ranked = rank(gate.passed);
+  return {
+    gate,
+    ranked,
+    researchIndex,
+    byId: new Map(ranked.map((a) => [a.candidate.id, a])),
+  };
+};
+
+const scopeCall =
+  (round: Round, researchIndex: ResearchIndex) =>
+  (messages: ChatMessage[], name: string) =>
+    callStep(round.deps.model, {
+      purpose: "synthesis",
+      name,
+      schema: scopeSchema,
+      jsonSchema: scopeResponseFormat.json_schema.schema,
+      messages,
+      subjectId: round.synthesisId,
+      signal: round.signal,
+      validate: (scope) => connectionProblems(scope, researchIndex),
+    });
+
+/** Prices the slots, shrinking or replacing over-cap ones; saved as it goes. */
+const priceSlots = async (
+  round: Round,
+  initial: () => Slot[],
+  fit: Omit<
+    FitContext,
+    "slots" | "overCap" | "save" | "shrink" | "replace" | "synthesisId"
+  > & { research: SystemResearch[]; researchIndex: ResearchIndex }
+): Promise<{ slots: Slot[]; overCap: Rejected[] }> => {
+  const { steps, synthesisId, input, date } = round;
+  await round.deps.store.setStep(synthesisId, "price");
+  const slots: Slot[] = (steps.slots as Slot[] | undefined) ?? initial();
+  const overCap: Rejected[] = (steps.over_cap as Rejected[] | undefined) ?? [];
+  const save = async () => {
+    steps.slots = slots;
+    steps.over_cap = overCap;
+    await round.deps.store.saveStep(synthesisId, "slots", slots);
+    await round.deps.store.saveStep(synthesisId, "over_cap", overCap);
+  };
+  const call = scopeCall(round, fit.researchIndex);
+  await fitUnderCap({
+    ...fit,
+    synthesisId,
+    slots,
+    overCap,
+    save,
+    shrink: (scope, originalPrice) =>
+      call(shrinkMessages(input, scope, originalPrice, fit.research), "scope"),
+    replace: (next) =>
+      call(scopeMessages(input, next, fit.research, date), "scope"),
+  });
+  return { slots, overCap };
+};
+
+const pickReasonStep = async (
+  round: Round,
+  scopes: Scope[],
+  pick: number
+): Promise<string> =>
+  (
+    await round.step<{ reason: string }>("pick", "price", () =>
+      callStep(round.deps.model, {
+        purpose: "synthesis",
+        name: "synthesis_pick",
+        schema: pickReasonSchema,
+        jsonSchema: strict.pickReason,
+        messages: pickReasonMessages(
+          round.input,
+          scopes.map(customerView),
+          pick
+        ),
+        subjectId: round.synthesisId,
+        signal: round.signal,
+      })
+    )
+  ).reason;
+
+/** Round 1 (and any round with no finished round before it): three options. */
+const firstRound = async (round: Round): Promise<Done> => {
+  const { input, synthesisId, date, config } = round;
+  const map = await mapStep(round, "map");
+  const candidates = await candidatesStep(round, map);
+  const research = await researchStep(round, candidates);
+  const { gate, ranked, byId, researchIndex } = await scoreAndGate(
+    round,
+    candidates,
+    research
+  );
+  const firstChoice = chooseDistinct(ranked, OPTION_COUNT);
+  if (firstChoice.length < OPTION_COUNT) {
+    log.warn("synthesis.too_few_candidates", {
+      synthesis_id: synthesisId,
+      candidates: candidates.length,
+      passed: gate.passed.length,
+      distinct: firstChoice.length,
+    });
+    throw new SynthesisFailure("too_few_options", true);
+  }
+  const firstPick = pickIndex(firstChoice);
+
+  // Scopes for the three, in one strict call.
+  const draft = await round.step<Synthesis>("scopes", "scopes", () =>
+    callStep(round.deps.model, {
+      purpose: "synthesis",
+      name: "synthesis",
+      schema: synthesisSchema,
+      jsonSchema: synthesisResponseFormat.json_schema.schema,
+      messages: scopesMessages(input, firstChoice, firstPick, research, date),
+      subjectId: synthesisId,
+      signal: round.signal,
+      validate: validateDraft(researchIndex),
+    })
+  );
+
+  // Price each; shrink an over-cap scope, then replace the candidate.
+  const { slots, overCap } = await priceSlots(
+    round,
+    () =>
+      firstChoice.map((item, i) => ({
+        candidateId: item.candidate.id,
+        scope: draft.options[i] as Scope,
+        shrinks: 0,
+      })),
+    {
+      ranked,
+      byId,
+      config,
+      reserved: new Set(),
+      whenExhausted: "fail",
+      research,
+      researchIndex,
+    }
+  );
+
+  const finalItems = slots.map((s) => byId.get(s.candidateId) as Assessed);
+  const scopes = slots.map((s, i) =>
+    settleScope(s.scope, finalItems[i] as Assessed, researchIndex, date)
+  );
+  const pick = pickIndex(finalItems);
+  const samePick =
+    finalItems[pick]?.candidate.id === firstChoice[firstPick]?.candidate.id &&
+    draft.pick.option === firstPick + 1;
+  const pickReason = samePick
+    ? draft.pick.reason
+    : await pickReasonStep(round, scopes, pick);
+  await round.step(FINAL_STEP, "price", () => Promise.resolve(finalItems));
+
+  // The rejected candidates, one line each.
+  const outIds = new Set(overCap.map((r) => r.id));
+  const rejected: Rejected[] = [
+    ...gate.rejected,
+    ...overCap,
+    ...notChosenLines(ranked, finalItems, outIds),
+  ];
+  const result = synthesisSchema.parse({
+    options: scopes,
+    pick: { option: pick + 1, reason: pickReason },
+    rejectedCandidates: rejected.map(({ name, reason }) => ({ name, reason })),
+  });
+  return {
+    candidates: candidates.length,
+    result,
+    rejected,
+    research,
+    rescope: null,
+    options: priceOptions(scopes, { index: pick, reason: pickReason }, config),
+  };
+};
+
+interface Previous {
+  /** Every earlier round, for research to reuse. */
+  earlier: SynthesisRecord[];
+  options: OptionRecord[];
+  synthesis: SynthesisRecord;
+}
+
+/** The finished round this one rescopes, or null for round 1. */
+const previousRound = async (
+  synthesis: SynthesisRecord,
+  store: SynthesisStore
+): Promise<Previous | null> => {
+  if (synthesis.round <= 1) {
+    return null;
+  }
+  const earlier = (await store.listSyntheses(synthesis.interviewId)).filter(
+    (s) => s.round < synthesis.round
+  );
+  const previous = earlier.find(
+    (s) => s.round === synthesis.round - 1 && s.status === "complete"
+  );
+  if (!previous) {
+    return null;
+  }
+  return {
+    synthesis: previous,
+    earlier,
+    options: await store.listOptions(previous.id),
+  };
+};
+
+/** Research saved by earlier rounds, by normalised system name. */
+const earlierResearch = (
+  earlier: SynthesisRecord[]
+): Map<string, SystemResearch> => {
+  const found = new Map<string, SystemResearch>();
+  for (const s of earlier) {
+    const saved = [
+      ...s.researchSources,
+      ...Object.entries(s.steps)
+        .filter(([key]) => key.startsWith("research/"))
+        .map(([, value]) => value as SystemResearch),
+    ];
+    for (const r of saved) {
+      found.set(normalise(r.system), r);
+    }
+  }
+  return found;
+};
+
+/**
+ * Roald's pick among a round's options. When the pick of the round before
+ * is still there and as strong as any, it stays the pick.
+ */
+export const stablePick = (
+  items: (Assessed | null)[],
+  keep: number
+): number | null => {
+  if (items.length === 0) {
+    return null;
+  }
+  if (!items.every(Boolean)) {
+    return keep >= 0 ? keep : Math.max(0, items.findIndex(Boolean));
+  }
+  const known = items as Assessed[];
+  const best = pickIndex(known);
+  if (
+    keep >= 0 &&
+    pickStrength(known[keep] as Assessed) ===
+      pickStrength(known[best] as Assessed)
+  ) {
+    return keep;
+  }
+  return best;
+};
+
+/**
+ * A rescoping round: the user's feedback says which options of the round
+ * before they object to. The rest carry over unchanged, stored price
+ * included; only the objected ones are replaced, by new candidates that
+ * address the feedback. What nothing workable can replace is left out,
+ * with a note to the user saying why.
+ */
+const rescopeRound = async (
+  round: Round,
+  previous: Previous
+): Promise<Done> => {
+  const { input, synthesisId, date, config } = round;
+  const before = previous.options;
+
+  // 1. Which options the user objects to, and what they want instead.
+  const feedback = await round.step<FeedbackClass>("feedback", "feedback", () =>
+    callStep(round.deps.model, {
+      purpose: "synthesis",
+      name: "synthesis_feedback",
+      schema: feedbackClassSchema,
+      jsonSchema: strict.feedback,
+      messages: feedbackMessages(
+        input,
+        before.map((o) => ({
+          option: o.position,
+          name: o.scope.name,
+          whatItDoes: o.scope.whatItDoes,
+        }))
+      ),
+      subjectId: synthesisId,
+      signal: round.signal,
+      validate: feedbackProblems(before.length),
+    })
+  );
+  const plan = planCarry(before, feedback);
+  if (plan.objectedAll) {
+    log.warn("synthesis.rescope_objected_all", { synthesis_id: synthesisId });
+  }
+  const previousItems = finalItemsOf(previous.synthesis);
+  const itemAt = (position: number) => previousItems?.[position - 1] ?? null;
+  const reserved = new Set(
+    plan.kept.flatMap((o) => {
+      const item = itemAt(o.position);
+      return item ? [normalise(item.candidate.problem)] : [];
+    })
+  );
+
+  // 2-6. The same steps as round 1 for the replacements, reusing the map
+  // and any research earlier rounds already paid for.
+  const map = await mapStep(
+    round,
+    "feedback",
+    previous.synthesis.steps.map as CurrentStateMap | undefined
+  );
+  const candidates = await candidatesStep(round, map, {
+    kept: plan.kept.map((o) => ({
+      name: o.scope.name,
+      problem: itemAt(o.position)?.candidate.problem ?? null,
+    })),
+    objected: plan.objected.map((o) => ({
+      name: o.option.scope.name,
+      why: o.why,
+    })),
+    wants: feedback.wants,
+    needed: plan.needed,
+  });
+  const research = await researchStep(
+    round,
+    candidates,
+    earlierResearch(previous.earlier)
+  );
+  const { gate, ranked, byId, researchIndex } = await scoreAndGate(
+    round,
+    candidates,
+    research
+  );
+  const chosen = chooseDistinct(ranked, plan.needed, new Set(), reserved);
+
+  // 7. A scope for each replacement.
+  const call = scopeCall(round, researchIndex);
+  const drafted: Scope[] = [];
+  for (const item of chosen) {
+    drafted.push(
+      await round.step(`scope/${item.candidate.id}`, "scopes", () =>
+        call(scopeMessages(input, item, research, date), "scope")
+      )
+    );
+  }
+
+  // 8. Price; over the cap, shrink, replace, or leave the slot empty.
+  const { slots, overCap } = await priceSlots(
+    round,
+    () =>
+      chosen.map((item, i) => ({
+        candidateId: item.candidate.id,
+        scope: drafted[i] as Scope,
+        shrinks: 0,
+      })),
+    {
+      ranked,
+      byId,
+      config,
+      reserved,
+      whenExhausted: "drop",
+      research,
+      researchIndex,
+    }
+  );
+  const live = slots.filter((s) => !s.dropped);
+  const added = live.map((s) => {
+    const item = byId.get(s.candidateId) as Assessed;
+    return { item, scope: settleScope(s.scope, item, researchIndex, date) };
+  });
+  const unfilled = plan.needed - added.length;
+
+  // 9. The options in order, and the pick.
+  const placed = arrange(before.length, plan.kept, added);
+  const items = placed.map((p) =>
+    p.kind === "kept" ? itemAt(p.fromPosition) : p.value.item
+  );
+  const scopes = placed.map((p) => p.value.scope);
+  const oldPick = placed.findIndex((p) => p.kind === "kept" && p.value.isPick);
+  const pick = stablePick(items, oldPick);
+  let pickReason: string | null = null;
+  if (pick !== null) {
+    const picked = placed[pick];
+    pickReason =
+      pick === oldPick && picked?.kind === "kept" && picked.value.pickReason
+        ? picked.value.pickReason
+        : await pickReasonStep(round, scopes, pick);
+  }
+  if (items.every(Boolean)) {
+    await round.step(FINAL_STEP, "price", () => Promise.resolve(items));
+  }
+
+  // 10. The rejected candidates, and why some of the request couldn't be met.
+  const outIds = new Set(overCap.map((r) => r.id));
+  const rejected: Rejected[] = [
+    ...gate.rejected,
+    ...overCap,
+    ...notChosenLines(
+      ranked,
+      added.map((a) => a.item),
+      outIds,
+      new Map(
+        plan.kept.flatMap((o) => {
+          const item = itemAt(o.position);
+          return item
+            ? [[normalise(item.candidate.problem), o.scope.name] as const]
+            : [];
+        })
+      )
+    ),
+  ];
+  const note =
+    unfilled > 0
+      ? (
+          await round.step<{ note: string }>("note", "price", () =>
+            callStep(round.deps.model, {
+              purpose: "synthesis",
+              name: "synthesis_rescope_note",
+              schema: rescopeNoteSchema,
+              jsonSchema: strict.rescopeNote,
+              messages: rescopeNoteMessages(
+                input,
+                {
+                  objected: plan.objected.map((o) => o.option.scope.name),
+                  wants: feedback.wants,
+                  unfilled,
+                },
+                rejected.map(({ name, reason }) => ({ name, reason }))
+              ),
+              subjectId: synthesisId,
+              signal: round.signal,
+            })
+          )
+        ).note
+      : null;
+
+  const options: NewOption[] = placed.map((p, i) =>
+    p.kind === "kept"
+      ? copyOption(p.value, i + 1, {
+          isPick: i === pick,
+          reason: pickReason,
+        })
+      : priceOption(
+          p.value.scope,
+          i + 1,
+          i === pick ? (pickReason as string) : null,
+          config
+        )
+  );
+  log.info("synthesis.rescoped", {
+    synthesis_id: synthesisId,
+    from_round: previous.synthesis.round,
+    objected: plan.objected.length,
+    kept: plan.kept.length,
+    replaced: added.length,
+    unfilled,
+  });
+  return {
+    candidates: candidates.length,
+    research,
+    rejected,
+    options,
+    result: {
+      options: scopes,
+      pick:
+        pick === null
+          ? null
+          : { option: pick + 1, reason: pickReason as string },
+      rejectedCandidates: rejected.map(({ name, reason }) => ({
+        name,
+        reason,
+      })),
+    },
+    rescope: {
+      fromRound: previous.synthesis.round,
+      objected: plan.objected.map((o) => ({
+        position: o.option.position,
+        name: o.option.scope.name,
+        why: o.why,
+      })),
+      wants: feedback.wants,
+      kept: placed.flatMap((p, i) =>
+        p.kind === "kept"
+          ? [
+              {
+                fromPosition: p.fromPosition,
+                position: i + 1,
+                name: p.value.scope.name,
+              },
+            ]
+          : []
+      ),
+      replaced: added.length,
+      unfilled,
+      note,
+    },
+  };
+};
+
 /** Runs (or resumes) one synthesis round to the end. */
 export const runSynthesis = async (
   synthesisId: string,
   deps: RunDeps,
   signal?: AbortSignal
 ): Promise<{ status: string }> => {
-  const { store, model } = deps;
-  const config = deps.config ?? pricingConfig;
+  const { store } = deps;
   const synthesis = await store.getSynthesis(synthesisId);
   if (!synthesis) {
     throw new SynthesisFailure("no_synthesis", true);
@@ -478,238 +1151,53 @@ export const runSynthesis = async (
   }
   await store.startRun(synthesisId);
   const steps = { ...synthesis.steps };
-  const { input } = loaded;
-
-  /** A step's stored output, or runs it and stores the output. */
-  const step = async <T>(
-    key: string,
-    current: Step,
-    run: () => Promise<T>
-  ): Promise<T> => {
-    if (key in steps) {
-      return steps[key] as T;
-    }
-    await store.setStep(synthesisId, current);
-    const value = await run();
-    steps[key] = value;
-    await store.saveStep(synthesisId, key, value);
-    return value;
+  const round: Round = {
+    deps,
+    config: deps.config ?? pricingConfig,
+    input: loaded.input,
+    synthesisId,
+    signal,
+    steps,
+    date: deliveryDate((deps.today ?? (() => new Date()))()),
+    step: async <T>(key: string, current: Step, run: () => Promise<T>) => {
+      if (key in steps) {
+        return steps[key] as T;
+      }
+      await store.setStep(synthesisId, current);
+      const value = await run();
+      steps[key] = value;
+      await store.saveStep(synthesisId, key, value);
+      return value;
+    },
   };
 
   // 1. The record. The mandate and the number must be there.
-  await step("record", "record", () => Promise.resolve(input.check));
-  if (!recordUsable(input.check)) {
+  await round.step("record", "record", () =>
+    Promise.resolve(loaded.input.check)
+  );
+  if (!recordUsable(loaded.input.check)) {
     throw new SynthesisFailure("record_incomplete", true);
   }
 
-  // 2. How things run today.
-  const map = await step<CurrentStateMap>("map", "map", () =>
-    callStep(model, {
-      purpose: "synthesis",
-      name: "synthesis_map",
-      schema: mapSchema,
-      jsonSchema: strict.map,
-      messages: mapMessages(input),
-      subjectId: synthesisId,
-      signal,
-    })
-  );
-
-  // 3-4. Candidates, with value and shape.
-  const { candidates } = await step<{ candidates: Candidate[] }>(
-    "candidates",
-    "candidates",
-    () =>
-      callStep(model, {
-        purpose: "synthesis",
-        name: "synthesis_candidates",
-        schema: candidatesSchema,
-        jsonSchema: strict.candidates,
-        messages: candidatesMessages(input, map),
-        subjectId: synthesisId,
-        signal,
-        validate: validateCandidates,
-      })
-  );
-
-  // 5. Research each system a candidate touches, once.
-  const systems = [
-    ...new Map(
-      candidates.flatMap((c) => c.systems).map((s) => [normalise(s), s.trim()])
-    ).entries(),
-  ];
-  const research: SystemResearch[] = [];
-  for (const [key, name] of systems) {
-    research.push(
-      await step<SystemResearch>(`research/${key}`, "research", async () => {
-        const queries = researchQueries(name);
-        const found = await deps.search.search({
-          purpose: "system_connection_docs",
-          objective: researchObjective(name),
-          queries,
-          subject: { type: "synthesis", id: synthesisId },
-        });
-        const read = await callStep(model, {
-          purpose: "research",
-          name: "synthesis_research",
-          schema: researchSchema,
-          jsonSchema: strict.research,
-          messages: researchMessages(name, found.results),
-          subjectId: synthesisId,
-          signal,
-          validate: validateResearch(found.results),
-        });
-        return { ...read, system: name, queries };
-      })
-    );
-  }
-  const researchIndex = indexResearch(research);
-
-  // 6. Scores.
-  const scores = await step<{ candidates: CandidateScore[] }>(
-    "score",
-    "score",
-    () =>
-      callStep(model, {
-        purpose: "synthesis",
-        name: "synthesis_score",
-        schema: scoresSchema,
-        jsonSchema: strict.scores,
-        messages: scoreMessages(input, candidates, research),
-        subjectId: synthesisId,
-        signal,
-        validate: validateScores(candidates),
-      })
-  );
-
-  // 7-9. In code: the gate, the ranking, three different problems, the pick.
-  const scoreById = new Map(scores.candidates.map((s) => [s.id, s]));
-  const assessed: Assessed[] = candidates.map((candidate) => ({
-    candidate,
-    score: scoreById.get(candidate.id) as CandidateScore,
-  }));
-  const gate = applyGate(assessed, researchIndex);
-  const ranked = rank(gate.passed);
-  const byId = new Map(ranked.map((a) => [a.candidate.id, a]));
-  const firstChoice = chooseDistinct(ranked, OPTION_COUNT);
-  if (firstChoice.length < OPTION_COUNT) {
-    log.warn("synthesis.too_few_candidates", {
-      synthesis_id: synthesisId,
-      candidates: candidates.length,
-      passed: gate.passed.length,
-      distinct: firstChoice.length,
-    });
-    throw new SynthesisFailure("too_few_options", true);
-  }
-  const firstPick = pickIndex(firstChoice);
-  const date = deliveryDate((deps.today ?? (() => new Date()))());
-
-  // 10. Scopes for the three, in one strict call.
-  const draft = await step<Synthesis>("scopes", "scopes", () =>
-    callStep(model, {
-      purpose: "synthesis",
-      name: "synthesis",
-      schema: synthesisSchema,
-      jsonSchema: synthesisResponseFormat.json_schema.schema,
-      messages: scopesMessages(input, firstChoice, firstPick, research, date),
-      subjectId: synthesisId,
-      signal,
-      validate: validateDraft(researchIndex),
-    })
-  );
-
-  // Price each; shrink an over-cap scope, then replace the candidate.
-  await store.setStep(synthesisId, "price");
-  const slots: Slot[] = (steps.slots as Slot[] | undefined) ?? [
-    ...firstChoice.map((item, i) => ({
-      candidateId: item.candidate.id,
-      scope: draft.options[i] as Scope,
-      shrinks: 0,
-    })),
-  ];
-  const overCap: Rejected[] = (steps.over_cap as Rejected[] | undefined) ?? [];
-  const saveSlots = async () => {
-    steps.slots = slots;
-    steps.over_cap = overCap;
-    await store.saveStep(synthesisId, "slots", slots);
-    await store.saveStep(synthesisId, "over_cap", overCap);
-  };
-
-  const scopeCall = (messages: ChatMessage[], name: string) =>
-    callStep(model, {
-      purpose: "synthesis",
-      name,
-      schema: scopeSchema,
-      jsonSchema: scopeResponseFormat.json_schema.schema,
-      messages,
-      subjectId: synthesisId,
-      signal,
-      validate: (scope) => connectionProblems(scope, researchIndex),
-    });
-
-  await fitUnderCap({
-    synthesisId,
-    slots,
-    overCap,
-    ranked,
-    byId,
-    config,
-    save: saveSlots,
-    shrink: (scope, originalPrice) =>
-      scopeCall(shrinkMessages(input, scope, originalPrice, research), "scope"),
-    replace: (next) =>
-      scopeCall(scopeMessages(input, next, research, date), "scope"),
-  });
-
-  const finalItems = slots.map((s) => byId.get(s.candidateId) as Assessed);
-  const scopes = slots.map((s, i) =>
-    settleScope(s.scope, finalItems[i] as Assessed, researchIndex, date)
-  );
-  const pick = pickIndex(finalItems);
-  const samePick =
-    finalItems[pick]?.candidate.id === firstChoice[firstPick]?.candidate.id &&
-    draft.pick.option === firstPick + 1;
-  const pickReason = samePick
-    ? draft.pick.reason
-    : (
-        await step<{ reason: string }>("pick", "price", () =>
-          callStep(model, {
-            purpose: "synthesis",
-            name: "synthesis_pick",
-            schema: pickReasonSchema,
-            jsonSchema: strict.pickReason,
-            messages: pickReasonMessages(input, scopes.map(customerView), pick),
-            subjectId: synthesisId,
-            signal,
-          })
-        )
-      ).reason;
-
-  // 11. The rejected candidates, one line each.
-  const outIds = new Set(overCap.map((r) => r.id));
-  const rejected: Rejected[] = [
-    ...gate.rejected,
-    ...overCap,
-    ...notChosenLines(ranked, finalItems, outIds),
-  ];
-  const result = synthesisSchema.parse({
-    options: scopes,
-    pick: { option: pick + 1, reason: pickReason },
-    rejectedCandidates: rejected.map(({ name, reason }) => ({ name, reason })),
-  });
+  const previous = await previousRound(synthesis, store);
+  const done = previous
+    ? await rescopeRound(round, previous)
+    : await firstRound(round);
 
   await store.finish(synthesisId, {
-    result,
-    rejected,
-    research,
-    options: priceOptions(scopes, { index: pick, reason: pickReason }, config),
+    result: done.result,
+    rejected: done.rejected,
+    research: done.research,
+    rescope: done.rescope,
+    options: done.options,
   });
   log.info("synthesis.complete", {
     synthesis_id: synthesisId,
     round: synthesis.round,
-    candidates: candidates.length,
-    rejected: rejected.length,
-    systems: research.length,
+    candidates: done.candidates,
+    rejected: done.rejected.length,
+    systems: done.research.length,
+    options: done.options.length,
   });
   const finished = await store.getSynthesis(synthesisId);
   if (finished) {

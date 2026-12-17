@@ -22,6 +22,7 @@ interface SynthesisRow {
   interview_id: string;
   notified_at: Date | null;
   rejected_candidates: SynthesisRecord["rejectedCandidates"];
+  rescope: SynthesisRecord["rescope"];
   research_sources: SynthesisRecord["researchSources"];
   result: SynthesisRecord["result"];
   round: number;
@@ -38,6 +39,7 @@ const toSynthesis = (row: SynthesisRow): SynthesisRecord => ({
   steps: row.steps,
   result: row.result,
   rejectedCandidates: row.rejected_candidates,
+  rescope: row.rescope,
   researchSources: row.research_sources,
   error: row.error,
   attempts: row.attempts,
@@ -47,6 +49,7 @@ const toSynthesis = (row: SynthesisRow): SynthesisRecord => ({
 });
 
 interface OptionRow {
+  carried_from: string | null;
   created_at: Date;
   id: string;
   is_pick: boolean;
@@ -75,6 +78,7 @@ const toOption = (row: OptionRow): OptionRecord => ({
   monthlyFeeIntroductory: row.monthly_fee_introductory,
   monthlyFeeStandard: row.monthly_fee_standard,
   pricingConfigVersion: row.pricing_config_version,
+  carriedFrom: row.carried_from,
   createdAt: row.created_at,
 });
 
@@ -186,6 +190,33 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
       );
     },
 
+    requeue: (id, operatorEmail) =>
+      withTransaction(pool, async (tx) => {
+        const { rows: before } = await tx.query<{ error: string | null }>(
+          "SELECT error FROM syntheses WHERE id = $1 AND status = 'failed' FOR UPDATE",
+          [id]
+        );
+        if (!before[0]) {
+          return null;
+        }
+        const { rows } = await tx.query<SynthesisRow>(
+          `UPDATE syntheses SET status = 'queued', error = NULL, updated_at = now()
+            WHERE id = $1 RETURNING *`,
+          [id]
+        );
+        const synthesis = toSynthesis(rows[0] as SynthesisRow);
+        await tx.query(
+          `INSERT INTO synthesis_retries (synthesis_id, operator_email, previous_error)
+           VALUES ($1, $2, $3)`,
+          [id, operatorEmail.toLowerCase(), before[0].error]
+        );
+        await enqueueJob(tx, SYNTHESIS_JOB, {
+          interviewId: synthesis.interviewId,
+          synthesisId: synthesis.id,
+        });
+        return synthesis;
+      }),
+
     fail: async (id, code) => {
       await pool.query(
         `UPDATE syntheses SET status = 'failed', error = $2, updated_at = now()
@@ -200,13 +231,15 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
           `UPDATE syntheses
               SET status = 'complete', current_step = 'done', completed_at = now(),
                   result = $2::jsonb, rejected_candidates = $3::jsonb,
-                  research_sources = $4::jsonb, error = NULL, updated_at = now()
+                  research_sources = $4::jsonb, rescope = $5::jsonb,
+                  error = NULL, updated_at = now()
             WHERE id = $1 AND status IN ('queued', 'running')`,
           [
             id,
             JSON.stringify(done.result),
             JSON.stringify(done.rejected),
             JSON.stringify(done.research),
+            done.rescope ? JSON.stringify(done.rescope) : null,
           ]
         );
         if (rowCount !== 1) {
@@ -217,8 +250,8 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
             `INSERT INTO options (
                synthesis_id, position, is_pick, pick_reason, scope, price,
                original_price, launch_price, monthly_fee_introductory,
-               monthly_fee_standard, pricing_config_version
-             ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10, $11)`,
+               monthly_fee_standard, pricing_config_version, carried_from
+             ) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10, $11, $12)`,
             [
               id,
               option.position,
@@ -231,6 +264,7 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
               option.monthlyFeeIntroductory,
               option.monthlyFeeStandard,
               option.pricingConfigVersion,
+              option.carriedFrom,
             ]
           );
         }
@@ -254,9 +288,11 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
 
     getChoice: async (interviewId) => {
       const { rows } = await pool.query<ChoiceRecord>(
-        `SELECT interview_id AS "interviewId", option_id AS "optionId",
-                status, chosen_at AS "chosenAt"
-           FROM choices WHERE interview_id = $1`,
+        `SELECT c.interview_id AS "interviewId", c.option_id AS "optionId",
+                coalesce(o.carried_from, o.id) AS "rootOptionId",
+                c.status, c.chosen_at AS "chosenAt"
+           FROM choices c JOIN options o ON o.id = c.option_id
+          WHERE c.interview_id = $1`,
         [interviewId]
       );
       return rows[0] ?? null;

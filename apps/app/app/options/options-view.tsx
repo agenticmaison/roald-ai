@@ -305,6 +305,45 @@ const NotRight = ({ data }: { readonly data: OptionsPageData }) => {
   );
 };
 
+/**
+ * A rescoping round: what carried over, and when Roald found nothing
+ * workable for part of the request, why, in plain words.
+ */
+const Rescope = ({ data }: { readonly data: OptionsPageData }) => {
+  const t = useTranslations("app.options");
+  const { rescope } = data;
+  if (!rescope) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-4" data-testid="rescope-summary">
+      {rescope.kept > 0 ? (
+        <p className="max-w-prose">
+          {t("rescopeIntro", {
+            kept: rescope.kept,
+            round: rescope.fromRound,
+            replaced: rescope.replaced,
+          })}
+        </p>
+      ) : null}
+      {rescope.unfilled > 0 ? (
+        <section
+          className="flex max-w-prose flex-col gap-2 border-2 border-foreground p-4"
+          data-testid="rescope-note"
+        >
+          <p className="font-medium">{t("notFoundTitle")}</p>
+          {rescope.note ? <p>{rescope.note}</p> : null}
+          {data.options.length < 3 ? (
+            <p className="text-muted-foreground">
+              {t("fewer", { count: data.options.length })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+    </div>
+  );
+};
+
 export const OptionsView = ({ data }: OptionsViewProperties) => {
   const t = useTranslations("app.options");
   const pick = data.options.find((o) => o.isPick) ?? data.options[0];
@@ -313,90 +352,110 @@ export const OptionsView = ({ data }: OptionsViewProperties) => {
   const selected =
     data.options.find((o) => o.id === selectedId) ?? data.options[0];
   if (!selected) {
-    return null;
+    // A rescoping round where nothing was workable: say why, and let the
+    // user tell Roald more.
+    return (
+      <div className="flex flex-col gap-8">
+        <Rescope data={data} />
+        <NotRight data={data} />
+      </div>
+    );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-[auto_1fr]">
-      <div className="flex flex-col gap-3 md:col-start-1 md:row-start-1">
-        <span className="label-caps" id="options-label">
-          {t("listLabel")}
-        </span>
-        <RadioGroup
-          aria-labelledby="options-label"
-          className="flex flex-col gap-0"
-          data-testid="options"
-          onValueChange={setSelectedId}
-          value={selected.id}
-        >
-          {data.options.map((option) => {
-            const isSelected = option.id === selected.id;
-            return (
-              <RadioGroupCard
-                aria-describedby={`option-${option.id}-details`}
-                aria-labelledby={`option-${option.id}-name`}
-                className={`cursor-pointer border-t-2 p-4 ${
-                  isSelected
-                    ? "border-foreground bg-muted"
-                    : "border-border hover:bg-muted/50"
-                }`}
-                data-pick={option.isPick ? "true" : undefined}
-                data-selected={isSelected ? "true" : undefined}
-                data-testid="option"
-                key={option.id}
-                // Selection follows keyboard focus, as radios do. (Radix
-                // skips this on the first arrow key after a mouse click.)
-                onFocus={(event) => {
-                  if (event.currentTarget.matches(":focus-visible")) {
-                    setSelectedId(option.id);
-                  }
-                }}
-                value={option.id}
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-2">
-                  <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <span
-                      className="font-semibold text-lg"
-                      id={`option-${option.id}-name`}
-                    >
-                      {option.name}
+    <div className="flex flex-col gap-8">
+      <Rescope data={data} />
+      <div className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:grid-rows-[auto_1fr]">
+        <div className="flex flex-col gap-3 md:col-start-1 md:row-start-1">
+          <span className="label-caps" id="options-label">
+            {t("listLabel")}
+          </span>
+          <RadioGroup
+            aria-labelledby="options-label"
+            className="flex flex-col gap-0"
+            data-testid="options"
+            onValueChange={setSelectedId}
+            value={selected.id}
+          >
+            {data.options.map((option) => {
+              const isSelected = option.id === selected.id;
+              return (
+                <RadioGroupCard
+                  aria-describedby={`option-${option.id}-details`}
+                  aria-labelledby={`option-${option.id}-name`}
+                  className={`cursor-pointer border-t-2 p-4 ${
+                    isSelected
+                      ? "border-foreground bg-muted"
+                      : "border-border hover:bg-muted/50"
+                  }`}
+                  data-pick={option.isPick ? "true" : undefined}
+                  data-selected={isSelected ? "true" : undefined}
+                  data-testid="option"
+                  key={option.id}
+                  // Selection follows keyboard focus, as radios do. (Radix
+                  // skips this on the first arrow key after a mouse click.)
+                  onFocus={(event) => {
+                    if (event.currentTarget.matches(":focus-visible")) {
+                      setSelectedId(option.id);
+                    }
+                  }}
+                  value={option.id}
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-2">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                      <span
+                        className="font-semibold text-lg"
+                        id={`option-${option.id}-name`}
+                      >
+                        {option.name}
+                      </span>
+                      {choice?.optionId === option.id ? (
+                        <span className="label-caps">{t("chosenTag")}</span>
+                      ) : null}
                     </span>
-                    {choice?.optionId === option.id ? (
-                      <span className="label-caps">{t("chosenTag")}</span>
-                    ) : null}
-                  </span>
-                  <span
-                    className="flex flex-col gap-2"
-                    id={`option-${option.id}-details`}
-                  >
-                    {option.isPick ? (
-                      <span className="label-caps text-accent">
-                        {t("pick")}
+                    {data.rescope ? (
+                      <span
+                        className="label-caps text-muted-foreground"
+                        data-testid="option-origin"
+                      >
+                        {option.carried
+                          ? t("keptTag", { round: data.rescope.fromRound })
+                          : t("newTag")}
                       </span>
                     ) : null}
-                    <Prices launchOffer={data.launchOffer} option={option} />
+                    <span
+                      className="flex flex-col gap-2"
+                      id={`option-${option.id}-details`}
+                    >
+                      {option.isPick ? (
+                        <span className="label-caps text-accent">
+                          {t("pick")}
+                        </span>
+                      ) : null}
+                      <Prices launchOffer={data.launchOffer} option={option} />
+                    </span>
                   </span>
-                </span>
-              </RadioGroupCard>
-            );
-          })}
-        </RadioGroup>
-        {data.launchOffer ? (
-          <p className="text-muted-foreground text-sm">{t("launchNote")}</p>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-6 md:col-start-2 md:row-span-2 md:row-start-1">
-        <Scope launchOffer={data.launchOffer} option={selected} />
-        <Choose
-          choice={choice}
-          contactEmail={data.contactEmail}
-          depositHkd={data.depositHkd}
-          onChosen={(optionId) => setChoice({ optionId, locked: false })}
-          option={selected}
-        />
-      </div>
-      <div className="md:col-start-1 md:row-start-2 md:self-start">
-        <NotRight data={data} />
+                </RadioGroupCard>
+              );
+            })}
+          </RadioGroup>
+          {data.launchOffer ? (
+            <p className="text-muted-foreground text-sm">{t("launchNote")}</p>
+          ) : null}
+        </div>
+        <div className="flex flex-col gap-6 md:col-start-2 md:row-span-2 md:row-start-1">
+          <Scope launchOffer={data.launchOffer} option={selected} />
+          <Choose
+            choice={choice}
+            contactEmail={data.contactEmail}
+            depositHkd={data.depositHkd}
+            onChosen={(optionId) => setChoice({ optionId, locked: false })}
+            option={selected}
+          />
+        </div>
+        <div className="md:col-start-1 md:row-start-2 md:self-start">
+          <NotRight data={data} />
+        </div>
       </div>
     </div>
   );

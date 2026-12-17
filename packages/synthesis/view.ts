@@ -21,6 +21,8 @@ import type {
 export const FREE_ROUNDS = 3;
 
 export interface OptionView {
+  /** Carried over unchanged from the round before. */
+  carried: boolean;
   id: string;
   isPick: boolean;
   launchPrice: number;
@@ -35,6 +37,7 @@ export interface OptionView {
 
 export const toOptionView = (option: OptionRecord): OptionView => ({
   id: option.id,
+  carried: option.carriedFrom !== null,
   position: option.position,
   isPick: option.isPick,
   pickReason: option.pickReason,
@@ -90,12 +93,27 @@ export const statusView = (synthesis: SynthesisRecord | null): StatusView =>
 /** The Stage 1 deposit, paid by manual invoice. */
 export const DEPOSIT_HKD = 3000;
 
+/**
+ * What a rescoping round did, for the options page: no reviewer notes, only
+ * counts and the note to the user.
+ */
+export interface RescopeView {
+  fromRound: number;
+  kept: number;
+  /** Why Roald found nothing workable for part of the request. */
+  note: string | null;
+  replaced: number;
+  unfilled: number;
+}
+
 export interface OptionsPageData {
   choice: { optionId: string; locked: boolean } | null;
   contactEmail: string;
   depositHkd: number;
   launchOffer: boolean;
   options: OptionView[];
+  /** Null for round 1. */
+  rescope: RescopeView | null;
   round: number;
   rounds: RoundsView;
   synthesisId: string;
@@ -115,18 +133,34 @@ export const optionsPageData = (input: {
   synthesis: SynthesisRecord;
 }): OptionsPageData => {
   const options = input.options.map(toOptionView);
+  // A choice follows the option it was made on into later rounds, where it
+  // is carried over as a copy.
+  const chosen = input.choice
+    ? input.options.find(
+        (o) =>
+          o.id === input.choice?.optionId ||
+          (o.carriedFrom ?? o.id) === input.choice?.rootOptionId
+      )
+    : undefined;
   const choice =
-    input.choice && options.some((o) => o.id === input.choice?.optionId)
-      ? {
-          optionId: input.choice.optionId,
-          locked: input.choice.status !== "chosen",
-        }
+    input.choice && chosen
+      ? { optionId: chosen.id, locked: input.choice.status !== "chosen" }
       : null;
+  const rescope = input.synthesis.rescope;
   return {
     synthesisId: input.synthesis.id,
     round: input.synthesis.round,
     options,
     choice,
+    rescope: rescope
+      ? {
+          fromRound: rescope.fromRound,
+          kept: rescope.kept.length,
+          replaced: rescope.replaced,
+          unfilled: rescope.unfilled,
+          note: rescope.note,
+        }
+      : null,
     rounds: roundsView(input.feedback),
     launchOffer: input.launchOffer,
     contactEmail: input.contactEmail,

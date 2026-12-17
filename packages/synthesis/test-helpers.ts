@@ -45,10 +45,18 @@ export const finishedInterview = (overrides: Partial<Interview> = {}) =>
 export const memorySynthesisStore = () => {
   const syntheses = new Map<string, SynthesisRecord>();
   const options: OptionRecord[] = [];
-  const choices = new Map<string, ChoiceRecord & { userId: string }>();
+  const choices = new Map<
+    string,
+    Omit<ChoiceRecord, "rootOptionId"> & { userId: string }
+  >();
   const feedback: FeedbackRecord[] = [];
   const emails = new Map<string, string>();
   const enqueued: { interviewId: string; synthesisId: string }[] = [];
+  const retries: {
+    operatorEmail: string;
+    previousError: string | null;
+    synthesisId: string;
+  }[] = [];
 
   const create = (interviewId: string, round: number): SynthesisRecord => {
     const record: SynthesisRecord = {
@@ -60,6 +68,7 @@ export const memorySynthesisStore = () => {
       steps: {},
       result: null,
       rejectedCandidates: [],
+      rescope: null,
       researchSources: [],
       error: null,
       attempts: 0,
@@ -112,6 +121,21 @@ export const memorySynthesisStore = () => {
       }
       return Promise.resolve();
     },
+    requeue: (id, operatorEmail) => {
+      const s = syntheses.get(id);
+      if (s?.status !== "failed") {
+        return Promise.resolve(null);
+      }
+      retries.push({
+        synthesisId: id,
+        operatorEmail,
+        previousError: s.error,
+      });
+      s.status = "queued";
+      s.error = null;
+      enqueued.push({ interviewId: s.interviewId, synthesisId: id });
+      return Promise.resolve(clone(s));
+    },
     recordError: (id, code) => {
       get(id).error = code;
       return Promise.resolve();
@@ -136,6 +160,7 @@ export const memorySynthesisStore = () => {
         result: clone(done.result),
         rejectedCandidates: clone(done.rejected),
         researchSources: clone(done.research),
+        rescope: clone(done.rescope ?? null),
         error: null,
       });
       for (const option of done.options) {
@@ -166,7 +191,13 @@ export const memorySynthesisStore = () => {
         return Promise.resolve(null);
       }
       const { userId: _userId, ...choice } = found;
-      return Promise.resolve(clone(choice));
+      const option = options.find((o) => o.id === choice.optionId);
+      return Promise.resolve(
+        clone({
+          ...choice,
+          rootOptionId: option?.carriedFrom ?? choice.optionId,
+        })
+      );
     },
     choose: (interviewId, userId, optionId) => {
       const option = options.find((o) => o.id === optionId);
@@ -243,7 +274,16 @@ export const memorySynthesisStore = () => {
     }
   };
 
-  return { store, syntheses, options, feedback, emails, enqueued, invoice };
+  return {
+    store,
+    syntheses,
+    options,
+    feedback,
+    emails,
+    enqueued,
+    retries,
+    invoice,
+  };
 };
 
 export type Override = (

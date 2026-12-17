@@ -2,8 +2,11 @@
 // Deterministic and valid against the synthesis step schemas, so the whole
 // flow runs locally: round 1 proposes an order inbox, a stock check and a
 // payment chaser (one candidate is dropped for reading screens, one for an
-// undocumented system, one for solving the same problem); a later round
-// (after "Not right? Tell Roald") proposes a different set.
+// undocumented system, one for solving the same problem). A rescoping round
+// (after "Not right? Tell Roald") objects to the options the feedback names
+// (all of them when it names none) and proposes a different set in round 2;
+// in round 3 nothing it proposes passes the gate, so the round keeps the
+// options not objected to and says why.
 
 interface Message {
   content: string;
@@ -175,6 +178,56 @@ const LATER_ROUND: FakeCandidate[] = [
   },
 ];
 
+// Round 3: every candidate breaks a gate rule.
+const ROUND_THREE: FakeCandidate[] = [
+  {
+    id: "c1",
+    name: "Courier portal watcher",
+    problem: "not knowing where deliveries are",
+    systems: [],
+    helps_decide: false,
+    value_type: "time_saved",
+    value_number: "calls to the courier a week",
+    impact: 3,
+    feasibility: 3,
+    time: 4,
+    grounding: 4,
+    adoption: 3,
+    reads_screens: true,
+  },
+  {
+    id: "c2",
+    name: "Supplier price sync",
+    problem: "supplier prices out of date",
+    systems: ["KitchenPro supplier portal"],
+    helps_decide: false,
+    value_type: "cost_reduced",
+    value_number: "margin lost to old prices",
+    impact: 4,
+    feasibility: 3,
+    time: 3,
+    grounding: 4,
+    adoption: 3,
+  },
+  {
+    id: "c3",
+    name: "Personal chat reader",
+    problem: "orders in sales staff's own chats",
+    systems: [],
+    helps_decide: false,
+    value_type: "time_saved",
+    value_number: "orders missed a week",
+    impact: 4,
+    feasibility: 3,
+    time: 4,
+    grounding: 4,
+    adoption: 3,
+    chat_outside_official_api: true,
+  },
+];
+
+const ROUND = /^ROUND: (\d+)$/m;
+
 const between = (text: string, start: string, end: string): string | null => {
   const from = text.indexOf(start);
   if (from === -1) {
@@ -197,8 +250,15 @@ const jsonBlock = <T>(messages: Message[], label: string): T | null => {
 const allText = (messages: Message[]) =>
   messages.map((m) => m.content).join("\n");
 
-const candidatesFor = (messages: Message[]): FakeCandidate[] =>
-  jsonBlock<string[]>(messages, "PREVIOUS_OPTIONS") ? LATER_ROUND : ROUND_ONE;
+const roundOf = (messages: Message[]): number =>
+  Number(ROUND.exec(allText(messages))?.[1] ?? 1);
+
+const candidatesFor = (messages: Message[]): FakeCandidate[] => {
+  if (!jsonBlock<string[]>(messages, "PREVIOUS_OPTIONS")) {
+    return ROUND_ONE;
+  }
+  return roundOf(messages) >= 3 ? ROUND_THREE : LATER_ROUND;
+};
 
 const map = () => ({
   workflows: [
@@ -270,7 +330,9 @@ const research = (messages: Message[]) => {
   };
 };
 
-const BY_NAME = new Map([...ROUND_ONE, ...LATER_ROUND].map((c) => [c.name, c]));
+const BY_NAME = new Map(
+  [...ROUND_ONE, ...LATER_ROUND, ...ROUND_THREE].map((c) => [c.name, c])
+);
 
 const scoreOf = (n: number, what: string) => ({
   score: n,
@@ -295,6 +357,8 @@ const scores = (messages: Message[]) => {
         },
         grounding: fc.grounding,
         adoption: fc.adoption,
+        data_problem: false,
+        heavy_staff_change: false,
         connections_count: fc.systems.length,
         reads_screens: fc.reads_screens ?? false,
         logs_in_as_staff: false,
@@ -438,6 +502,29 @@ const singleScope = (messages: Message[]) => {
   return chosen ? scope(chosen, researchItems, date) : undefined;
 };
 
+/**
+ * The feedback step: objects to each option the user's words name (all of
+ * them when they name none).
+ */
+const feedback = (messages: Message[]) => {
+  const options =
+    jsonBlock<{ option: number; name: string }[]>(messages, "OPTIONS") ?? [];
+  const said = JSON.stringify(
+    jsonBlock<unknown>(messages, "LAST_FEEDBACK") ?? ""
+  ).toLowerCase();
+  const named = options.filter((o) => said.includes(o.name.toLowerCase()));
+  return {
+    objections: (named.length > 0 ? named : options).map((o) => ({
+      option: o.option,
+      why: "The user said it isn't what they need.",
+    })),
+    wants: "Something for the part of the business the user described.",
+  };
+};
+
+export const RESCOPE_NOTE =
+  "Every build that would do this needs a system with no published way to connect, reads a website's screens, or works through personal chat accounts, so Roald can't promise it would work. The other options still stand.";
+
 /** The canned reply for a synthesis structured-output call, or undefined. */
 export const synthesisReply = (
   name: string,
@@ -456,6 +543,10 @@ export const synthesisReply = (
       return synthesis(messages);
     case "scope":
       return singleScope(messages);
+    case "synthesis_feedback":
+      return feedback(messages);
+    case "synthesis_rescope_note":
+      return { note: RESCOPE_NOTE };
     case "synthesis_pick":
       return {
         reason: "It is the quickest to prove and the team will use it daily.",

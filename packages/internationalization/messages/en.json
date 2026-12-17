@@ -150,6 +150,7 @@
       "stepsLabel": "What Roald is doing",
       "steps": {
         "record": "Reading the interview record",
+        "feedback": "Reading what you told Roald",
         "map": "Mapping how things run today",
         "candidates": "Finding what could be built",
         "research": "Checking your systems can connect",
@@ -164,7 +165,8 @@
       "seeOptions": "See your options",
       "failedTitle": "Roald couldn't finish your options",
       "failedBody": "Something went wrong on our side. Sean has been told and will be in touch. You don't need to do anything.",
-      "contact": "You can also write to {email}."
+      "contact": "You can also write to {email}.",
+      "bodyRescope": "He's keeping the options you didn't object to, unchanged, and looking for new ones for the rest. This takes a few minutes."
     },
     "options": {
       "metaTitle": "Your options",
@@ -209,7 +211,13 @@
       "notRight": "Not right? Tell Roald",
       "roundsLeft": "{left, plural, =0 {No free rounds left} one {# free round left} other {# free rounds left}}",
       "noRoundsTitle": "Want something different?",
-      "noRoundsBody": "You've used your three free rounds. To go further, talk to a person: write to {email}."
+      "noRoundsBody": "You've used your three free rounds. To go further, talk to a person: write to {email}.",
+      "titleFewer": "{count, plural, =0 {Nothing new we could build this round} one {One thing we could build} other {# things we could build}}",
+      "keptTag": "Kept from round {round}",
+      "newTag": "New this round",
+      "rescopeIntro": "You kept {kept, plural, =0 {none of your options} one {one option} other {# options}} from round {round}, unchanged and at the same price. {replaced, plural, =0 {} one {Roald found one new option for the rest.} other {Roald found # new options for the rest.}}",
+      "notFoundTitle": "Roald couldn't find a workable build for that request",
+      "fewer": "{count, plural, =0 {So this round has no options. Tell Roald more and he'll look again.} one {So this round has one option, not three.} other {So this round has # options, not three.}}"
     },
     "rescope": {
       "metaTitle": "Tell Roald",

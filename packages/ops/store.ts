@@ -88,8 +88,17 @@ export interface SearchByPurpose {
   searches: number;
 }
 
+/** Sean's "Retry synthesis" on a failed round. */
+export interface SynthesisRetry {
+  createdAt: Date;
+  operatorEmail: string;
+  previousError: string | null;
+}
+
 export interface Round {
   options: (OptionRecord & { reviews: PriceReview[] })[];
+  /** Newest first. */
+  retries: SynthesisRetry[];
   synthesis: SynthesisRecord;
 }
 
@@ -156,6 +165,11 @@ export type ChoiceAction = (typeof CHOICE_ACTIONS)[number];
 
 export type MarkResult = "ok" | "not_found" | "conflict";
 
+export type RetryResult =
+  | { status: "ok"; interviewId: string }
+  | { status: "not_found" }
+  | { status: "not_failed" };
+
 export interface OpsStore {
   addPriceReview(input: {
     note: string;
@@ -172,6 +186,14 @@ export interface OpsStore {
     action: ChoiceAction,
     operatorEmail: string
   ): Promise<MarkResult>;
+  /**
+   * Re-queues a failed synthesis round, recording who asked. It resumes
+   * from its saved steps.
+   */
+  retrySynthesis(
+    synthesisId: string,
+    operatorEmail: string
+  ): Promise<RetryResult>;
   usage(): Promise<UsageReport>;
 }
 
@@ -459,8 +481,16 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
               ORDER BY created_at DESC`,
             [options.map((o) => o.id)]
           );
+          const { rows: retries } = await pool.query<SynthesisRetry>(
+            `SELECT operator_email AS "operatorEmail", previous_error AS "previousError",
+                    created_at AS "createdAt"
+               FROM synthesis_retries WHERE synthesis_id = $1
+              ORDER BY created_at DESC`,
+            [s.id]
+          );
           return {
             synthesis: s,
+            retries,
             options: options.map((o) => ({
               ...o,
               reviews: reviews.filter((r) => r.optionId === o.id),
@@ -530,6 +560,16 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
       } finally {
         client.release();
       }
+    },
+
+    retrySynthesis: async (synthesisId, operatorEmail) => {
+      const requeued = await synthesis.requeue(synthesisId, operatorEmail);
+      if (requeued) {
+        return { status: "ok", interviewId: requeued.interviewId };
+      }
+      return (await synthesis.getSynthesis(synthesisId))
+        ? { status: "not_failed" }
+        : { status: "not_found" };
     },
 
     addPriceReview: async ({ optionId, operatorEmail, realCostHkd, note }) => {

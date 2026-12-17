@@ -53,6 +53,7 @@ const PAGES = [
 const ROUTES = [
   "app/api/ops/choice/route.ts",
   "app/api/ops/price-review/route.ts",
+  "app/api/ops/synthesis/retry/route.ts",
 ];
 /** Imports an app file by its path from apps/app. */
 const load = (file: string): Promise<unknown> =>
@@ -136,7 +137,7 @@ describe("the operator area", () => {
                 body:
                   method === "GET"
                     ? undefined
-                    : JSON.stringify({ interviewId: ID }),
+                    : JSON.stringify({ interviewId: ID, synthesisId: ID }),
               })
             );
             expect(response.status, `${method} ${file}`).toBe(404);

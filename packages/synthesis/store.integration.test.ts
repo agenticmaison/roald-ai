@@ -191,6 +191,84 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
     expect(row).toMatchObject({ status: "failed", error: "too_few_options" });
   });
 
+  it("stores a rescoping round: copies with their stored prices, the rescope record, and the choice following the copy", async () => {
+    const { interviewId, userId } = await finishedInterview();
+    const { deps } = await runRound(interviewId);
+    const first = await store.latestSynthesis(interviewId);
+    const before = await store.listOptions(first?.id as string);
+    expect(
+      await store.choose(interviewId, userId, before[0]?.id as string)
+    ).toBe("ok");
+    const feedback = await store.insertFeedback(
+      interviewId,
+      1,
+      "The stock check isn't needed."
+    );
+    await store.setFollowUp(feedback?.id as string, "Which part?", null);
+    const next = await store.answerFeedback(feedback?.id as string, "Quotes");
+    await runSynthesis(next?.id as string, deps);
+    const done = await store.getSynthesis(next?.id as string);
+    expect(done?.status).toBe("complete");
+    expect(done?.rescope).toMatchObject({ fromRound: 1, replaced: 1 });
+    const after = await store.listOptions(next?.id as string);
+    expect(after.map((o) => o.carriedFrom)).toEqual([
+      before[0]?.id,
+      null,
+      before[2]?.id,
+    ]);
+    for (const [copy, original] of [
+      [after[0], before[0]],
+      [after[2], before[2]],
+    ]) {
+      expect(copy).toMatchObject({
+        originalPrice: original?.originalPrice,
+        launchPrice: original?.launchPrice,
+        monthlyFeeIntroductory: original?.monthlyFeeIntroductory,
+        monthlyFeeStandard: original?.monthlyFeeStandard,
+        pricingConfigVersion: original?.pricingConfigVersion,
+        price: original?.price,
+        scope: original?.scope,
+      });
+    }
+    expect(await store.getChoice(interviewId)).toMatchObject({
+      optionId: before[0]?.id,
+      rootOptionId: before[0]?.id,
+    });
+    expect(
+      await store.choose(interviewId, userId, after[0]?.id as string)
+    ).toBe("ok");
+    expect(await store.getChoice(interviewId)).toMatchObject({
+      optionId: after[0]?.id,
+      rootOptionId: before[0]?.id,
+    });
+  });
+
+  it("requeues only a failed round, with a new job and a record of who asked", async () => {
+    const { interviewId } = await finishedInterview();
+    const synthesis = await store.ensureFirstRound(interviewId);
+    expect(await store.requeue(synthesis.id, "sean@example.com")).toBeNull();
+    await store.saveStep(synthesis.id, "map", { workflows: [] }, "map");
+    await store.fail(synthesis.id, "too_few_options");
+    const again = await store.requeue(synthesis.id, "Sean@Example.com");
+    expect(again).toMatchObject({ status: "queued", error: null });
+    expect(again?.steps).toEqual({ map: { workflows: [] } });
+    expect(await store.requeue(synthesis.id, "sean@example.com")).toBeNull();
+    const retries = await pool.query(
+      "SELECT operator_email, previous_error FROM synthesis_retries WHERE synthesis_id = $1",
+      [synthesis.id]
+    );
+    expect(retries.rows).toEqual([
+      { operator_email: "sean@example.com", previous_error: "too_few_options" },
+    ]);
+    const jobs = await pool.query(
+      "SELECT payload, status FROM jobs WHERE kind = 'synthesis' AND payload->>'synthesisId' = $1",
+      [synthesis.id]
+    );
+    expect(jobs.rows).toEqual([
+      { payload: { interviewId, synthesisId: synthesis.id }, status: "queued" },
+    ]);
+  });
+
   it("writes search usage rows without query text", async () => {
     await insertSearchUsage(pool, {
       provider: "parallel",

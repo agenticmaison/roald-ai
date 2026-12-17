@@ -86,9 +86,36 @@ export const mapMessages = (input: SynthesisInput): ChatMessage[] => [
   { role: "user", content: context(input) },
 ];
 
+/** What a rescoping round keeps and replaces, for its candidates step. */
+export interface RescopeBrief {
+  kept: { name: string; problem: string | null }[];
+  /** How many new options are needed. */
+  needed: number;
+  objected: { name: string; why: string }[];
+  wants: string;
+}
+
+const rescopeRule = (brief: RescopeBrief | undefined): string[] =>
+  brief
+    ? [
+        `This is a rescoping round. The user keeps KEPT_OPTIONS exactly as they are. Propose candidates to replace OBJECTED_OPTIONS (${brief.needed} needed) that address what the user wants instead (WANTS). Each must solve a different problem from every kept option. List more candidates than needed, so some can fail the gate.`,
+      ]
+    : [];
+
+const rescopeBlocks = (brief: RescopeBrief | undefined): string =>
+  brief
+    ? [
+        "",
+        block("KEPT_OPTIONS", brief.kept),
+        block("OBJECTED_OPTIONS", brief.objected),
+        block("WANTS", brief.wants),
+      ].join("\n\n")
+    : "";
+
 export const candidatesMessages = (
   input: SynthesisInput,
-  map: CurrentStateMap
+  map: CurrentStateMap,
+  rescope?: RescopeBrief
 ): ChatMessage[] => [
   system("candidates", [
     "List every credible candidate build. Add the ones that help someone decide better or faster before you rank anything: counting only hours saved buries them.",
@@ -98,10 +125,11 @@ export const candidatesMessages = (
     "Shape each candidate so it can pass the gate that follows: it must not read a website's screens, log in as a staff member or read a mailbox; it uses WhatsApp or WeChat only through their official business APIs (for example a number on the WhatsApp Business Platform that customers or staff send to), never by automating the app, WhatsApp Web or a personal account; it connects only to systems with a published, documented way to connect; and it shows a first result within 4 weeks. If the business would have to change how it works for that (such as moving a number onto the official API), say so in data_assumptions.",
     `Write the name in ${LANGUAGE[input.locale]}; everything else in English for the reviewer.`,
     ...feedbackRule(input),
+    ...rescopeRule(rescope),
   ]),
   {
     role: "user",
-    content: `${context(input)}\n\n${block("CURRENT_STATE", map)}`,
+    content: `${context(input)}\n\n${block("CURRENT_STATE", map)}${rescopeBlocks(rescope)}`,
   },
 ];
 
@@ -133,6 +161,8 @@ export const SCORING_RULES = [
   "Score each candidate 1 to 5 on impact, feasibility and time to a first working result, each with written reasoning.",
   "Impact 5: moves a number the business watches or informs a high-stakes decision. 3: a clear recurring saving or reduced risk for one role, visible against the pinned number. 1: a convenience with no number. Never mark impact down because the build is simple.",
   "Feasibility 5: uploaded files or email only, clean consistent data, one or two users. 3: one documented connection, some messy data, a few people changing a habit. 1: needs an undocumented system or the data doesn't exist. Feasibility rolls up connection difficulty, data readiness and how much staff must change.",
+  "A system the RESEARCH shows as documented (documented: true) is a documented connection, whatever its difficulty. A published, documented API such as the WhatsApp Business Platform (Cloud API), with its business verification, webhooks and message templates, is a documented connection: on its own it puts a candidate at 3, not 2. Research difficulty 'complex' can keep a candidate at 3 instead of 4 or 5; it never takes it below 3 by itself.",
+  "Score feasibility 2 or below only for one of these, and name it in feasibility_parts: the data the build needs doesn't exist or is unusable (data_problem true), a system has no documented way to connect, or heavy staff change (heavy_staff_change true: many people or the customers must change how they work). Otherwise feasibility is 3 or more.",
   "Time 5: within a week. 3: two to three weeks. 1: not within 4 weeks.",
   "Grounding 5: the user named this need directly; 1: you inferred it. Adoption 5: the people who would use it would take it up easily.",
   "Flag honestly whether it would read a website's screens, log in as a staff member, read a mailbox, or need WhatsApp or WeChat outside their official business APIs.",
@@ -274,5 +304,52 @@ export const followUpMessages = (input: {
       block("RECORD", input.record),
       `What the user says is wrong:\n${input.whatIsWrong}`,
     ].join("\n\n"),
+  },
+];
+
+// ------------------------------------------------------- rescoping rounds
+
+/** An option of the round being rescoped, as the feedback step reads it. */
+export interface PreviousOption {
+  name: string;
+  option: number;
+  whatItDoes: string;
+}
+
+export const FEEDBACK_RULES = [
+  "The user saw OPTIONS, the last round's options, and said they don't fit. LAST_FEEDBACK is what they said was wrong, Roald's follow-up question and their answer.",
+  "Decide which options they object to. An option is objected to only when the feedback rejects it, says it isn't needed or important, or wants it changed. Every option the feedback doesn't criticise is kept exactly as it is: don't object to it.",
+  "If the feedback asks for something new without criticising any option, object to the one option it makes least important, so there is room for the new one. If it rejects all of them, list every option.",
+  "For each objected option give its number and, in a few words, why. In wants, say what the user wants instead. Write in English: this is for the reviewer and the next steps.",
+] as const;
+
+/** Classifies the feedback: which options the user objects to, what they want. */
+export const feedbackMessages = (
+  input: SynthesisInput,
+  options: PreviousOption[]
+): ChatMessage[] => [
+  system("feedback", [...FEEDBACK_RULES]),
+  {
+    role: "user",
+    content: [
+      block("OPTIONS", options),
+      block("LAST_FEEDBACK", input.feedback.at(-1) ?? null),
+    ].join("\n\n"),
+  },
+];
+
+/** Why nothing workable replaced part of the request, for the user. */
+export const rescopeNoteMessages = (
+  input: SynthesisInput,
+  request: { objected: string[]; wants: string; unfilled: number },
+  tried: { name: string; reason: string }[]
+): ChatMessage[] => [
+  system("rescope_note", [
+    `The user objected to some options and asked for something else (REQUEST). Roald looked at the candidates in TRIED, each with the rule that ruled it out, and found no workable build for ${request.unfilled} of the options objected to. The options the user didn't object to stay.`,
+    `In two or three short sentences in ${LANGUAGE[input.locale]}, tell the user plainly that Roald couldn't find a workable build for that request, and why, in everyday words: no scores, no rule names. Don't promise anything, don't quote a price and don't apologise at length.`,
+  ]),
+  {
+    role: "user",
+    content: [block("REQUEST", request), block("TRIED", tried)].join("\n\n"),
   },
 ];

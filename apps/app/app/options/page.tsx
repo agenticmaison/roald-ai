@@ -58,7 +58,11 @@ const OptionsPage = async () => {
         <span className="label-caps">
           {data.round > 1 ? t("labelRound", { round: data.round }) : t("label")}
         </span>
-        <DisplayHeading>{t("title")}</DisplayHeading>
+        <DisplayHeading>
+          {data.rescope && data.options.length !== 3
+            ? t("titleFewer", { count: data.options.length })
+            : t("title")}
+        </DisplayHeading>
         <p className="max-w-prose text-muted-foreground">{t("intro")}</p>
       </div>
       <OptionsView data={data} />

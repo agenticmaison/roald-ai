@@ -4,6 +4,7 @@ import {
   applyGate,
   checkRecord,
   chooseDistinct,
+  feasibilityFlag,
   indexResearch,
   notChosenLines,
   pickIndex,
@@ -48,6 +49,8 @@ const scored = (
   },
   grounding: 3,
   adoption: 3,
+  data_problem: false,
+  heavy_staff_change: false,
   connections_count: 0,
   reads_screens: false,
   logs_in_as_staff: false,
@@ -109,7 +112,7 @@ describe("the feasibility gate", () => {
   const cases: [string, Assessed, string][] = [
     [
       "feasibility 2 or below",
-      item("a", { feasibility: s(2) }),
+      item("a", { feasibility: s(2), data_problem: true }),
       "Feasibility 2 or below.",
     ],
     [
@@ -172,6 +175,79 @@ describe("the feasibility gate", () => {
       research
     );
     expect(passed).toHaveLength(1);
+  });
+});
+
+describe("the feasibility sanity check", () => {
+  const cloudApi: SystemResearch = {
+    ...xero,
+    system: "WhatsApp Business Platform",
+    method: "WhatsApp Cloud API",
+    difficulty: "complex",
+  };
+  const research = indexResearch([cloudApi, legacy]);
+  const whatsapp = { systems: ["WhatsApp Business Platform"] };
+
+  it("flags feasibility 2 on documented connections with no data or adoption problem named, without overriding it", () => {
+    const low = item("c1", { feasibility: s(2), adoption: 3 }, whatsapp);
+    const gate = applyGate([low], research);
+    // Still dropped: the score stands.
+    expect(gate.passed).toEqual([]);
+    expect(gate.rejected).toEqual([
+      expect.objectContaining({
+        id: "c1",
+        reason: "Feasibility 2 or below.",
+        flag: expect.stringContaining("every connection is documented"),
+      }),
+    ]);
+    expect(gate.flagged.map((r) => r.id)).toEqual(["c1"]);
+  });
+
+  it("doesn't flag a low score that names its reason", () => {
+    for (const reason of [
+      { data_problem: true },
+      { heavy_staff_change: true },
+      { adoption: 2 as const },
+    ]) {
+      expect(
+        feasibilityFlag(
+          item("c1", { feasibility: s(2), ...reason }, whatsapp),
+          research
+        )
+      ).toBeNull();
+    }
+  });
+
+  it("doesn't flag an undocumented system, or a score of 3 or more", () => {
+    expect(
+      feasibilityFlag(
+        item("c1", { feasibility: s(1) }, { systems: ["Legacy POS"] }),
+        research
+      )
+    ).toBeNull();
+    expect(
+      feasibilityFlag(item("c1", { feasibility: s(3) }, whatsapp), research)
+    ).toBeNull();
+    expect(applyGate([item("c2", {}, whatsapp)], research).flagged).toEqual([]);
+  });
+
+  it("treats a score saved before the problem fields existed as naming none", () => {
+    const {
+      data_problem: _d,
+      heavy_staff_change: _h,
+      ...old
+    } = scored("c1", {
+      feasibility: s(2),
+    });
+    expect(
+      feasibilityFlag(
+        {
+          candidate: candidate("c1", whatsapp),
+          score: old as CandidateScore,
+        },
+        research
+      )
+    ).not.toBeNull();
   });
 });
 
