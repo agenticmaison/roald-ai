@@ -65,6 +65,8 @@ export interface CallResult {
   servedModel: string | null;
   servedProvider: string | null;
   text: string;
+  /** The model_usage row written for this call, when the store returns one. */
+  usageId: string | null;
 }
 
 export interface CompleteResult<T> extends CallResult {
@@ -83,8 +85,8 @@ export interface ModelClientDeps {
   env: ModelEnv;
   fetch: typeof fetch;
   now?: () => number;
-  /** Writes one model_usage row. */
-  recordUsage: (row: UsageRow) => Promise<void>;
+  /** Writes one model_usage row; may return its id. */
+  recordUsage: (row: UsageRow) => Promise<string | undefined>;
   /** Wait before the single retry. Defaults to 1 s, or Retry-After up to 10 s. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -314,7 +316,9 @@ export const createModelClient = (deps: ModelClientDeps) => {
     }
     const requestedModel = policy?.model ?? "(not configured)";
 
-    const record = async (error: ModelError | null): Promise<number> => {
+    const record = async (
+      error: ModelError | null
+    ): Promise<{ latencyMs: number; usageId: string | null }> => {
       const latencyMs = Math.max(0, Math.round(now() - startedAt));
       if (state.costUsd === null && policy) {
         state.costUsd = priceCost(
@@ -353,8 +357,8 @@ export const createModelClient = (deps: ModelClientDeps) => {
         subject_type: row.subjectType ?? undefined,
         subject_id: row.subjectId ?? undefined,
       });
-      await deps.recordUsage(row);
-      return latencyMs;
+      const usageId = await deps.recordUsage(row);
+      return { latencyMs, usageId: usageId ?? null };
     };
 
     return {
@@ -367,9 +371,10 @@ export const createModelClient = (deps: ModelClientDeps) => {
         return policy;
       },
       succeed: async (text: string): Promise<CallResult> => {
-        const latencyMs = await record(null);
+        const { latencyMs, usageId } = await record(null);
         return {
           text,
+          usageId,
           requestedModel,
           servedModel: state.servedModel,
           servedProvider: state.servedProvider,

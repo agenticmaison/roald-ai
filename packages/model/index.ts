@@ -8,6 +8,7 @@ import {
   type ModelStream,
   type Structured,
 } from "./client";
+import { devBaseUrl } from "./dev-only";
 import { keys } from "./keys";
 import { insertUsage } from "./usage";
 
@@ -20,6 +21,7 @@ export type {
   Structured,
   Subject,
 } from "./client";
+export { assertNoDevOnlyEnvInProduction, isProduction } from "./dev-only";
 export * from "./errors";
 export {
   BLOCKED_MAKERS,
@@ -36,6 +38,7 @@ const getClient = (): ModelClient => {
     const env = keys();
     client = createModelClient({
       apiKey: env.OPENROUTER_API_KEY,
+      baseUrl: devBaseUrl(),
       env,
       fetch: (input, init) => fetch(input, init),
       recordUsage: (row) => insertUsage(getPool(), row),

@@ -43,6 +43,10 @@ export const keys = () =>
     server: {
       // Required: a missing key stops the app at startup.
       OPENROUTER_API_KEY: z.string().startsWith("sk-or-"),
+      // Development and tests only: send model calls to another
+      // OpenAI-compatible server, such as the fake one in dev/. Refused in
+      // production (see devBaseUrl in dev-only.ts and apps/app/instrumentation.ts).
+      OPENROUTER_BASE_URL: z.url().optional(),
       MODEL_WEBSITE_READ: slug,
       MODEL_WEBSITE_READ_PROVIDERS: providers,
       MODEL_WEBSITE_READ_PRICE: price,
@@ -64,6 +68,7 @@ export const keys = () =>
     },
     runtimeEnv: {
       OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+      OPENROUTER_BASE_URL: process.env.OPENROUTER_BASE_URL,
       MODEL_WEBSITE_READ: process.env.MODEL_WEBSITE_READ,
       MODEL_WEBSITE_READ_PROVIDERS: process.env.MODEL_WEBSITE_READ_PROVIDERS,
       MODEL_WEBSITE_READ_PRICE: process.env.MODEL_WEBSITE_READ_PRICE,

@@ -12,7 +12,8 @@
     "db:down": "docker compose down",
     "db:migrate": "npm run migrate -w @repo/database",
     "db:new": "npm run new -w @repo/database --",
-    "clean": "git clean -xdf node_modules"
+    "clean": "git clean -xdf node_modules",
+    "model:fake": "node packages/model/dev/fake-openrouter.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.6",

@@ -73,7 +73,7 @@ export const setup = (
     fetch: fetchMock,
     recordUsage: (row) => {
       rows.push(row);
-      return Promise.resolve();
+      return Promise.resolve(undefined);
     },
     sleep,
     ...overrides,

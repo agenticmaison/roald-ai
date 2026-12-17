@@ -90,7 +90,8 @@ export const POLICY: Record<Purpose, PurposeSettings> = {
   // Structured notes taken from the interview as it goes.
   interview_record: {
     env: envNames("INTERVIEW_RECORD"),
-    maxTokens: 4000,
+    // The whole record is rewritten each turn; a long interview needs room.
+    maxTokens: 8000,
     temperature: 0.1,
     timeoutMs: 120_000,
     onMismatch: "throw",

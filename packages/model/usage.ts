@@ -17,16 +17,18 @@ export interface UsageRow {
   subjectType: string | null;
 }
 
+/** Inserts the row and returns its id. */
 export const insertUsage = async (
   db: Queryable,
   row: UsageRow
-): Promise<void> => {
-  await db.query(
+): Promise<string> => {
+  const result = await db.query<{ id: string }>(
     `INSERT INTO model_usage (
        purpose, requested_model, served_model, served_provider,
        prompt_tokens, completion_tokens, cost_usd, latency_ms,
        ok, error, subject_type, subject_id
-     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+     ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     RETURNING id`,
     [
       row.purpose,
       row.requestedModel,
@@ -42,4 +44,5 @@ export const insertUsage = async (
       row.subjectId,
     ]
   );
+  return (result.rows[0] as { id: string }).id;
 };
