@@ -304,6 +304,7 @@ export const createModelClient = (deps: ModelClientDeps) => {
     temperature: policy.temperature,
     provider: policy.provider,
     usage: { include: true },
+    ...(policy.reasoning ? { reasoning: policy.reasoning } : {}),
     ...extra,
   });
 
@@ -358,6 +359,7 @@ export const createModelClient = (deps: ModelClientDeps) => {
         prompt_tokens: state.promptTokens,
         completion_tokens: state.completionTokens,
         cost_usd: state.costUsd,
+        finish_reason: state.finishReason ?? undefined,
         latency_ms: latencyMs,
         ok: row.ok,
         error_code: errorText ?? undefined,
@@ -479,6 +481,12 @@ export const createModelClient = (deps: ModelClientDeps) => {
       );
       const text = readCompletion(body, call.state);
       checkServed(policy, call.state);
+      if (input.structured && call.state.finishReason === "length") {
+        throw new ModelResponseError(
+          "Structured output was cut off at max_tokens",
+          "truncated"
+        );
+      }
       const data = input.structured
         ? parseStructured(text, input.structured)
         : undefined;
@@ -585,10 +593,15 @@ const readCompletion = (
   }
   const choice = body.choices?.[0];
   const text = choice?.message?.content;
-  if (typeof text !== "string") {
-    throw new ModelResponseError("Response has no message content");
-  }
   state.finishReason = choice?.finish_reason ?? null;
+  if (typeof text !== "string" || text === "") {
+    throw new ModelResponseError(
+      state.finishReason === "length"
+        ? "Response has no message content: the output budget ran out first (a reasoning model counts its reasoning against max_tokens; see MODEL_<PURPOSE>_REASONING)"
+        : "Response has no message content",
+      state.finishReason === "length" ? "truncated" : "bad_response"
+    );
+  }
   return text;
 };
 

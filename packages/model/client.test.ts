@@ -70,6 +70,7 @@ describe("complete", () => {
       provider: { allow_fallbacks: false, data_collection: "deny" },
     });
     expect(body.stream).toBeUndefined();
+    expect(body.reasoning).toBeUndefined();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       purpose: "interview",
@@ -124,6 +125,55 @@ describe("complete", () => {
       order: ["TestCloud"],
       require_parameters: true,
     });
+  });
+
+  it("sends the purpose's reasoning setting", async () => {
+    const { client, fetchMock } = setup([jsonResponse(completion("Hi"))], {
+      env: testEnv({ MODEL_INTERVIEW_REASONING: "none" }),
+    });
+    await client.complete({ purpose: "interview", messages });
+    const body = requestBody(
+      fetchMock.mock.calls[0] as Parameters<typeof fetch>
+    );
+    expect(body.reasoning).toEqual({ enabled: false });
+  });
+
+  it("reports a reply cut off at max_tokens as truncated", async () => {
+    // A reasoning model can spend the whole budget thinking: no content.
+    const { client, rows } = setup([
+      jsonResponse(
+        completion("", {
+          choices: [
+            {
+              message: { role: "assistant", content: null },
+              finish_reason: "length",
+            },
+          ],
+        })
+      ),
+      jsonResponse(
+        completion('{"options": ["a"', {
+          choices: [
+            {
+              message: { role: "assistant", content: '{"options": ["a"' },
+              finish_reason: "length",
+            },
+          ],
+        })
+      ),
+    ]);
+    const schema = z.object({ options: z.array(z.string()) });
+    await expect(
+      client.complete({ purpose: "interview", messages })
+    ).rejects.toMatchObject({ code: "truncated" });
+    await expect(
+      client.complete({
+        purpose: "synthesis",
+        messages,
+        structured: { name: "o", schema },
+      })
+    ).rejects.toMatchObject({ code: "truncated" });
+    expect(rows.map((row) => row.error)).toEqual(["truncated", "truncated"]);
   });
 
   it("rejects structured output that does not match, and records it", async () => {

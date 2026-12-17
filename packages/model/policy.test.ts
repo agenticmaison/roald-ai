@@ -49,6 +49,21 @@ describe("policy record", () => {
     ).toThrow("USD per million");
   });
 
+  it("sends reasoning only when set, and refuses an unknown effort", () => {
+    expect(resolvePolicy("synthesis", testEnv()).reasoning).toBeNull();
+    expect(
+      resolvePolicy("synthesis", testEnv({ MODEL_SYNTHESIS_REASONING: "none" }))
+        .reasoning
+    ).toEqual({ enabled: false });
+    expect(
+      resolvePolicy("interview", testEnv({ MODEL_INTERVIEW_REASONING: "Low" }))
+        .reasoning
+    ).toEqual({ effort: "low", exclude: true });
+    expect(() =>
+      resolvePolicy("synthesis", testEnv({ MODEL_SYNTHESIS_REASONING: "lots" }))
+    ).toThrow("MODEL_SYNTHESIS_REASONING must be one of");
+  });
+
   it.each(BLOCKED_MAKERS)("refuses $maker models, explaining Hong Kong", ({
     prefix,
     maker,

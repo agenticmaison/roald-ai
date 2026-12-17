@@ -12,6 +12,8 @@ export type ModelErrorCode =
   | "provider_error"
   | "bad_response"
   | "bad_structured_output"
+  /** The reply hit max_tokens before it was complete. */
+  | "truncated"
   | "served_model_mismatch";
 
 export class ModelError extends Error {
@@ -101,7 +103,10 @@ export class ModelProviderError extends ModelError {
 export class ModelResponseError extends ModelError {
   constructor(
     message: string,
-    code: "bad_response" | "bad_structured_output" = "bad_response",
+    code:
+      | "bad_response"
+      | "bad_structured_output"
+      | "truncated" = "bad_response",
     options?: ErrorOptions
   ) {
     super(code, message, options);

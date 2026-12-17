@@ -43,12 +43,40 @@ export const MODEL_SLUG =
 /** USD per million tokens: `input,output`, e.g. `0.30,1.20`. */
 export const PRICE = /^\d+(\.\d+)?,\d+(\.\d+)?$/;
 
+/**
+ * How much a reasoning model may think before it answers, sent as
+ * OpenRouter's `reasoning` parameter. "none" turns reasoning off. Unset sends
+ * nothing, which leaves the model's default: a reasoning model may then spend
+ * the whole output budget (`max_tokens`) on reasoning and return no answer.
+ * Only set it for a model that supports reasoning.
+ */
+export const REASONING_EFFORTS = [
+  "none",
+  "minimal",
+  "low",
+  "medium",
+  "high",
+] as const;
+
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number];
+
+/** OpenRouter's `reasoning` request object. The reasoning text is never used, so it is excluded from replies. */
+export type ReasoningRequest =
+  | { enabled: false }
+  | { effort: Exclude<ReasoningEffort, "none">; exclude: true };
+
+const isReasoningEffort = (value: string): value is ReasoningEffort =>
+  (REASONING_EFFORTS as readonly string[]).includes(value);
+
+export const reasoningRequest = (effort: ReasoningEffort): ReasoningRequest =>
+  effort === "none" ? { enabled: false } : { effort, exclude: true };
+
 /** What to do when a reply was served by a model or provider the policy does not allow. */
 export type MismatchAction = "throw" | "flag";
 
 interface PurposeSettings {
   /** Env var names for this purpose. */
-  env: { model: string; providers: string; price: string };
+  env: { model: string; providers: string; price: string; reasoning: string };
   /** Upper bound on output tokens. */
   maxTokens: number;
   onMismatch: MismatchAction;
@@ -66,6 +94,7 @@ const envNames = (name: string) => ({
   model: `MODEL_${name}`,
   providers: `MODEL_${name}_PROVIDERS`,
   price: `MODEL_${name}_PRICE`,
+  reasoning: `MODEL_${name}_REASONING`,
 });
 
 export const POLICY: Record<Purpose, PurposeSettings> = {
@@ -100,7 +129,9 @@ export const POLICY: Record<Purpose, PurposeSettings> = {
   // Background job: turns the interview into three priced build options.
   synthesis: {
     env: envNames("SYNTHESIS"),
-    maxTokens: 8000,
+    // The scopes step writes all three scopes in one reply, and a reasoning
+    // model's thinking counts against this too: 8000 ran out mid-JSON.
+    maxTokens: 16_000,
     temperature: 0.3,
     timeoutMs: 240_000,
     onMismatch: "throw",
@@ -143,6 +174,8 @@ export interface ResolvedPolicy {
   price: { input: number; output: number } | null;
   provider: ProviderRouting;
   purpose: Purpose;
+  /** Null when unset: no `reasoning` parameter is sent. */
+  reasoning: ReasoningRequest | null;
   temperature: number;
   timeoutMs: number;
 }
@@ -198,6 +231,17 @@ export const resolvePolicy = (
     price = { input, output };
   }
 
+  const rawReasoning = env[settings.env.reasoning]?.trim().toLowerCase();
+  let reasoning: ReasoningRequest | null = null;
+  if (rawReasoning) {
+    if (!isReasoningEffort(rawReasoning)) {
+      throw new ModelConfigError(
+        `${settings.env.reasoning} must be one of ${REASONING_EFFORTS.join(", ")}.`
+      );
+    }
+    reasoning = reasoningRequest(rawReasoning);
+  }
+
   return {
     purpose,
     model,
@@ -206,6 +250,7 @@ export const resolvePolicy = (
     timeoutMs: settings.timeoutMs,
     onMismatch: settings.onMismatch,
     price,
+    reasoning,
     provider: {
       allow_fallbacks: false,
       data_collection: "deny",
