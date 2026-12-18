@@ -96,6 +96,10 @@ describe("the record check", () => {
     const record = completeRecord();
     record.mandate.in_their_words = null;
     record.systems = [];
+    record.workflows = record.workflows.map((w) => ({
+      ...w,
+      systems_touched: ["None", "Unknown"],
+    }));
     record.gaps = [{ topic: "Volumes", needed_from_user: "Orders a week" }];
     const check = checkRecord(record);
     expect(recordUsable(check)).toBe(false);

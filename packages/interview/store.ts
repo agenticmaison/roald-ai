@@ -228,7 +228,8 @@ export const createPgStore = (pool: Pool): InterviewStore => {
       const { rowCount } = await pool.query(
         `UPDATE interviews
             SET replying_until = now() + $2::double precision * interval '1 millisecond'
-          WHERE id = $1 AND (replying_until IS NULL OR replying_until < now())`,
+          WHERE id = $1 AND status = 'in_progress'
+            AND (replying_until IS NULL OR replying_until < now())`,
         [interviewId, holdMs]
       );
       return rowCount === 1;
@@ -314,13 +315,21 @@ export const createPgStore = (pool: Pool): InterviewStore => {
       );
     },
 
-    complete: (interviewId) =>
+    complete: (interviewId, recordVersion) =>
       withTransaction(pool, async (tx) => {
+        // A turn takes the reply lock (the same row) before it saves the
+        // user's message, so no message can slip in between these checks.
         const { rowCount } = await tx.query(
-          `UPDATE interviews
+          `UPDATE interviews i
               SET status = 'complete', completed_at = now(), updated_at = now()
-            WHERE id = $1 AND status = 'in_progress'`,
-          [interviewId]
+            WHERE i.id = $1 AND i.status = 'in_progress'
+              AND i.record_version = $2
+              AND (i.replying_until IS NULL OR i.replying_until < now())
+              AND NOT EXISTS (
+                SELECT 1 FROM interview_messages m
+                 WHERE m.interview_id = i.id AND m.role = 'user'
+                   AND m.sequence > i.record_through_sequence)`,
+          [interviewId, recordVersion]
         );
         if (rowCount !== 1) {
           return false;

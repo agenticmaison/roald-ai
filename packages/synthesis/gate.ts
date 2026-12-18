@@ -24,6 +24,9 @@ export interface RecordCheck {
   systems: string[];
 }
 
+/** What the notes write when the user has none, or doesn't know. */
+const NO_SYSTEM = new Set(["none", "unknown"]);
+
 export const checkRecord = (record: InterviewRecord | null): RecordCheck => {
   if (!record) {
     return {
@@ -39,7 +42,7 @@ export const checkRecord = (record: InterviewRecord | null): RecordCheck => {
         ...record.systems.map((s) => s.name),
         ...record.workflows.flatMap((w) => w.systems_touched),
       ]
-        .filter((name) => name.trim())
+        .filter((name) => name.trim() && !NO_SYSTEM.has(normalise(name)))
         .map((name) => [normalise(name), name.trim()])
     ).values(),
   ];

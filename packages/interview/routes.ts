@@ -2,10 +2,12 @@ import { z } from "zod";
 import {
   COVERAGE_KEYS,
   type Coverage,
+  coverageOf,
   coveredCount,
+  emptyRecord,
   isComplete,
 } from "./record";
-import { startTurn, type TurnDeps } from "./turn";
+import { isRecordCurrent, startTurn, type TurnDeps } from "./turn";
 import type { Interview, InterviewMessage, InterviewStore } from "./types";
 
 // The bodies of the interview's route handlers. Each one checks the session
@@ -59,6 +61,8 @@ export const ownedInterview = async (
 };
 
 export interface ClientMessage {
+  /** The id the browser gave the user's message, to tell whether it was saved. */
+  clientMessageId: string | null;
   content: string;
   id: string;
   role: InterviewMessage["role"];
@@ -70,7 +74,7 @@ export interface InterviewState {
   covered: number;
   id: string;
   messages: ClientMessage[];
-  /** All five end conditions are covered: the user may finish. */
+  /** All five end conditions are covered and saved: the user may finish. */
   ready: boolean;
   /** The record reflects the latest user message. */
   recordCurrent: boolean;
@@ -85,23 +89,24 @@ export const interviewState = async (
   store: InterviewStore
 ): Promise<InterviewState> => {
   const messages = await store.listMessages(interview.id);
-  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const coverage = coverageOf(interview.record ?? emptyRecord());
+  const recordCurrent = isRecordCurrent(interview, messages);
   return {
     id: interview.id,
     status: interview.status,
     websiteStatus: interview.websiteStatus,
     messages: messages.map((m) => ({
       id: m.id,
+      clientMessageId: m.clientMessageId,
       sequence: m.sequence,
       role: m.role,
       content: m.content,
     })),
-    coverage: interview.coverage,
-    covered: coveredCount(interview.coverage),
+    coverage,
+    covered: coveredCount(coverage),
     total: COVERAGE_KEYS.length,
-    ready: isComplete(interview.coverage),
-    recordCurrent:
-      !lastUser || lastUser.sequence <= interview.recordThroughSequence,
+    ready: recordCurrent && isComplete(coverage),
+    recordCurrent,
     replying:
       interview.replyingUntil !== null &&
       interview.replyingUntil.getTime() > Date.now(),
@@ -215,7 +220,10 @@ export const handleEvent = async (
 
 /**
  * POST /api/interview/complete: the user confirms the end once all five end
- * conditions are covered. Marks it complete and enqueues synthesis.
+ * conditions are covered, read again from the record. The store refuses
+ * when the record has changed since, or while a message is still being
+ * answered or isn't in the record yet. Marks
+ * it complete and enqueues synthesis.
  */
 export const handleComplete = async (
   request: Request,
@@ -235,10 +243,10 @@ export const handleComplete = async (
   if (interview.status === "complete") {
     return json({ ok: true });
   }
-  if (!isComplete(interview.coverage)) {
+  if (!isComplete(coverageOf(interview.record ?? emptyRecord()))) {
     return json({ error: "not_covered" }, 409);
   }
-  if (!(await deps.store.complete(interview.id))) {
+  if (!(await deps.store.complete(interview.id, interview.recordVersion))) {
     return json({ error: "not_in_progress" }, 409);
   }
   await deps.store.addEvent(interview.id, "completed");

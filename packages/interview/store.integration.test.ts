@@ -214,9 +214,24 @@ describe.skipIf(!isLocal)("interview store against local Postgres", () => {
       { kind: "left", message_count: 2, covered_count: 1 },
     ]);
 
+    // Completing waits for a reply being written and for an answer that
+    // isn't in the record yet.
+    expect(await store.claimReply(id, 60_000)).toBe(true);
+    expect(await store.complete(id, 1)).toBe(false);
+    await store.releaseReply(id);
+    await store.insertMessage(id, {
+      role: "user",
+      kind: "answer",
+      content: "One more thing",
+    });
+    expect(await store.complete(id, 1)).toBe(false);
+    expect(await store.saveRecord(id, record, coverage, 3)).toBe(true);
+    // Nor with a record that has changed since it was checked.
+    expect(await store.complete(id, 1)).toBe(false);
+
     // Completing enqueues synthesis once.
-    expect(await store.complete(id)).toBe(true);
-    expect(await store.complete(id)).toBe(false);
+    expect(await store.complete(id, 2)).toBe(true);
+    expect(await store.complete(id, 2)).toBe(false);
     const synthesis = await pool.query(
       "SELECT payload FROM jobs WHERE kind = $1",
       [SYNTHESIS_JOB]

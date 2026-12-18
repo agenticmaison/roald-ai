@@ -5,6 +5,9 @@ import {
   type CoverageKey,
   coverageOf,
   type InterviewRecord,
+  isComplete,
+  missingFacts,
+  readyToConfirm,
 } from "./record";
 
 // Prompt assembly for the interview. Pure functions, so the rules and what
@@ -35,6 +38,8 @@ export interface PromptInput {
   business: BusinessFacts;
   locale: InterviewLocale;
   record: InterviewRecord;
+  /** The saved record already takes in the user's latest message. */
+  recordCurrent: boolean;
   task: TurnTask;
   transcript: TranscriptMessage[];
   /** Null when the website could not be read. */
@@ -96,12 +101,7 @@ const TASK_TEXT: Record<TurnTask, string> = {
     "Write your opening message. Say in two to four plain sentences what you understood about the business from its website and the sign-up facts, so the user can correct you. If the website could not be read, say so plainly and that you will ask instead.",
     "Then ask your first question about the mandate: why they came to Roald and where they think the biggest pain or opportunity is. One question only.",
   ].join("\n"),
-  reply: [
-    "TASK: reply",
-    "Write your next turn: at most a short acknowledgement or playback, then exactly one question. Pick the question from what is still missing (see Coverage so far), following the order of what you cover.",
-    "Start the sweep and the confirm pass only once the mandate, the number, the workflows and the facts for feasibility are all covered. Until then, ask for the next missing piece.",
-    "Only close when every item is covered, or when the confirm pass is the only item left and the user's latest message confirms your playback. Then thank them, tell them you have what you need and that they can finish the interview, and ask nothing more. Never tell the user they can finish while anything else is still missing: the Finish button only appears once all five are covered.",
-  ].join("\n"),
+  reply: ["TASK: reply", "Write your next turn."].join("\n"),
   recap: [
     "TASK: recap",
     "The user has come back after a break, maybe on another device. Write a short recap: two or three sentences on what you have covered so far, then repeat or rephrase the question that is still open. Do not start a new topic.",
@@ -115,54 +115,17 @@ const businessLines = (business: BusinessFacts): string[] => [
   `The user is ${ROLE_LABEL[business.role]}${business.role === "other" && business.roleOther ? ` (${business.roleOther})` : ""}.`,
 ];
 
-type Workflow = InterviewRecord["workflows"][number];
-
-const WORKFLOW_FIELDS: [keyof Workflow, string][] = [
-  ["who_starts_it", "who starts it"],
-  ["stages", "the handoffs"],
-  ["where_exceptions_go", "where exceptions go"],
-  ["what_done_looks_like", 'what "done" looks like'],
-];
-
-const FEASIBILITY_FIELDS: [keyof Workflow, string][] = [
-  ["systems_touched", "the systems it touches"],
-  ["data_location_and_form", "where the data lives and in what form"],
-  ["who_would_use_a_build", "who would use a build"],
-  ["channel", "the channel"],
-  ["how_often", "how often it happens"],
-];
-
-const unknown = (value: unknown): boolean =>
-  value === null || (Array.isArray(value) && value.length === 0);
-
-const missingFields = (
-  workflows: Workflow[],
-  fields: [keyof Workflow, string][]
-): string =>
-  workflows
-    .map((workflow) => {
-      const missing = fields
-        .filter(([field]) => unknown(workflow[field]))
-        .map(([, label]) => label);
-      return missing.length > 0
-        ? `"${workflow.name}": ${missing.join(", ")}`
-        : null;
-    })
-    .filter(Boolean)
-    .join("; ");
-
 /** What is still missing for an item that is not covered, from the record. */
 const stillMissing = (key: CoverageKey, record: InterviewRecord): string => {
-  const { workflows } = record;
   switch (key) {
     case "workflows":
-      return workflows.length === 0
-        ? "no workflow recorded yet"
-        : missingFields(workflows, WORKFLOW_FIELDS);
+      // Every fact is there but the notes don't count the item as covered.
+      return (
+        missingFacts(key, record).join("; ") ||
+        "an area they named may have a workflow you have not asked about"
+      );
     case "feasibility_facts":
-      return workflows.length === 0
-        ? "no workflow recorded yet"
-        : missingFields(workflows, FEASIBILITY_FIELDS);
+      return missingFacts(key, record).join("; ");
     case "confirm_pass":
       return "the user has not confirmed your playback";
     default:
@@ -181,24 +144,40 @@ const coverageLines = (record: InterviewRecord): string[] => {
   });
 };
 
+/** Roald may say the interview is done: all five covered, nothing unsaved. */
+export const CLOSE_NOW =
+  "Every item is covered and saved, so the user can finish now: the Finish button is on their screen. Unless their latest message asks or adds something you need to answer, thank them, tell them you have what you need and that they can finish the interview, and ask nothing more.";
+
+const NOT_YET =
+  "Write at most a short acknowledgement or playback, then exactly one question. Pick the question from what is still missing (see Coverage so far), following the order of what you cover. Start the sweep and the confirm pass only once the mandate, the number, the workflows and the facts for feasibility are all covered. Until then, ask for the next missing piece.\nThe interview is NOT over, even if you said earlier that it was, and the user cannot finish yet. Never tell them they can: the Finish button only appears once all five items are covered and saved.";
+
 /**
- * Before the four items the confirm pass plays back are covered, names what
- * is still open, last in the prompt, so Roald asks for it instead of closing
- * the interview (the Finish button only appears once all five are covered).
+ * How a reply ends, decided from the saved record and not by the model:
+ * close, ask for the confirmation, or ask for what is still open. Last in
+ * the prompt, so Roald only says the user can finish when the Finish button
+ * is there.
  */
-const stillOpenText = (record: InterviewRecord): string => {
+const endingText = (
+  record: InterviewRecord,
+  recordCurrent: boolean
+): string => {
   const coverage = coverageOf(record);
+  if (recordCurrent && isComplete(coverage)) {
+    return CLOSE_NOW;
+  }
+  if (readyToConfirm(coverage)) {
+    return recordCurrent
+      ? `${NOT_YET} Only the sweep and the confirm pass are left. If you have already played back what you understood and the user's latest message confirms it, your notes did not record that: say so briefly and ask them to confirm once more. Otherwise carry on with the sweep or the playback.`
+      : `${NOT_YET} Your notes have not caught up with the user's latest message. Answer it briefly. If it confirms your playback, say you are still saving your notes and ask them to confirm once more. Otherwise carry on with the sweep or the playback.`;
+  }
   const open = COVERAGE_KEYS.filter(
     (key) => key !== "confirm_pass" && !coverage[key]
   );
-  if (open.length === 0) {
-    return "";
-  }
   const items = open.map((key) => {
     const missing = stillMissing(key, record);
     return `${COVERAGE_LABEL[key]}${missing ? ` (${missing})` : ""}`;
   });
-  return `\nThe interview is NOT over, even if you said earlier that it was, and the user cannot finish yet. Still open: ${items.join("; ")}. Unless the user's latest message answers it, ask about the first of these now, in one question.`;
+  return `${NOT_YET} Still open: ${items.join("; ")}. Unless the user's latest message answers it, ask about the first of these now, in one question.`;
 };
 
 /** The system prompt for one of Roald's turns. */
@@ -219,7 +198,7 @@ export const buildSystemPrompt = (input: PromptInput): string => {
       : "## What the website says\nThe website could not be read. Ask for what you would have learned from it.",
     `## Coverage so far (from your notes, which can lag one answer behind)\n${coverageLines(input.record).join("\n")}`,
     `## Your notes so far (the interview record; the user can't see it)\n${JSON.stringify(input.record)}`,
-    `## Now\n${TASK_TEXT[input.task]}${input.task === "reply" ? stillOpenText(input.record) : ""}`,
+    `## Now\n${TASK_TEXT[input.task]}${input.task === "reply" ? `\n${endingText(input.record, input.recordCurrent)}` : ""}`,
   ];
   return sections.filter(Boolean).join("\n\n");
 };
@@ -268,12 +247,14 @@ export const buildRecordMessages = (input: {
       "Rules:",
       "- Only record what the user said or confirmed, or what the website says and the user did not correct. Never guess or estimate. Anything missing goes in gaps, marked as needed from the user.",
       "- Never invent or estimate the number. Leave it null until the user states one.",
+      "- List in workflows only the ones in the areas the user named. One they mention in passing goes in unnamed_opportunities instead.",
+      '- Every fact of a workflow has to be filled before the interview can end. When the user has answered that something doesn\'t apply or that they don\'t know, write that in the field (for example "None, the user says" or "The user doesn\'t know"; in systems_touched, the single entry "None" or "Unknown"). Every stage names who does it, which may be a system, or "Unknown". A field filled that way counts as answered for coverage. Leave a field null, or a list empty, only while it has not been answered.',
       "- Keep earlier notes unless the user corrected them. Merge, don't duplicate.",
       "- Use one word for each thing, the one the user uses, and list it in terms with its meaning in this business.",
       "- Record every contradiction between statements, or between a statement and the website, and mark it settled only once the user has resolved it.",
       "- If the user is a department head, record their own mandate and what they believe the owner wants (owner_view); note any gap between the two.",
       "- needs_whatsapp_or_wechat is true when a need the user described depends on WhatsApp or WeChat.",
-      "- coverage: mandate is covered when the mandate is recorded in the user's words; number when a revenue or named operating number is pinned; workflows when the workflows in the areas they named have who starts them, the handoffs, exceptions and what done looks like; feasibility_facts when the systems, data, users, channel and frequency are known for those workflows; confirm_pass only when Roald has played back his understanding and the user has confirmed it.",
+      "- coverage: mandate is covered when the mandate is recorded in the user's words; number when a revenue or named operating number is pinned; workflows when the workflows in the areas they named have who starts them, the handoffs, exceptions and what done looks like; feasibility_facts when the systems, data, users, channel and frequency are known for those workflows; confirm_pass only when Roald has played back his understanding and the user has confirmed it. Set confirm_pass back to false when the user corrects or adds to what was played back after confirming it, until Roald has played back the change and the user has confirmed that.",
       `## Sign-up facts\n${businessLines(input.business).join("\n")}`,
       `## Website summary\n${input.websiteSummary ?? "(The website could not be read.)"}`,
     ].join("\n"),

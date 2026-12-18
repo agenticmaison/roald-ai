@@ -151,29 +151,89 @@ export const parseRecord = (value: unknown): InterviewRecord => {
 
 export type Coverage = Record<CoverageKey, boolean>;
 
+export type Workflow = InterviewRecord["workflows"][number];
+
+type WorkflowFact = readonly [keyof Workflow, string];
+
+/** What every recorded workflow needs, with the words Roald sees for it. */
+const WORKFLOW_FACTS: readonly WorkflowFact[] = [
+  ["who_starts_it", "who starts it"],
+  ["stages", "the handoffs"],
+  ["where_exceptions_go", "where exceptions go"],
+  ["what_done_looks_like", 'what "done" looks like'],
+];
+
+const FEASIBILITY_FACTS: readonly WorkflowFact[] = [
+  ["systems_touched", "the systems it touches"],
+  ["data_location_and_form", "where the data lives and in what form"],
+  ["who_would_use_a_build", "who would use a build"],
+  ["channel", "the channel"],
+  ["how_often", "how often it happens"],
+];
+
+const isBlank = (value: string | null): boolean => !value?.trim();
+
+/** A stage says what happens, and who does it or gets it next. */
+const isStageKnown = (stage: Workflow["stages"][number]): boolean =>
+  !(isBlank(stage.step) || (isBlank(stage.owner) && isBlank(stage.hands_to)));
+
+/** Nothing usable in it. Every stage has to be known, but any one system is enough. */
+const isMissing = (
+  field: keyof Workflow,
+  value: Workflow[keyof Workflow]
+): boolean => {
+  if (field === "stages") {
+    const stages = value as Workflow["stages"];
+    return stages.length === 0 || !stages.every(isStageKnown);
+  }
+  return Array.isArray(value)
+    ? (value as string[]).every(isBlank)
+    : isBlank(value);
+};
+
+/**
+ * What is missing for the workflows or the feasibility facts, workflow by
+ * workflow; empty when every workflow has them all. The prompt and the end
+ * conditions both read this, so Roald asks for exactly what still blocks
+ * the Finish button.
+ */
+export const missingFacts = (
+  key: "workflows" | "feasibility_facts",
+  record: InterviewRecord
+): string[] => {
+  if (record.workflows.length === 0) {
+    return ["no workflow recorded yet"];
+  }
+  const facts = key === "workflows" ? WORKFLOW_FACTS : FEASIBILITY_FACTS;
+  return record.workflows.flatMap((workflow) => {
+    const missing = facts
+      .filter(([field]) => isMissing(field, workflow[field]))
+      .map(([, label]) => label);
+    return missing.length > 0
+      ? [`"${workflow.name}": ${missing.join(", ")}`]
+      : [];
+  });
+};
+
 /**
  * Which of the five end conditions are covered. The model's flags are
  * checked against the record itself, so a flag without the facts behind it
- * does not count: no mandate text, no pinned number, no workflow, no
- * feasibility facts on a workflow. The confirm pass counts only once the
- * other four are covered.
+ * does not count: no mandate text, no pinned number, no workflow, or a
+ * workflow with a fact missing. The facts for feasibility are read from the
+ * record alone: with every one filled in there is nothing left to ask, so a
+ * stray flag must not hold the interview open. The confirm pass counts only
+ * once the other four are covered.
  */
 export const coverageOf = (record: InterviewRecord): Coverage => {
   const flags = record.coverage;
-  const mandate = flags.mandate && Boolean(record.mandate.in_their_words);
+  const mandate = flags.mandate && !isBlank(record.mandate.in_their_words);
   const number =
     flags.number &&
     record.number.kind !== null &&
-    Boolean(record.number.value_as_stated);
-  const workflows = flags.workflows && record.workflows.length > 0;
-  const feasibility =
-    flags.feasibility_facts &&
-    record.workflows.some(
-      (w) =>
-        w.systems_touched.length > 0 ||
-        w.data_location_and_form !== null ||
-        w.channel !== null
-    );
+    !isBlank(record.number.value_as_stated);
+  const workflows =
+    flags.workflows && missingFacts("workflows", record).length === 0;
+  const feasibility = missingFacts("feasibility_facts", record).length === 0;
   const confirm =
     flags.confirm_pass && mandate && number && workflows && feasibility;
   return {
@@ -190,3 +250,7 @@ export const coveredCount = (coverage: Coverage): number =>
 
 export const isComplete = (coverage: Coverage): boolean =>
   coveredCount(coverage) === COVERAGE_KEYS.length;
+
+/** Everything but the confirm pass is covered: the interview is near its end. */
+export const readyToConfirm = (coverage: Coverage): boolean =>
+  COVERAGE_KEYS.every((key) => key === "confirm_pass" || coverage[key]);

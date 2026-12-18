@@ -262,7 +262,7 @@ const recordFill = (messages: Message[]) => {
         hands_to: "Warehouse",
       },
     ],
-    where_exceptions_go: null,
+    where_exceptions_go: n >= 4 ? "To the owner, by phone" : null,
     what_done_looks_like: n >= 4 ? "Goods picked and delivered" : null,
     where_time_and_money_pile_up: null,
     systems_touched: n >= 6 ? ["Shared spreadsheet"] : [],

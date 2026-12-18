@@ -4,48 +4,14 @@ import {
   coverageOf,
   coveredCount,
   emptyRecord,
-  type InterviewRecord,
   interviewRecordSchema,
   isComplete,
+  missingFacts,
   parseRecord,
+  readyToConfirm,
+  type Workflow,
 } from "./record";
-
-const workflow = (
-  overrides: Partial<InterviewRecord["workflows"][number]> = {}
-) => ({
-  name: "Order taking",
-  area: "Sales",
-  who_starts_it: "Customer",
-  stages: [{ step: "Copy order", owner: "Sales", hands_to: "Warehouse" }],
-  where_exceptions_go: null,
-  what_done_looks_like: "Delivered",
-  where_time_and_money_pile_up: null,
-  systems_touched: [],
-  data_location_and_form: null,
-  who_would_use_a_build: null,
-  channel: null,
-  how_often: null,
-  ...overrides,
-});
-
-const fullRecord = (): InterviewRecord => {
-  const record = emptyRecord();
-  record.mandate.in_their_words = "Stop losing orders";
-  record.number = {
-    kind: "operating_number",
-    value_as_stated: "40 orders a week",
-    label: "orders per week",
-  };
-  record.workflows = [workflow({ systems_touched: ["Excel"] })];
-  record.coverage = {
-    mandate: true,
-    number: true,
-    workflows: true,
-    feasibility_facts: true,
-    confirm_pass: true,
-  };
-  return record;
-};
+import { fullRecord, workflow } from "./test-helpers";
 
 interface Node {
   additionalProperties?: boolean;
@@ -149,12 +115,96 @@ describe("coverage", () => {
     expect(coveredCount(coverageOf(record))).toBe(3);
   });
 
-  it("needs feasibility facts on a workflow", () => {
+  const UNANSWERED: [keyof Workflow, "workflows" | "feasibility_facts"][] = [
+    ["who_starts_it", "workflows"],
+    ["stages", "workflows"],
+    ["where_exceptions_go", "workflows"],
+    ["what_done_looks_like", "workflows"],
+    ["systems_touched", "feasibility_facts"],
+    ["data_location_and_form", "feasibility_facts"],
+    ["who_would_use_a_build", "feasibility_facts"],
+    ["channel", "feasibility_facts"],
+    ["how_often", "feasibility_facts"],
+  ];
+
+  it.each(UNANSWERED)("needs %s, whatever the flags say", (field, item) => {
     const record = fullRecord();
-    record.workflows = [workflow()];
+    const list = field === "stages" || field === "systems_touched";
+    record.workflows = [workflow({ [field]: list ? [] : null })];
+    expect(coverageOf(record)[item]).toBe(false);
+    expect(readyToConfirm(coverageOf(record))).toBe(false);
+    expect(isComplete(coverageOf(record))).toBe(false);
+    expect(missingFacts(item, record)).toHaveLength(1);
+  });
+
+  it("needs the facts for every workflow, not only the first", () => {
+    const record = fullRecord();
+    record.workflows.push(
+      workflow({ name: "Payment chasing", channel: null, how_often: " " })
+    );
+    expect(coverageOf(record).workflows).toBe(true);
     expect(coverageOf(record).feasibility_facts).toBe(false);
-    record.workflows = [workflow({ channel: "WhatsApp" })];
-    expect(coverageOf(record).feasibility_facts).toBe(true);
+    expect(missingFacts("feasibility_facts", record)).toEqual([
+      '"Payment chasing": the channel, how often it happens',
+    ]);
+  });
+
+  it("doesn't count a list of blanks as an answer", () => {
+    const record = fullRecord();
+    record.workflows = [
+      workflow({
+        stages: [{ step: " ", owner: null, hands_to: null }],
+        systems_touched: [""],
+      }),
+    ];
+    expect(missingFacts("workflows", record)).toEqual([
+      '"Order taking": the handoffs',
+    ]);
+    expect(coverageOf(record).feasibility_facts).toBe(false);
+  });
+
+  it("needs to know who does a stage or gets it next", () => {
+    const record = fullRecord();
+    const step = "Review invoice";
+    record.workflows = [
+      workflow({ stages: [{ step, owner: null, hands_to: null }] }),
+    ];
+    expect(coverageOf(record).workflows).toBe(false);
+    record.workflows = [
+      workflow({ stages: [{ step, owner: "Mei", hands_to: null }] }),
+    ];
+    expect(coverageOf(record).workflows).toBe(true);
+    // One known stage doesn't hide another that isn't.
+    record.workflows[0]?.stages.push({ step, owner: null, hands_to: " " });
+    expect(coverageOf(record).workflows).toBe(false);
+  });
+
+  it("doesn't count a blank mandate or number, which synthesis refuses", () => {
+    const record = fullRecord();
+    record.mandate.in_their_words = " ";
+    expect(coverageOf(record).mandate).toBe(false);
+    const other = fullRecord();
+    other.number.value_as_stated = " ";
+    expect(coverageOf(other).number).toBe(false);
+  });
+
+  it("takes answered unknowns, even when the model's flag lags", () => {
+    const record = fullRecord();
+    record.workflows = [
+      workflow({
+        systems_touched: ["None"],
+        how_often: "The user doesn't know",
+      }),
+    ];
+    record.coverage.feasibility_facts = false;
+    expect(isComplete(coverageOf(record))).toBe(true);
+  });
+
+  it("is ready to confirm once only the confirm pass is left", () => {
+    const record = fullRecord();
+    record.coverage.confirm_pass = false;
+    expect(readyToConfirm(coverageOf(record))).toBe(true);
+    expect(isComplete(coverageOf(record))).toBe(false);
   });
 
   it("counts the confirm pass only after the other four", () => {

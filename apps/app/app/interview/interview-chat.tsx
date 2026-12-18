@@ -23,7 +23,8 @@ import {
 const HEARTBEAT_MS = 15_000;
 const IDLE_AFTER_MS = 60_000;
 const POLL_MS = 1500;
-const RECORD_POLLS = 12;
+// The record update took up to 33 s with the real model.
+const RECORD_POLLS = 30;
 
 type Phase = "idle" | "replying" | "error";
 
@@ -199,7 +200,24 @@ export const InterviewChat = ({
       const last = next?.messages.at(-1);
       const sent = pending.current;
       setDraft(null);
-      if (next && last?.role === "roald") {
+      const lost =
+        sent !== null &&
+        next !== null &&
+        !next.messages.some((m) => m.clientMessageId === sent.clientMessageId);
+      if (lost) {
+        // The message never reached the server: give the text back.
+        setOptimistic(null);
+        setInput((current) => current || sent.content);
+      }
+      if (lost && outcome === "busy") {
+        // Another tab's reply was being written. It is shown now, and the
+        // user can send theirs again.
+        pending.current = null;
+        setPhase("idle");
+        awaitRecord();
+        return;
+      }
+      if (next && last?.role === "roald" && !lost) {
         pending.current = null;
         setOptimistic(null);
         setPhase("idle");
@@ -207,17 +225,6 @@ export const InterviewChat = ({
           awaitRecord();
         }
         return;
-      }
-      if (
-        sent &&
-        next &&
-        !next.messages.some(
-          (m) => m.role === "user" && m.content === sent.content.trim()
-        )
-      ) {
-        // The message never reached the server: give the text back.
-        setOptimistic(null);
-        setInput((current) => current || sent.content);
       }
       setPhase("error");
     },
@@ -285,15 +292,27 @@ export const InterviewChat = ({
       event(current.messages.length > 0 ? "resumed" : "opened");
       if (current.replying) {
         await awaitOtherReply();
+        await awaitRecord();
         return;
       }
       const due = dueTurn(current, recapDue);
       if (due) {
         await requestTurn(due);
+      } else if (!current.recordCurrent) {
+        // The page retries a missed record update; show it once it's saved.
+        await awaitRecord();
       }
     };
     run();
-  }, [awaitOtherReply, event, initial, recapDue, refresh, requestTurn]);
+  }, [
+    awaitOtherReply,
+    awaitRecord,
+    event,
+    initial,
+    recapDue,
+    refresh,
+    requestTurn,
+  ]);
 
   // Active time: a heartbeat while the tab is visible and the user has
   // interacted in the last minute. The server caps each one.

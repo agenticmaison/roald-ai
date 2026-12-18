@@ -4,6 +4,7 @@ import {
   buildRecordMessages,
   buildSystemPrompt,
   buildTurnMessages,
+  CLOSE_NOW,
   HOW_ROALD_ASKS,
   LANGUAGE_RULE,
   MIRROR_RULE,
@@ -14,6 +15,7 @@ import {
   WHAT_ROALD_COVERS,
 } from "./prompt";
 import { emptyRecord } from "./record";
+import { fullRecord, workflow } from "./test-helpers";
 
 const business: BusinessFacts = {
   name: "Acme Trading",
@@ -27,6 +29,7 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   business,
   locale: "en",
   record: emptyRecord(),
+  recordCurrent: true,
   task: "reply",
   transcript: [
     { role: "roald", content: "Why did you come to Roald?" },
@@ -106,8 +109,43 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain(
       "- the confirm pass (playback confirmed by the user): NOT covered yet (still missing: the user has not confirmed your playback)"
     );
-    expect(prompt).toContain(
-      "Never tell the user they can finish while anything else is still missing"
+    expect(prompt).toContain("the user cannot finish yet");
+    expect(prompt).not.toContain(CLOSE_NOW);
+  });
+
+  it("names what a workflow is missing even when the flags say covered", () => {
+    const record = fullRecord();
+    record.workflows.push(workflow({ name: "Night orders", stages: [] }));
+    const prompt = buildSystemPrompt(input({ record }));
+    expect(prompt).toContain('"Night orders": the handoffs');
+    expect(prompt).toContain("the user cannot finish yet");
+    expect(prompt).not.toContain(CLOSE_NOW);
+  });
+
+  it("lets Roald close only when all five are covered and saved", () => {
+    const done = buildSystemPrompt(input({ record: fullRecord() }));
+    expect(done).toContain(CLOSE_NOW);
+    expect(done).not.toContain("the user cannot finish yet");
+    expect(done).not.toContain("exactly one question");
+
+    const behind = buildSystemPrompt(
+      input({ record: fullRecord(), recordCurrent: false })
+    );
+    expect(behind).not.toContain(CLOSE_NOW);
+    expect(behind).toContain("the user cannot finish yet");
+
+    const unconfirmed = fullRecord();
+    unconfirmed.coverage.confirm_pass = false;
+    const prompt = buildSystemPrompt(input({ record: unconfirmed }));
+    expect(prompt).not.toContain(CLOSE_NOW);
+    expect(prompt).toContain("ask them to confirm once more");
+  });
+
+  it("always gives Roald something to ask about the workflows", () => {
+    const record = fullRecord();
+    record.coverage.workflows = false;
+    expect(buildSystemPrompt(input({ record }))).toContain(
+      "an area they named may have a workflow you have not asked about"
     );
   });
 
@@ -177,5 +215,8 @@ describe("record messages", () => {
     );
     expect(JSON.parse(raw)).toEqual(transcript);
     expect(messages[0]?.content).toContain("Never guess");
+    expect(messages[0]?.content).toContain(
+      "Set confirm_pass back to false when the user corrects"
+    );
   });
 });

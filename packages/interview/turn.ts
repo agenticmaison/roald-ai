@@ -17,6 +17,7 @@ import {
   emptyRecord,
   type InterviewRecord,
   interviewRecordSchema,
+  readyToConfirm,
 } from "./record";
 import type {
   Interview,
@@ -34,6 +35,8 @@ import type {
 //    that fails part way saves nothing; the user's message stays and the
 //    browser offers a retry, which writes the reply once.
 // 4. In the background, rewrite the interview record from the transcript.
+//    Near the end of the interview the reply waits for that rewrite, because
+//    what Roald says next (confirm, or "you can finish") depends on it.
 
 /** How long a reply may hold the lock before it expires on its own. */
 export const REPLY_LOCK_MS = 3 * 60_000;
@@ -42,6 +45,13 @@ export const REPLY_LOCK_MS = 3 * 60_000;
 export const RECAP_GAP_MS = 30 * 60_000;
 
 export const MAX_MESSAGE_CHARS = 8000;
+
+/**
+ * How long a reply near the end waits for the record. The real model took
+ * 10 s at the median and 33 s at most in the internal test; the route may
+ * run for 120 s in all.
+ */
+export const RECORD_WAIT_MS = 45_000;
 
 export interface ModelPort {
   complete<T>(
@@ -151,6 +161,55 @@ const KIND: Record<TurnTask, MessageKind> = {
   recap: "recap",
 };
 
+/** Resolves when the promise does, or after `ms` if that comes first. */
+const settledWithin = async (
+  promise: Promise<unknown>,
+  ms: number
+): Promise<void> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms);
+  });
+  try {
+    await Promise.race([promise, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** The saved record takes in the user's latest message. */
+export const isRecordCurrent = (
+  interview: Interview,
+  messages: InterviewMessage[]
+): boolean => {
+  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  return !lastUser || lastUser.sequence <= interview.recordThroughSequence;
+};
+
+/**
+ * The record a reply is written from. The update for the user's new message
+ * runs alongside the reply so the chat never waits for it, except once only
+ * the confirm pass is left: then Roald may be about to say the user can
+ * finish, which is true only if the update is saved.
+ */
+const recordForReply = async (
+  interview: Interview,
+  messages: InterviewMessage[],
+  deps: TurnDeps
+): Promise<{ record: InterviewRecord; recordCurrent: boolean }> => {
+  const update = updateRecord(interview.id, deps);
+  deps.waitUntil(update);
+  let latest = interview;
+  if (readyToConfirm(coverageOf(interview.record ?? emptyRecord()))) {
+    await settledWithin(update, RECORD_WAIT_MS);
+    latest = (await deps.store.getInterview(interview.id)) ?? interview;
+  }
+  return {
+    record: latest.record ?? emptyRecord(),
+    recordCurrent: isRecordCurrent(latest, messages),
+  };
+};
+
 /**
  * Starts one of Roald's turns for an interview the caller has already
  * checked belongs to the signed-in user.
@@ -186,12 +245,17 @@ export const startTurn = async (
     return { ok: false, reason: plan.refusal };
   }
   const { task } = plan;
-  const messages = await deps.store.listMessages(interview.id);
-
-  // The record update reads the user's new message; it runs alongside the
-  // reply so the chat never waits for it.
-  if (task === "reply") {
-    deps.waitUntil(updateRecord(interview.id, deps));
+  let messages: InterviewMessage[];
+  let notes: Awaited<ReturnType<typeof recordForReply>>;
+  try {
+    messages = await deps.store.listMessages(interview.id);
+    notes =
+      task === "reply"
+        ? await recordForReply(interview, messages, deps)
+        : { record: interview.record ?? emptyRecord(), recordCurrent: true };
+  } catch (error) {
+    await deps.store.releaseReply(interview.id);
+    throw error;
   }
 
   const modelStream = deps.model.stream({
@@ -200,7 +264,7 @@ export const startTurn = async (
     messages: buildTurnMessages({
       business,
       locale: interview.locale,
-      record: interview.record ?? emptyRecord(),
+      ...notes,
       task,
       transcript: toTranscript(messages),
       websiteSummary: interview.websiteSummary,

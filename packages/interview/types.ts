@@ -75,8 +75,12 @@ export interface InterviewStore {
    * this interview (another tab, a double submit).
    */
   claimReply(interviewId: string, holdMs: number): Promise<boolean>;
-  /** Marks the interview complete and enqueues synthesis, in one transaction. */
-  complete(interviewId: string): Promise<boolean>;
+  /**
+   * Marks the interview complete and enqueues synthesis, in one transaction.
+   * False when the record is no longer the version the caller checked, a
+   * reply is being written, or the latest answer isn't in the record yet.
+   */
+  complete(interviewId: string, recordVersion: number): Promise<boolean>;
   getBusiness(businessId: string): Promise<BusinessForInterview | null>;
   getInterview(interviewId: string): Promise<Interview | null>;
   getInterviewForUser(userId: string): Promise<Interview | null>;

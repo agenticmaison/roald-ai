@@ -271,6 +271,19 @@ test("an interview from sign-up to a chosen build", async ({
   );
   await expect(progress(phone)).toHaveText("4 of 5 covered");
   await answer(phone, "Chasing payment takes a lot of time too.");
+  // A message refused because another tab's reply is being written comes
+  // back to the box instead of vanishing.
+  await phone.route(
+    "**/api/interview/turn",
+    (route) => route.fulfill({ status: 409, json: { error: "busy" } }),
+    { times: 1 }
+  );
+  const phoneBox = phone.getByLabel("Your answer");
+  await phoneBox.fill("Yes, that's right.");
+  await phone.getByRole("button", { name: "Send" }).click();
+  await expect(phoneBox).toBeEnabled();
+  await expect(phoneBox).toHaveValue("Yes, that's right.");
+  await expect(progress(phone)).toHaveText("4 of 5 covered");
   await answer(phone, "Yes, that's right.");
   await expect(progress(phone)).toHaveText("5 of 5 covered");
   await expect(phone.getByTestId("finish")).toBeVisible();

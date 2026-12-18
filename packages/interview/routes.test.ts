@@ -1,6 +1,7 @@
 import { setLogWriter } from "@repo/log";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emptyRecord } from "./record";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { CLOSE_NOW } from "./prompt";
+import { coverageOf, emptyRecord } from "./record";
 import {
   handleActivity,
   handleComplete,
@@ -9,7 +10,8 @@ import {
   handleTurn,
   type RouteDeps,
 } from "./routes";
-import { memoryStore, scriptedModel } from "./test-helpers";
+import { fullRecord, memoryStore, scriptedModel } from "./test-helpers";
+import { RECORD_WAIT_MS } from "./turn";
 
 let restore: ReturnType<typeof setLogWriter>;
 beforeAll(() => {
@@ -290,6 +292,86 @@ describe("turns", () => {
   });
 });
 
+describe("closing the interview", () => {
+  /** Only the confirm pass is left, and the user confirms the playback. */
+  const confirm = async (model: ReturnType<typeof scriptedModel>) => {
+    const context = setup("user-a", model);
+    const record = fullRecord();
+    record.coverage.confirm_pass = false;
+    const interview = context.seed("user-a", {
+      record,
+      coverage: coverageOf(record),
+    });
+    await context.deps.store.insertMessage(interview.id, {
+      role: "roald",
+      kind: "reply",
+      content: "Here's what I understood. Is that right?",
+    });
+    const response = handleTurn(
+      post("/api/interview/turn", {
+        interviewId: interview.id,
+        content: "Yes, that's right",
+        clientMessageId: "client-message-9",
+      }),
+      context.deps
+    );
+    const prompt = () =>
+      model.calls.find((c) => c.purpose === "interview")?.messages[0]?.content;
+    return { ...context, interview, prompt, response };
+  };
+
+  it("waits for the confirmation to be saved, then closes", async () => {
+    let save: () => void = () => undefined;
+    const recordGate = new Promise<void>((resolve) => {
+      save = resolve;
+    });
+    const { interview, prompt, response } = await confirm(
+      scriptedModel({ record: fullRecord(), recordGate })
+    );
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    expect(prompt()).toBeUndefined();
+    save();
+    await (await response).text();
+    expect(interview.coverage.confirm_pass).toBe(true);
+    expect(prompt()).toContain(CLOSE_NOW);
+  });
+
+  it("doesn't close when saving the confirmation fails", async () => {
+    const { interview, prompt, response } = await confirm(
+      scriptedModel({ failRecord: true })
+    );
+    expect((await response).status).toBe(200);
+    expect(interview.coverage.confirm_pass).toBe(false);
+    expect(prompt()).not.toContain(CLOSE_NOW);
+    expect(prompt()).toContain("ask them to confirm once more");
+  });
+
+  it("doesn't close when the notes miss the confirmation", async () => {
+    const record = fullRecord();
+    record.coverage.confirm_pass = false;
+    const { prompt, response } = await confirm(scriptedModel({ record }));
+    expect((await response).status).toBe(200);
+    expect(prompt()).not.toContain(CLOSE_NOW);
+  });
+
+  it("replies without closing when the save takes too long", async () => {
+    vi.useFakeTimers();
+    try {
+      const { prompt, response } = await confirm(
+        scriptedModel({ recordGate: new Promise(() => undefined) })
+      );
+      await vi.advanceTimersByTimeAsync(RECORD_WAIT_MS);
+      expect((await response).status).toBe(200);
+      expect(prompt()).not.toContain(CLOSE_NOW);
+      expect(prompt()).toContain("have not caught up");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe("completing", () => {
   it("needs all five covered, then completes once", async () => {
     const { deps, seed, completed, events } = setup();
@@ -300,16 +382,40 @@ describe("completing", () => {
         deps
       );
     expect((await request()).status).toBe(409);
-    interview.coverage = {
-      mandate: true,
-      number: true,
-      workflows: true,
-      feasibility_facts: true,
-      confirm_pass: true,
-    };
+    // Stored coverage from older, weaker rules is not enough.
+    interview.coverage = fullRecord().coverage;
+    expect((await request()).status).toBe(409);
+    interview.record = fullRecord();
     expect((await request()).status).toBe(200);
     expect((await request()).status).toBe(200);
     expect(completed).toEqual([interview.id]);
     expect(events.map((e) => e.kind)).toEqual(["completed"]);
+  });
+
+  it("waits until a correction is in the record", async () => {
+    const { deps, seed, completed } = setup();
+    const interview = seed("user-a", { record: fullRecord() });
+    await deps.store.insertMessage(interview.id, {
+      role: "user",
+      kind: "answer",
+      content: "Actually, we also chase payments by hand",
+    });
+    const state = await handleState(
+      new Request(`http://app.test/api/interview/state?id=${interview.id}`),
+      deps
+    );
+    expect(await state.json()).toMatchObject({
+      ready: false,
+      recordCurrent: false,
+    });
+    const request = () =>
+      handleComplete(
+        post("/api/interview/complete", { interviewId: interview.id }),
+        deps
+      );
+    expect((await request()).status).toBe(409);
+    expect(completed).toEqual([]);
+    interview.recordThroughSequence = 1;
+    expect((await request()).status).toBe(200);
   });
 });

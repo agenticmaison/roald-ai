@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { CallInput, CallResult, ModelStream } from "@repo/model/client";
-import { coveredCount, emptyRecord, type InterviewRecord } from "./record";
-import type { ModelPort } from "./turn";
+import {
+  coveredCount,
+  emptyRecord,
+  type InterviewRecord,
+  type Workflow,
+} from "./record";
+import { isRecordCurrent, type ModelPort } from "./turn";
 import type {
   BusinessForInterview,
   EventKind,
@@ -10,7 +15,43 @@ import type {
   InterviewStore,
 } from "./types";
 
-// An in-memory InterviewStore and a scripted model, for unit tests.
+// An in-memory InterviewStore, a scripted model and records, for unit tests.
+
+export const workflow = (overrides: Partial<Workflow> = {}): Workflow => ({
+  name: "Order taking",
+  area: "Sales",
+  who_starts_it: "Customer",
+  stages: [{ step: "Copy order", owner: "Sales", hands_to: "Warehouse" }],
+  where_exceptions_go: "To the owner",
+  what_done_looks_like: "Delivered",
+  where_time_and_money_pile_up: null,
+  systems_touched: ["Excel"],
+  data_location_and_form: "A shared spreadsheet",
+  who_would_use_a_build: "Sales",
+  channel: "WhatsApp",
+  how_often: "Daily",
+  ...overrides,
+});
+
+/** A record with all five end conditions covered. */
+export const fullRecord = (): InterviewRecord => {
+  const record = emptyRecord();
+  record.mandate.in_their_words = "Stop losing orders";
+  record.number = {
+    kind: "operating_number",
+    value_as_stated: "40 orders a week",
+    label: "orders per week",
+  };
+  record.workflows = [workflow()];
+  record.coverage = {
+    mandate: true,
+    number: true,
+    workflows: true,
+    feasibility_facts: true,
+    confirm_pass: true,
+  };
+  return record;
+};
 
 export const business = (
   overrides: Partial<BusinessForInterview> = {}
@@ -161,6 +202,7 @@ export const memoryStore = () => {
       found.record = record;
       found.coverage = coverage;
       found.recordThroughSequence = through;
+      found.recordVersion += 1;
       found.needsWhatsappOrWechat = record.needs_whatsapp_or_wechat;
       return Promise.resolve(true);
     },
@@ -175,9 +217,15 @@ export const memoryStore = () => {
       events.push({ interviewId, kind });
       return Promise.resolve();
     },
-    complete: (id) => {
+    complete: (id, recordVersion) => {
       const found = interviews.get(id);
-      if (!found || found.status !== "in_progress") {
+      if (
+        !found ||
+        found.status !== "in_progress" ||
+        found.recordVersion !== recordVersion ||
+        (found.replyingUntil && found.replyingUntil > new Date()) ||
+        !isRecordCurrent(found, messages.get(id) ?? [])
+      ) {
         return Promise.resolve(false);
       }
       found.status = "complete";
@@ -208,6 +256,10 @@ export const scriptedModel = (
     failStream?: "start" | "middle";
     /** The stream waits for this before its second chunk. */
     gate?: Promise<void>;
+    /** The record call fails. */
+    failRecord?: boolean;
+    /** The record call waits for this. */
+    recordGate?: Promise<void>;
   } = {}
 ) => {
   const calls: CallInput[] = [];
@@ -247,10 +299,14 @@ export const scriptedModel = (
       done.catch(() => undefined);
       return { result: done, [Symbol.asyncIterator]: () => iterator };
     },
-    complete: <T>(input: CallInput) => {
+    complete: async <T>(input: CallInput) => {
       calls.push(input);
+      await opts.recordGate;
+      if (opts.failRecord) {
+        throw new Error("provider down");
+      }
       const data = (opts.record ?? emptyRecord()) as T;
-      return Promise.resolve({ ...result(JSON.stringify(data)), data });
+      return { ...result(JSON.stringify(data)), data };
     },
   };
   return { model, calls };
