@@ -618,6 +618,9 @@ importers:
       '@repo/model':
         specifier: workspace:*
         version: link:../model
+      '@repo/search':
+        specifier: workspace:*
+        version: link:../search
       server-only:
         specifier: 0.0.1
         version: 0.0.1

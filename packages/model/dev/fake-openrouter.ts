@@ -326,6 +326,8 @@ const websiteFill = (messages: Message[]) => {
     switch (path.join(".")) {
       case "summary":
         return first || "The website describes the business briefly.";
+      case "industry":
+        return "commercial kitchen equipment";
       case "could_not_tell":
         return [
           "How many staff work on orders",
@@ -341,12 +343,55 @@ const websiteFill = (messages: Message[]) => {
   };
 };
 
+const preparationFill = (messages: Message[]) => {
+  const system = messages[0]?.content ?? "";
+  const text = messages.at(-1)?.content ?? "";
+  const site = between(text, "## Website summary\n", "\n\nSEARCH_RESULTS:");
+  const lines = system.includes("The user chose Traditional Chinese")
+    ? LINES.zh
+    : LINES.en;
+  const results = JSON.parse(
+    between(text, "SEARCH_RESULTS:\n", "\u0000") ?? "[]"
+  ) as { title: string | null; url: string }[];
+  return (path: string[]): unknown => {
+    switch (path.join(".")) {
+      case "opening":
+        return site && !site.startsWith("(")
+          ? lines.known(firstSentence(site))
+          : lines.unknown;
+      case "questions":
+        return [
+          {
+            topic: "workflows",
+            question: "Who checks stock before an order is confirmed?",
+            why: "Shows where orders wait.",
+          },
+          {
+            topic: "systems",
+            question: "Where do WhatsApp orders get written down?",
+            why: "Shows where orders could get lost.",
+          },
+        ];
+      case "findings":
+        return results.map(({ title, url }) => ({
+          finding: title ?? url,
+          url,
+        }));
+      default:
+        return undefined;
+    }
+  };
+};
+
 const structuredReply = (body: Body): string => {
   const format = body.response_format?.json_schema;
   const messages = body.messages ?? [];
   const fills: Record<string, (path: string[]) => unknown> = {
     interview_record: recordFill(messages),
     website_summary: websiteFill(messages),
+    ...(format?.name === "interview_preparation"
+      ? { interview_preparation: preparationFill(messages) }
+      : {}),
   };
   const canned = synthesisReply(format?.name ?? "", messages);
   if (canned !== undefined) {

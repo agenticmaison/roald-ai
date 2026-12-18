@@ -6,7 +6,8 @@ import { E2E } from "../playwright.config";
 
 // The whole interview against the dev server, the fake model server and a
 // local business website: the operator invites someone from the waitlist,
-// who sets a password from the email's link; start, the opening based on the website,
+// Roald prepares from the website and a search, the operator edits the opening
+// and sends; the person sets a password and lands on that opening;
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
 // then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
@@ -25,6 +26,9 @@ const SYNTH_SHOTS = "../../docs/synthesis";
 const OPS_SHOTS = "../../docs/ops";
 const HTTPS = /^https:\/\//;
 const INVITE_LINK = /http\S+\/invite\?token=\S+/;
+const INVITE_PAGE = /\/ops\/invites\/(?!new)/;
+const OPENING =
+  /Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong\./;
 const SIGN_IN = /\/sign-in$/;
 const COPY_EMAILS = /Copy all \d+ emails/;
 // Hides the Next.js dev indicator in screenshots.
@@ -162,27 +166,42 @@ test("an interview from invitation to a chosen build", async ({
   await ops.waitForURL("**/ops/invites/new?from=*");
   await expect(ops.getByLabel("Email")).toHaveValue(email);
   await expect(ops.getByLabel("Business website")).toHaveValue(E2E.siteUrl);
+  const prepare = ops.getByRole("button", { name: "Prepare" });
+  await prepare.click();
+  await expect(ops.getByText("Fill this in.")).toBeVisible();
+  await ops.getByLabel("Business name").fill("Acme Trading");
+  await ops.getByLabel("Team size").selectOption("6-20");
+  await ops.getByLabel("Their role").selectOption("owner");
+  await prepare.click();
+
+  // Roald reads the local website and searches; then the operator edits what
+  // he wrote. Nothing has been emailed yet.
+  await ops.waitForURL((url) => INVITE_PAGE.test(url.pathname));
+  const openingBox = ops.getByLabel("Roald's opening message");
+  await expect(openingBox).toHaveValue(OPENING, { timeout: 30_000 });
+  await expect(ops.getByTestId("findings")).toContainText(
+    "Kitchen equipment suppliers in Hong Kong"
+  );
+  expect(inviteLinks()).toEqual([]);
   await ops.screenshot({
     path: `${OPS_SHOTS}/invite-desktop.png`,
     fullPage: true,
     style: HIDE_DEV,
   });
-  const send = ops.getByRole("button", { name: "Create account and send" });
-  await send.click();
-  await expect(ops.getByText("Fill this in.")).toBeVisible();
-  await ops.getByLabel("Business name").fill("Acme Trading");
-  await ops.getByLabel("Team size").selectOption("6-20");
-  await ops.getByLabel("Their role").selectOption("owner");
-  await send.click();
-  await ops.waitForURL("**/ops/invites");
-  const invited = ops.getByTestId("invite-row").filter({ hasText: email });
-  await expect(invited).toContainText("Waiting for them");
+  await openingBox.fill(`${await openingBox.inputValue()} Take your time.`);
+  const bankBox = ops.getByLabel("Question bank");
+  await bankBox.fill(`${await bankBox.inputValue()}\n- Who covers sick days?`);
+  await ops.getByRole("button", { name: "Send invite" }).click();
+  await expect(ops.getByText("Sent.")).toBeVisible();
   await expect.poll(() => inviteLinks().length).toBe(1);
 
-  await invited.getByRole("button", { name: "Send again" }).click();
-  await expect(invited).toContainText("Sent.");
+  // Sending again leaves the first link working until one is used.
+  await ops.getByRole("button", { name: "Save and send again" }).click();
   await expect.poll(() => inviteLinks().length).toBe(2);
   const [firstLink, link] = inviteLinks() as [string, string];
+  await ops.goto("/ops/invites");
+  const invited = ops.getByTestId("invite-row").filter({ hasText: email });
+  await expect(invited).toContainText("Waiting for them");
 
   // Nobody gets in without it, and nobody can make their own account.
   await page.goto("/interview");
@@ -201,24 +220,23 @@ test("an interview from invitation to a chosen build", async ({
     style: HIDE_DEV,
   });
   await accept(page, link);
-  await page.waitForURL("**/");
+
+  // Straight into the interview: Roald's edited opening is already there.
+  await page.waitForURL("**/interview");
+  await expect(roaldTurns(page)).toHaveCount(1);
+  await expect(roaldTurns(page).first()).toContainText(OPENING);
+  await expect(roaldTurns(page).first()).toContainText("Take your time.");
   // Setting the password used up every link sent to them.
   await page.goto(firstLink);
   await expect(
     page.getByRole("heading", { name: "This invitation doesn't work any more" })
   ).toBeVisible();
-  await page.goto("/");
   await ops.reload();
   await expect(invited).toContainText("Accepted");
-
-  // Start: Roald reads the local website, then opens with what he understood.
+  await page.goto("/");
   await page.screenshot({ path: `${SHOTS}/home-desktop.png`, style: HIDE_DEV });
-  await page.getByRole("button", { name: "Start the interview" }).click();
+  await page.getByRole("link", { name: "Continue" }).click();
   await page.waitForURL("**/interview");
-  const opening = roaldTurns(page).first();
-  await expect(opening).toContainText(
-    "Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong."
-  );
   await expect(progress(page)).toHaveText("0 of 5 covered");
   await expectAligned(page);
   await page.screenshot({
@@ -590,7 +608,8 @@ test("an interview from invitation to a chosen build", async ({
     status: "complete",
     needs_whatsapp_or_wechat: true,
     recaps: 1,
-    unlinked: 0,
+    // The opening: prepared before the interview and edited by the operator.
+    unlinked: 1,
     messages: 18,
   });
   const events = await db.query<{ kind: string }>(
@@ -660,7 +679,9 @@ test("an interview from invitation to a chosen build", async ({
   expect(searches.rows).toEqual([{ provider: "fake", n: 3 }]);
   const usage = await db.query<{ purpose: string }>(
     `SELECT DISTINCT purpose FROM model_usage
-      WHERE subject_id = $1 OR subject_id = ANY($2::text[]) ORDER BY purpose`,
+      WHERE subject_id = $1 OR subject_id = ANY($2::text[])
+         OR subject_id = (SELECT user_id FROM interviews WHERE id::text = $1)
+      ORDER BY purpose`,
     [interviewId, rounds.rows.map((r) => r.id)]
   );
   expect(usage.rows.map((r) => r.purpose)).toEqual([
@@ -689,7 +710,9 @@ test("an interview from invitation to a chosen build", async ({
   }
   for (const path of [
     "/api/ops/invites",
-    "/api/ops/invites/resend",
+    "/api/ops/invites/prepare",
+    "/api/ops/invites/preparation",
+    "/api/ops/invites/send",
     "/api/ops/choice",
     "/api/ops/price-review",
     "/api/ops/synthesis/retry",

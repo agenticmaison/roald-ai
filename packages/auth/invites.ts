@@ -50,6 +50,22 @@ export const closeInvites = async (
   );
 };
 
+/**
+ * Their account is there but the operator hasn't sent the invitation yet.
+ * Someone who has accepted counts as invited, even if saving sent_at failed.
+ */
+export const isInviteUnsent = async (
+  db: Queryable,
+  userId: string
+): Promise<boolean> => {
+  const { rowCount } = await db.query(
+    `SELECT 1 FROM invites i JOIN "user" u ON u."id" = i.user_id
+      WHERE i.user_id = $1 AND i.sent_at IS NULL AND NOT u."emailVerified"`,
+    [userId]
+  );
+  return rowCount === 1;
+};
+
 /** The email address a link is for, or null once it is used or expired. */
 export const inviteEmail = async (
   db: Queryable,

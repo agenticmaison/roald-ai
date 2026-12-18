@@ -8,6 +8,7 @@ import { getPool } from "@repo/database";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { beginInterview } from "@/lib/interview";
 
 // Server actions for invitations, sign-in and passwords. Errors come back as message keys
 // under `auth.errors` (or another `auth.*` key for whole-form messages).
@@ -40,7 +41,7 @@ const logFailure = (msg: string, error: unknown) => {
 
 /**
  * Sets the invited person's password, which uses up their link and verifies
- * their address, then signs them in.
+ * their address, then signs them in and takes them into the interview.
  */
 export async function acceptInvite(
   _previous: FormState,
@@ -59,20 +60,26 @@ export async function acceptInvite(
     return { status: "error", errors: { form: "invite.invalidTitle" } };
   }
   const request = { headers: await headers() };
+  let userId: string;
   try {
     await auth.api.resetPassword({
       body: { newPassword: password.data, token },
       ...request,
     });
-    await auth.api.signInEmail({
+    const { user } = await auth.api.signInEmail({
       body: { email, password: password.data },
       ...request,
     });
+    userId = user.id;
   } catch (error) {
     logFailure("auth.accept_invite_failed", error);
     return { status: "error", errors: { form: "errors.generic" } };
   }
-  redirect("/");
+  // They are in now, so a problem here only means starting from the home page.
+  const begun = await beginInterview(userId).catch((error) => {
+    logFailure("interview.start_failed", error);
+  });
+  redirect(begun === "started" ? "/interview" : "/");
 }
 
 const signInSchema = z.object({

@@ -10,6 +10,7 @@ import {
   MIRROR_RULE,
   NO_GUESSED_NUMBERS,
   type PromptInput,
+  QUESTION_BANK_RULE,
   TRANSCRIPT_END,
   TRANSCRIPT_START,
   WHAT_ROALD_COVERS,
@@ -28,6 +29,7 @@ const business: BusinessFacts = {
 const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   business,
   locale: "en",
+  questionBank: null,
   record: emptyRecord(),
   recordCurrent: true,
   task: "reply",
@@ -55,6 +57,15 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("Never quote a price");
     expect(prompt).toContain("Never invent or estimate one");
     expect(prompt).toContain(NO_GUESSED_NUMBERS);
+  });
+
+  it("gives Roald the question bank as a guide, only when there is one", () => {
+    expect(buildSystemPrompt(input())).not.toContain("Question bank");
+    const prompt = buildSystemPrompt(
+      input({ questionBank: "- Who chases late deliveries?" })
+    );
+    expect(prompt).toContain(QUESTION_BANK_RULE);
+    expect(prompt).toContain("- Who chases late deliveries?");
   });
 
   it("tells Roald the language and to mirror a switch", () => {

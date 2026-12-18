@@ -50,6 +50,7 @@ const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 const PAGES = [
   "app/ops/interviews/[id]/page.tsx",
   "app/ops/interviews/page.tsx",
+  "app/ops/invites/[userId]/page.tsx",
   "app/ops/invites/new/page.tsx",
   "app/ops/invites/page.tsx",
   "app/ops/page.tsx",
@@ -58,8 +59,10 @@ const PAGES = [
 ];
 const ROUTES = [
   "app/api/ops/choice/route.ts",
-  "app/api/ops/invites/resend/route.ts",
+  "app/api/ops/invites/preparation/route.ts",
+  "app/api/ops/invites/prepare/route.ts",
   "app/api/ops/invites/route.ts",
+  "app/api/ops/invites/send/route.ts",
   "app/api/ops/price-review/route.ts",
   "app/api/ops/synthesis/retry/route.ts",
 ];

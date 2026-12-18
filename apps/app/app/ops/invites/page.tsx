@@ -10,12 +10,11 @@ import {
   roleLabel,
   STAFF,
   Table,
-  Tag,
   Td,
   Th,
   when,
 } from "@/components/ops/ui";
-import { ResendInvite } from "./resend-invite";
+import { InviteStatus } from "./status";
 
 // Everyone an operator has invited, and whether they came in. Operator only;
 // never cached.
@@ -30,7 +29,7 @@ const InvitesPage = async () => {
   return (
     <OpsShell
       current="/ops/invites"
-      label={`${invites.filter((i) => i.accepted).length} of ${invites.length} accepted`}
+      label={`${invites.filter((i) => i.accepted).length} of ${invites.filter((i) => i.sentAt).length} accepted`}
       title="Invites"
     >
       <Button asChild className="self-start">
@@ -48,7 +47,6 @@ const InvitesPage = async () => {
               <Th>Staff</Th>
               <Th>Last email</Th>
               <Th>Status</Th>
-              <Th>Action</Th>
             </tr>
           </thead>
           <tbody>
@@ -62,24 +60,15 @@ const InvitesPage = async () => {
   );
 };
 
-const Status = ({ invite }: { readonly invite: Invite }) => {
-  if (invite.accepted) {
-    return <Tag tone="ink">Accepted</Tag>;
-  }
-  if (!invite.sentAt) {
-    return <Tag tone="accent">Email not sent</Tag>;
-  }
-  return invite.expired ? (
-    <Tag tone="accent">Link expired</Tag>
-  ) : (
-    <Tag>Waiting for them</Tag>
-  );
-};
-
 const Row = ({ invite }: { readonly invite: Invite }) => (
   <tr data-testid="invite-row">
     <Td>
-      <span className="font-medium">{invite.businessName}</span>
+      <Link
+        className="font-medium underline underline-offset-4"
+        href={`/ops/invites/${invite.userId}`}
+      >
+        {invite.businessName}
+      </Link>
       <div className="break-all text-muted-foreground text-xs">
         {invite.website}
       </div>
@@ -94,10 +83,7 @@ const Row = ({ invite }: { readonly invite: Invite }) => (
     </Td>
     <Td className="whitespace-nowrap">{when(invite.sentAt)}</Td>
     <Td>
-      <Status invite={invite} />
-    </Td>
-    <Td>
-      {invite.accepted ? <None /> : <ResendInvite userId={invite.userId} />}
+      <InviteStatus invite={invite} />
     </Td>
   </tr>
 );

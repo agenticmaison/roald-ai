@@ -3,7 +3,7 @@ import { opsStore } from "@repo/ops/server";
 import { OpsShell, opsMetadata } from "@/components/ops/ui";
 import { InviteForm } from "./invite-form";
 
-// Create an account for someone and email them a link to set a password.
+// Create an account for someone; Roald then prepares their interview.
 // ?from= is a waitlist entry to start from. Operator only; never cached.
 export const dynamic = "force-dynamic";
 export const metadata = opsMetadata("Invite someone");

@@ -1,8 +1,16 @@
 import { createInviteToken, INVITE_DAYS } from "@repo/auth/invites";
 import type { InviteData } from "@repo/auth/schema";
 import type { Locale } from "@repo/internationalization";
-import { createPgStore } from "@repo/interview/store";
-import type { Interview, InterviewMessage } from "@repo/interview/types";
+import {
+  createPgStore,
+  enqueuePreparation,
+  withTransaction,
+} from "@repo/interview/store";
+import type {
+  Finding,
+  Interview,
+  InterviewMessage,
+} from "@repo/interview/types";
 import { createPgSynthesisStore } from "@repo/synthesis/store";
 import type {
   FeedbackRecord,
@@ -50,6 +58,8 @@ export interface WaitlistEntry {
   id: string;
   /** They already have an account, so there is nobody to invite. */
   invited: boolean;
+  /** Their invitation, when it is written but hasn't gone out yet. */
+  inviteToSend: string | null;
   locale: Locale;
   name: string | null;
   phone: string | null;
@@ -66,6 +76,7 @@ export interface Invite {
   expired: boolean;
   invitedBy: string;
   name: string;
+  preparation: "preparing" | "ready" | "failed";
   role: string | null;
   roleOther: string | null;
   /** Null when no email has gone out yet. */
@@ -73,6 +84,19 @@ export interface Invite {
   staffCount: string | null;
   userId: string;
   website: string;
+}
+
+/** One invitation, with what Roald prepared for it. */
+export interface InviteDetail extends Invite {
+  findings: Finding[];
+  /** Set once they have started: nothing can be edited any more. */
+  interviewId: string | null;
+  locale: Locale;
+  opening: string | null;
+  questionBank: string | null;
+  /** Preparing has taken so long that it must have died. */
+  stuck: boolean;
+  websiteSummary: string | null;
 }
 
 /** What the invitation email needs. */
@@ -216,8 +240,9 @@ export interface OpsStore {
     realCostHkd: number;
   }): Promise<{ interviewId: string } | null>;
   /**
-   * Creates the account (no password yet) and its business. Returns the new
-   * user's id, or null when the email already has an account.
+   * Creates the account (no password yet) and its business, and queues
+   * Roald's preparation. Returns the new user's id, or null when the email
+   * already has an account.
    */
   createInvite(
     input: InviteData,
@@ -225,9 +250,10 @@ export interface OpsStore {
   ): Promise<string | null>;
   dashboardInput(): Promise<DashboardInput>;
   interviewDetail(interviewId: string): Promise<InterviewDetail | null>;
+  inviteDetail(userId: string): Promise<InviteDetail | null>;
   /**
-   * A fresh link for an invited person. Null when there is no such invitation
-   * or it has been accepted.
+   * A fresh link for an invited person. Null when there is no such invitation,
+   * it has been accepted, or Roald is still preparing.
    */
   issueInviteLink(userId: string): Promise<InviteLink | null>;
   listInterviews(): Promise<InterviewSummary[]>;
@@ -240,6 +266,11 @@ export interface OpsStore {
   ): Promise<MarkResult>;
   markInviteSent(userId: string): Promise<void>;
   /**
+   * Queues the preparation again. False unless it failed or got stuck, and
+   * once the invitation has gone out: they could start from text nobody read.
+   */
+  prepareAgain(userId: string): Promise<boolean>;
+  /**
    * Re-queues a failed synthesis round, recording who asked. It resumes
    * from its saved steps.
    */
@@ -247,6 +278,11 @@ export interface OpsStore {
     synthesisId: string,
     operatorEmail: string
   ): Promise<RetryResult>;
+  /** The operator's edits. False before it is ready or once they started. */
+  savePreparation(
+    userId: string,
+    input: { opening: string; questionBank: string }
+  ): Promise<boolean>;
   usage(): Promise<UsageReport>;
   /** Where an invitation starts from. Null for an unknown id. */
   waitlistEntry(
@@ -423,8 +459,26 @@ SELECT to_char(created_at AT TIME ZONE 'Asia/Hong_Kong', 'YYYY-MM-DD') AS day,
 // The model calls and searches made for an interview: the interview's own
 // calls (its turns, record, website read and "Not right?" follow-ups) and
 // every synthesis round's calls and searches.
+const INVITE_TABLES = `invites i
+  JOIN "user" u ON u.id = i.user_id
+  JOIN businesses b ON b.owner_user_id = u.id`;
+
+/** $1 is INVITE_DAYS. */
+const INVITE_COLUMNS = `u.id AS "userId", u.email, u.name,
+  u."emailVerified" AS accepted, b.name AS "businessName", b.website, b.role,
+  b.role_other AS "roleOther", b.staff_count AS "staffCount",
+  i.invited_by AS "invitedBy", i.created_at AS "createdAt",
+  i.sent_at AS "sentAt", i.preparation,
+  coalesce(i.sent_at < now() - $1 * interval '1 day', false) AS expired`;
+
+/** Longer than the job's three attempts take, with their waits. */
+const STUCK = "i.preparation_started_at < now() - interval '15 minutes'";
+
 const SUBJECTS_SQL = `
 SELECT $1::text AS subject_id
+ UNION ALL
+-- What was prepared before the invitation is counted under the user.
+SELECT i.user_id FROM interviews i WHERE i.id::text = $1 AND i.user_id IS NOT NULL
  UNION ALL
 SELECT s.id::text FROM syntheses s WHERE s.interview_id::text = $1`;
 
@@ -481,7 +535,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
       const [counts, list] = await Promise.all([
         pool.query<{ accepted: number; invited: number; waitlist: number }>(
           `SELECT (SELECT count(*)::int FROM waitlist) AS waitlist,
-                  count(*)::int AS invited,
+                  count(i.sent_at)::int AS invited,
                   count(*) FILTER (WHERE u."emailVerified")::int AS accepted
              FROM invites i JOIN "user" u ON u.id = i.user_id`
         ),
@@ -500,8 +554,11 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
       const { rows } = await pool.query<WaitlistEntry>(
         `SELECT w.id, w.email, w.locale, w.name, w.phone, w.website,
                 w.created_at AS "createdAt", u.id IS NOT NULL AS invited,
-                coalesce(u."emailVerified", false) AS accepted
-           FROM waitlist w LEFT JOIN "user" u ON u.email = w.email
+                coalesce(u."emailVerified", false) AS accepted,
+                CASE WHEN i.sent_at IS NULL AND NOT u."emailVerified" THEN i.user_id END AS "inviteToSend"
+           FROM waitlist w
+           LEFT JOIN "user" u ON u.email = w.email
+           LEFT JOIN invites i ON i.user_id = u.id
           ORDER BY w.created_at DESC`
       );
       return rows;
@@ -518,25 +575,63 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
 
     listInvites: async () => {
       const { rows } = await pool.query<Invite>(
-        `SELECT u.id AS "userId", u.email, u.name, u."emailVerified" AS accepted,
-                b.name AS "businessName", b.website, b.role,
-                b.role_other AS "roleOther", b.staff_count AS "staffCount",
-                i.invited_by AS "invitedBy", i.created_at AS "createdAt",
-                i.sent_at AS "sentAt",
-                coalesce(i.sent_at < now() - $1 * interval '1 day', false) AS expired
-           FROM invites i
-           JOIN "user" u ON u.id = i.user_id
-           JOIN businesses b ON b.owner_user_id = u.id
-          ORDER BY i.created_at DESC`,
+        `SELECT ${INVITE_COLUMNS} FROM ${INVITE_TABLES} ORDER BY i.created_at DESC`,
         [INVITE_DAYS]
       );
       return rows;
     },
 
-    createInvite: async (input, operatorEmail) => {
-      // One statement, so the account never exists without its business.
-      const { rows } = await pool.query<{ user_id: string }>(
-        `WITH account AS (
+    inviteDetail: async (userId) => {
+      const { rows } = await pool.query<InviteDetail>(
+        `SELECT ${INVITE_COLUMNS}, b.locale, i.findings, i.opening,
+                i.question_bank AS "questionBank",
+                i.website_summary AS "websiteSummary",
+                (SELECT id FROM interviews WHERE user_id = i.user_id LIMIT 1) AS "interviewId",
+                i.preparation = 'preparing' AND ${STUCK} AS stuck
+           FROM ${INVITE_TABLES} WHERE i.user_id = $2`,
+        [INVITE_DAYS, userId]
+      );
+      return rows[0] ?? null;
+    },
+
+    savePreparation: (userId, { opening, questionBank }) =>
+      withTransaction(pool, async (tx) => {
+        // The lock startInterview takes, in a statement of its own: the update
+        // then sees an interview that started while this waited.
+        await tx.query("SELECT 1 FROM invites WHERE user_id = $1 FOR UPDATE", [
+          userId,
+        ]);
+        const { rowCount } = await tx.query(
+          `UPDATE invites SET opening = $2, question_bank = $3
+          WHERE user_id = $1 AND preparation = 'ready'
+            AND NOT EXISTS (SELECT 1 FROM interviews WHERE user_id = $1)`,
+          [userId, opening, questionBank]
+        );
+        return rowCount === 1;
+      }),
+
+    prepareAgain: (userId) =>
+      withTransaction(pool, async (tx) => {
+        const { rowCount } = await tx.query(
+          `UPDATE invites i
+              SET preparation = 'preparing', preparation_started_at = now()
+            WHERE i.user_id = $1
+              AND (i.preparation = 'failed'
+                   OR (i.preparation = 'preparing' AND ${STUCK}))
+              AND i.sent_at IS NULL`,
+          [userId]
+        );
+        if (rowCount !== 1) {
+          return false;
+        }
+        await enqueuePreparation(tx, userId);
+        return true;
+      }),
+
+    createInvite: (input, operatorEmail) =>
+      withTransaction(pool, async (tx) => {
+        const { rows } = await tx.query<{ user_id: string }>(
+          `WITH account AS (
            INSERT INTO "user" ("id", "name", "email", "emailVerified")
            VALUES (gen_random_uuid()::text, $1, $2, false)
            ON CONFLICT ("email") DO NOTHING
@@ -549,21 +644,25 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
          INSERT INTO invites (user_id, invited_by)
          SELECT id, $10 FROM account
          RETURNING user_id`,
-        [
-          input.name,
-          input.email,
-          input.businessName,
-          input.website,
-          input.websiteHost,
-          input.staffCount,
-          input.role,
-          input.roleOther,
-          input.locale,
-          operatorEmail,
-        ]
-      );
-      return rows[0]?.user_id ?? null;
-    },
+          [
+            input.name,
+            input.email,
+            input.businessName,
+            input.website,
+            input.websiteHost,
+            input.staffCount,
+            input.role,
+            input.roleOther,
+            input.locale,
+            operatorEmail,
+          ]
+        );
+        const userId = rows[0]?.user_id ?? null;
+        if (userId) {
+          await enqueuePreparation(tx, userId);
+        }
+        return userId;
+      }),
 
     issueInviteLink: async (userId) => {
       const { rows } = await pool.query<Omit<InviteLink, "token">>(
@@ -571,7 +670,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
            FROM invites i
            JOIN "user" u ON u.id = i.user_id
            JOIN businesses b ON b.owner_user_id = u.id
-          WHERE i.user_id = $1`,
+          WHERE i.user_id = $1 AND i.preparation <> 'preparing'`,
         [userId]
       );
       const token = rows[0] && (await createInviteToken(pool, userId));
@@ -754,6 +853,9 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
           `WITH subjects AS (
              SELECT i.id AS interview_id, i.id::text AS subject_id
                FROM interviews i WHERE i.status = 'complete'
+             UNION ALL
+             SELECT i.id, i.user_id
+               FROM interviews i WHERE i.status = 'complete' AND i.user_id IS NOT NULL
              UNION ALL
              SELECT s.interview_id, s.id::text
                FROM syntheses s JOIN interviews i ON i.id = s.interview_id

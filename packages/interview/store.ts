@@ -1,6 +1,7 @@
+import type { Queryable } from "@repo/database";
 import { enqueueJob } from "@repo/jobs/queue";
 import type { Pool, PoolClient } from "pg";
-import type { InterviewLocale } from "./prompt";
+import type { BusinessFacts, InterviewLocale } from "./prompt";
 import { type Coverage, coveredCount, parseRecord } from "./record";
 import type {
   BusinessForInterview,
@@ -8,11 +9,13 @@ import type {
   Interview,
   InterviewMessage,
   InterviewStore,
+  PreparationStore,
 } from "./types";
 
 // The interview tables (migrations 0030-0032) in Postgres. Takes the pool so
 // the integration test can point it at a throwaway database.
 
+export const PREPARE_INVITE_JOB = "prepare_invite";
 export const WEBSITE_READ_JOB = "website_read";
 export const SYNTHESIS_JOB = "synthesis";
 
@@ -28,6 +31,7 @@ interface InterviewRow {
   last_active_at: Date;
   locale: InterviewLocale;
   needs_whatsapp_or_wechat: boolean;
+  question_bank: string | null;
   record: unknown;
   record_through_sequence: number;
   record_version: number;
@@ -58,6 +62,7 @@ const toInterview = (row: InterviewRow): Interview => ({
   recordVersion: row.record_version,
   recordThroughSequence: row.record_through_sequence,
   needsWhatsappOrWechat: row.needs_whatsapp_or_wechat,
+  questionBank: row.question_bank,
   replyingUntil: row.replying_until,
 });
 
@@ -84,7 +89,7 @@ const toMessage = (row: MessageRow): InterviewMessage => ({
 const MESSAGE_COLUMNS =
   "id, sequence, role, kind, content, client_message_id, created_at";
 
-const withTransaction = async <T>(
+export const withTransaction = async <T>(
   pool: Pool,
   fn: (tx: PoolClient) => Promise<T>
 ): Promise<T> => {
@@ -101,6 +106,51 @@ const withTransaction = async <T>(
     client.release();
   }
 };
+
+const websiteStatusOf = (summary: string | null): Interview["websiteStatus"] =>
+  summary === null ? "unreadable" : "read";
+
+/** Queues Roald's preparation for an invitation. Use the write's transaction. */
+export const enqueuePreparation = (tx: Queryable, userId: string) =>
+  enqueueJob(tx, PREPARE_INVITE_JOB, { userId }, { maxAttempts: 3 });
+
+export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
+  getPreparing: async (userId) => {
+    const { rows } = await pool.query<
+      BusinessFacts & { locale: InterviewLocale; websiteHost: string }
+    >(
+      `SELECT b.name, b.website, b.website_host AS "websiteHost",
+              b.staff_count AS "staffCount", b.role,
+              b.role_other AS "roleOther", b.locale
+         FROM invites i JOIN businesses b ON b.owner_user_id = i.user_id
+        WHERE i.user_id = $1 AND i.preparation = 'preparing'`,
+      [userId]
+    );
+    if (!rows[0]) {
+      return null;
+    }
+    const { locale, ...business } = rows[0];
+    return { business, locale };
+  },
+
+  savePreparation: async (userId, preparation) => {
+    const { rowCount } = await pool.query(
+      `UPDATE invites
+          SET preparation = $2, website_summary = $3, findings = $4::jsonb,
+              question_bank = $5, opening = $6
+        WHERE user_id = $1 AND preparation = 'preparing'`,
+      [
+        userId,
+        preparation ? "ready" : "failed",
+        preparation?.websiteSummary ?? null,
+        JSON.stringify(preparation?.findings ?? []),
+        preparation?.questionBank ?? null,
+        preparation?.opening ?? null,
+      ]
+    );
+    return rowCount === 1;
+  },
+});
 
 export const createPgStore = (pool: Pool): InterviewStore => {
   const one = async (sql: string, params: unknown[]) => {
@@ -149,21 +199,54 @@ export const createPgStore = (pool: Pool): InterviewStore => {
 
     startInterview: (business, userId, locale) =>
       withTransaction(pool, async (tx) => {
+        const { rows } = await tx.query<{
+          locale: InterviewLocale;
+          opening: string;
+          question_bank: string;
+          website_summary: string | null;
+        }>(
+          `SELECT b.locale, i.opening, i.question_bank, i.website_summary
+             FROM invites i JOIN businesses b ON b.owner_user_id = i.user_id
+            WHERE i.user_id = $1 AND b.id = $2 AND i.preparation = 'ready'
+              FOR UPDATE OF i`,
+          [userId, business.id]
+        );
+        const prepared = rows[0];
         const inserted = await tx.query<InterviewRow>(
-          `INSERT INTO interviews (business_id, user_id, website_host, locale)
-           VALUES ($1, $2, $3, $4)
+          `INSERT INTO interviews
+             (business_id, user_id, website_host, locale, status,
+              website_status, website_summary, question_bank)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            ON CONFLICT DO NOTHING
            RETURNING *`,
-          [business.id, userId, business.websiteHost, locale]
+          [
+            business.id,
+            userId,
+            business.websiteHost,
+            // The language the opening is written in.
+            prepared?.locale ?? locale,
+            prepared ? "in_progress" : "reading_website",
+            prepared ? websiteStatusOf(prepared.website_summary) : "pending",
+            prepared?.website_summary ?? null,
+            prepared?.question_bank ?? null,
+          ]
         );
         const row = inserted.rows[0];
         if (row) {
-          await enqueueJob(
-            tx,
-            WEBSITE_READ_JOB,
-            { interviewId: row.id },
-            { maxAttempts: 3 }
-          );
+          if (prepared) {
+            await tx.query(
+              `INSERT INTO interview_messages (interview_id, sequence, role, kind, content)
+               VALUES ($1, 1, 'roald', 'opening', $2)`,
+              [row.id, prepared.opening]
+            );
+          } else {
+            await enqueueJob(
+              tx,
+              WEBSITE_READ_JOB,
+              { interviewId: row.id },
+              { maxAttempts: 3 }
+            );
+          }
           return { ok: true, interview: toInterview(row), created: true };
         }
         // The host (or this business) already has an interview.

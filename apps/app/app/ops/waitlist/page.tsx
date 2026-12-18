@@ -1,6 +1,7 @@
 import { Button } from "@repo/design-system/components/ui/button";
 import { logOps, requireOperator } from "@repo/ops/access";
 import { opsStore } from "@repo/ops/server";
+import type { WaitlistEntry } from "@repo/ops/store";
 import Link from "next/link";
 import {
   LANGUAGE,
@@ -19,6 +20,28 @@ import { CopyEmails } from "./copy-emails";
 // Operator only; never cached.
 export const dynamic = "force-dynamic";
 export const metadata = opsMetadata("Waitlist");
+
+const Invitation = ({ entry }: { readonly entry: WaitlistEntry }) => {
+  if (entry.inviteToSend) {
+    return (
+      <Button asChild variant="outline">
+        <Link href={`/ops/invites/${entry.inviteToSend}`}>Review invite</Link>
+      </Button>
+    );
+  }
+  if (entry.invited) {
+    return (
+      <Tag tone={entry.accepted ? "ink" : "plain"}>
+        {entry.accepted ? "Accepted" : "Invited"}
+      </Tag>
+    );
+  }
+  return (
+    <Button asChild>
+      <Link href={`/ops/invites/new?from=${entry.id}`}>Invite</Link>
+    </Button>
+  );
+};
 
 const WaitlistPage = async () => {
   const operator = await requireOperator();
@@ -58,17 +81,7 @@ const WaitlistPage = async () => {
                 <Td className="whitespace-nowrap">{LANGUAGE[entry.locale]}</Td>
                 <Td className="whitespace-nowrap">{when(entry.createdAt)}</Td>
                 <Td>
-                  {entry.invited ? (
-                    <Tag tone={entry.accepted ? "ink" : "plain"}>
-                      {entry.accepted ? "Accepted" : "Invited"}
-                    </Tag>
-                  ) : (
-                    <Button asChild>
-                      <Link href={`/ops/invites/new?from=${entry.id}`}>
-                        Invite
-                      </Link>
-                    </Button>
-                  )}
+                  <Invitation entry={entry} />
                 </Td>
               </tr>
             ))}

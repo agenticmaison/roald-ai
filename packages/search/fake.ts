@@ -25,6 +25,16 @@ const doc = (url: string, title: string, excerpt: string): SearchResult => ({
 
 export const CANNED: Canned[] = [
   {
+    match: /Find background on the business/,
+    results: [
+      doc(
+        "https://example.com/kitchen-suppliers",
+        "Kitchen equipment suppliers in Hong Kong",
+        "Suppliers to restaurants take most orders by phone and WhatsApp."
+      ),
+    ],
+  },
+  {
     match: /xero/i,
     results: [
       doc(

@@ -31,7 +31,9 @@ export interface OpsRouteDeps {
     | "issueInviteLink"
     | "markChoice"
     | "markInviteSent"
+    | "prepareAgain"
     | "retrySynthesis"
+    | "savePreparation"
   >;
 }
 
@@ -164,27 +166,9 @@ export const handleRetrySynthesis = async (
   return json({ ok: true });
 };
 
-/** Emails a fresh link. False when the email didn't go out. */
-const emailInvite = async (
-  operator: Operator,
-  userId: string,
-  link: InviteLink,
-  deps: OpsRouteDeps
-): Promise<boolean> => {
-  try {
-    await deps.sendInvite(link);
-  } catch {
-    deps.log(operator, "invite_email_failed", { subject_user_id: userId });
-    return false;
-  }
-  await deps.store.markInviteSent(userId);
-  return true;
-};
-
 /**
- * POST /api/ops/invites: creates an account for someone and emails them a
- * link to set a password. `emailed: false` means the account exists but the
- * email failed, so the operator can send it again.
+ * POST /api/ops/invites: creates an account for someone and has Roald
+ * prepare. Nothing is emailed until the operator sends the invitation.
  */
 export const handleInvite = async (
   request: Request,
@@ -199,19 +183,18 @@ export const handleInvite = async (
     return json({ error: "invalid", fields: fieldErrors(body.error) }, 400);
   }
   const userId = await deps.store.createInvite(body.data, operator.email);
-  const link = userId && (await deps.store.issueInviteLink(userId));
-  if (!link) {
+  if (!userId) {
     return json({ error: "exists" }, 409);
   }
   deps.log(operator, "invite", { subject_user_id: userId });
-  const emailed = await emailInvite(operator, userId, link, deps);
-  return json({ ok: true, emailed }, 201);
+  deps.kick();
+  return json({ userId }, 201);
 };
 
-const resendSchema = z.object({ userId: z.string().min(1).max(100) });
+const inviteIdSchema = z.object({ userId: z.string().min(1).max(100) });
 
-/** POST /api/ops/invites/resend: a fresh link for someone who hasn't accepted. */
-export const handleResendInvite = async (
+/** POST /api/ops/invites/prepare: prepare again after it failed or got stuck. */
+export const handlePrepareAgain = async (
   request: Request,
   deps: OpsRouteDeps
 ): Promise<Response> => {
@@ -219,7 +202,59 @@ export const handleResendInvite = async (
   if (!operator) {
     return notFound();
   }
-  const body = resendSchema.safeParse(await readJson(request));
+  const body = inviteIdSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { userId } = body.data;
+  if (!(await deps.store.prepareAgain(userId))) {
+    return json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "invite_prepare", { subject_user_id: userId });
+  deps.kick();
+  return json({ ok: true });
+};
+
+// The limits of the invites table (migration 0065).
+const preparationSchema = inviteIdSchema.extend({
+  opening: z.string().trim().min(1).max(4000),
+  questionBank: z.string().trim().min(1).max(20_000),
+});
+
+/** POST /api/ops/invites/preparation: saves the operator's edits. */
+export const handleSavePreparation = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = preparationSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { userId, ...edits } = body.data;
+  if (!(await deps.store.savePreparation(userId, edits))) {
+    return json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "invite_edit", { subject_user_id: userId });
+  return json({ ok: true });
+};
+
+/**
+ * POST /api/ops/invites/send: emails a link to set a password, the first time
+ * or again. `emailed: false` means the email failed, so try again.
+ */
+export const handleSendInvite = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = inviteIdSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
@@ -228,9 +263,13 @@ export const handleResendInvite = async (
   if (!link) {
     return json({ error: "conflict" }, 409);
   }
-  deps.log(operator, "invite_resend", { subject_user_id: userId });
-  return json({
-    ok: true,
-    emailed: await emailInvite(operator, userId, link, deps),
-  });
+  try {
+    await deps.sendInvite(link);
+  } catch {
+    deps.log(operator, "invite_email_failed", { subject_user_id: userId });
+    return json({ ok: true, emailed: false });
+  }
+  await deps.store.markInviteSent(userId);
+  deps.log(operator, "invite_send", { subject_user_id: userId });
+  return json({ ok: true, emailed: true });
 };

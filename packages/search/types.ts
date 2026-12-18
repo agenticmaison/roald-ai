@@ -1,9 +1,10 @@
-// Web search for synthesis research: does a system have a published,
-// documented way to connect, and on which plan? One interface, a Parallel
+// Web search: for synthesis, does a system have a published, documented way
+// to connect, and on which plan; before an invitation, what is public about
+// the business and its industry. One interface, a Parallel
 // implementation (parallel.ts) and a canned fake for dev and tests (fake.ts).
 
 /** Why a search was made. Stored on the usage row; never the query text. */
-export type SearchPurpose = "system_connection_docs";
+export type SearchPurpose = "business_background" | "system_connection_docs";
 
 export interface SearchRequest {
   /** Restrict results to these domains, e.g. a vendor's developer site. */

@@ -85,6 +85,7 @@ export const interview = (overrides: Partial<Interview> = {}): Interview => ({
   recordVersion: 0,
   recordThroughSequence: 0,
   needsWhatsappOrWechat: false,
+  questionBank: null,
   replyingUntil: null,
   ...overrides,
 });

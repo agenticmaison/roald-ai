@@ -4,7 +4,7 @@ import { sendAuthEmail } from "@repo/email/send";
 import { betterAuth } from "better-auth";
 import { nextCookies, toNextJsHandler } from "better-auth/next-js";
 import { headers as nextHeaders } from "next/headers";
-import { closeInvites } from "./invites";
+import { closeInvites, isInviteUnsent } from "./invites";
 import { keys } from "./keys";
 import { localeFromHeaders } from "./locale";
 
@@ -37,6 +37,10 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
+      // "Forgot your password?" is no way in before the invitation goes out.
+      if (await isInviteUnsent(getPool(), user.id)) {
+        return;
+      }
       await sendAuthEmail({
         kind: "reset_password",
         locale: await emailLocale(request),

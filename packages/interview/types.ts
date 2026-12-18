@@ -18,6 +18,8 @@ export interface Interview {
   lastActiveAt: Date;
   locale: InterviewLocale;
   needsWhatsappOrWechat: boolean;
+  /** Written and edited before the invitation. Null without a preparation. */
+  questionBank: string | null;
   record: InterviewRecord | null;
   recordThroughSequence: number;
   recordVersion: number;
@@ -59,6 +61,33 @@ export interface BusinessForInterview extends BusinessFacts {
 export type StartResult =
   | { ok: true; interview: Interview; created: boolean }
   | { ok: false; reason: "taken" };
+
+/** Something the web search found, with the page it came from. */
+export interface Finding {
+  finding: string;
+  url: string;
+}
+
+/** What Roald writes before an invitation goes out. */
+export interface Preparation {
+  findings: Finding[];
+  opening: string;
+  questionBank: string;
+  websiteSummary: string | null;
+}
+
+export interface PreparationStore {
+  /** The business to prepare for, or null when there is nothing to prepare. */
+  getPreparing(userId: string): Promise<{
+    business: BusinessFacts & { websiteHost: string };
+    locale: InterviewLocale;
+  } | null>;
+  /** Null: preparing failed. Ignored unless it is still being prepared. */
+  savePreparation(
+    userId: string,
+    preparation: Preparation | null
+  ): Promise<boolean>;
+}
 
 /** Everything the interview needs from the database. */
 export interface InterviewStore {
@@ -114,6 +143,10 @@ export interface InterviewStore {
     interviewId: string,
     summary: string | null
   ): Promise<boolean>;
+  /**
+   * Starts from what was prepared for the invitation (the opening message is
+   * already there), or else enqueues the website read.
+   */
   startInterview(
     business: BusinessForInterview,
     userId: string,

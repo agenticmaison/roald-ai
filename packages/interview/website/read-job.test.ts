@@ -14,6 +14,7 @@ afterAll(() => {
 });
 
 const summary: WebsiteSummary = {
+  industry: "Kitchen tools",
   summary: "Acme sells kitchen tools to restaurants.",
   offerings: ["Knives", "Pans"],
   customers: "Restaurants",

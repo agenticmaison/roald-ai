@@ -289,7 +289,10 @@ export const InterviewChat = ({
       if (current?.status !== "in_progress") {
         return;
       }
-      event(current.messages.length > 0 ? "resumed" : "opened");
+      // Roald's opening may be there before they first come in.
+      event(
+        current.messages.some((m) => m.role === "user") ? "resumed" : "opened"
+      );
       if (current.replying) {
         await awaitOtherReply();
         await awaitRecord();

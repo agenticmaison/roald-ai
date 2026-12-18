@@ -52,8 +52,8 @@ export const InviteForm = ({
         body: JSON.stringify({ roleOther: "", ...body }),
       });
       if (response.ok) {
-        // The list says so if the email didn't go out.
-        router.push("/ops/invites");
+        const { userId } = (await response.json()) as { userId: string };
+        router.push(`/ops/invites/${userId}`);
         return;
       }
       if (response.status === 409) {
@@ -101,7 +101,7 @@ export const InviteForm = ({
       <FormField
         defaultValue={website}
         error={errorOf("website")}
-        hint="Roald reads it before the interview."
+        hint="Roald reads it and searches the web before you send the invite."
         inputMode="url"
         label="Business website"
         name="website"
@@ -150,7 +150,7 @@ export const InviteForm = ({
         />
       ) : null}
       <Button className="self-start" disabled={busy} type="submit">
-        {busy ? "Sending…" : "Create account and send invite"}
+        {busy ? "Starting…" : "Prepare"}
       </Button>
     </form>
   );

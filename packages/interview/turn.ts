@@ -264,6 +264,7 @@ export const startTurn = async (
     messages: buildTurnMessages({
       business,
       locale: interview.locale,
+      questionBank: interview.questionBank,
       ...notes,
       task,
       transcript: toTranscript(messages),
