@@ -58,4 +58,4 @@ Copy `.env.example` to `.env` (Docker Postgres) and `apps/*/.env.example` to `.e
 
 - Stage 1 only: public page, sign-up and sign-in, the interview, synthesis and scoring, the price formula, the options page. No payment in the app.
 - Ask Sean before creating external accounts or anything that costs money (Vercel, Neon, OpenRouter, Resend, a search API, domains).
-- Work on a branch and open a pull request against `main`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests (with a throwaway Postgres), build and `pnpm audit` on Blacksmith runners for every pull request.
+- Commit straight to `main` and push; Sean doesn't want pull requests (2026-12-18). Run lint, typecheck, tests and build before pushing. CI (`.github/workflows/ci.yml`) repeats them on Blacksmith runners, with a throwaway Postgres and `pnpm audit`, on every push to `main`.
