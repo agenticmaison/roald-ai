@@ -1,20 +1,17 @@
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
-import { Button } from "@repo/design-system/components/ui/button";
-import { isLocale } from "@repo/internationalization";
+import { isLocale, sitePaths } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { env } from "@/env";
-import { InviteForm } from "./invite-form";
 import { Navbar } from "./navbar";
+import { WaitlistForm } from "./waitlist-form";
 
 interface HomeProps {
   readonly params: Promise<{ locale: string }>;
 }
-
-const paths = { en: "/", "zh-Hant": "/zh-Hant" } as const;
 
 export const generateMetadata = async ({
   params,
@@ -29,8 +26,8 @@ export const generateMetadata = async ({
     title: t("title"),
     description: t("description"),
     alternates: {
-      canonical: paths[locale],
-      languages: { ...paths, "x-default": paths.en },
+      canonical: sitePaths[locale],
+      languages: { ...sitePaths, "x-default": sitePaths.en },
     },
     openGraph: { locale: locale === "en" ? "en_HK" : "zh_HK" },
   });
@@ -87,11 +84,12 @@ const Home = async ({ params }: HomeProps) => {
   const t = await getTranslations("web");
   const contactEmail = env.CONTACT_EMAIL;
   // A plain string, not new URL(): CI builds without env values.
-  const signUpUrl = `${`${env.NEXT_PUBLIC_APP_URL}`.replace(TRAILING_SLASH, "")}/sign-up`;
+  // The app has no language in its URLs: its proxy reads this one and drops it.
+  const signInUrl = `${`${env.NEXT_PUBLIC_APP_URL}`.replace(TRAILING_SLASH, "")}/sign-in?locale=${locale}`;
 
   return (
     <>
-      <Navbar signUpUrl={signUpUrl} />
+      <Navbar signInUrl={signInUrl} />
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 pt-10 pb-20 sm:gap-24 sm:px-8 sm:pt-16">
         <section aria-labelledby="hero-title" className="flex flex-col gap-8">
           <DisplayHeading className="max-w-5xl" id="hero-title">
@@ -104,6 +102,7 @@ const Home = async ({ params }: HomeProps) => {
               ),
             })}
           </p>
+          <WaitlistForm />
           <div className="flex flex-col gap-2">
             <h2 className="label-caps text-muted-foreground">
               {t("hero.factsLabel")}
@@ -115,11 +114,6 @@ const Home = async ({ params }: HomeProps) => {
                 </li>
               ))}
             </ul>
-          </div>
-          <div>
-            <Button asChild>
-              <a href="#invite">{t("hero.cta")}</a>
-            </Button>
           </div>
         </section>
 
@@ -140,11 +134,6 @@ const Home = async ({ params }: HomeProps) => {
               </li>
             ))}
           </ol>
-        </Section>
-
-        <Section id="invite" title={t("invite.title")}>
-          <p className="max-w-prose">{t("invite.body")}</p>
-          <InviteForm />
         </Section>
 
         <Section id="contact" title={t("contact.title")}>

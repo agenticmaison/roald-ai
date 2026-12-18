@@ -20,9 +20,10 @@ export type Role = "owner" | "department_head" | "other";
 
 export interface BusinessFacts {
   name: string;
-  role: Role;
+  /** Null when the operator didn't know: Roald asks. The same for staffCount. */
+  role: Role | null;
   roleOther: string | null;
-  staffCount: string;
+  staffCount: string | null;
   website: string;
 }
 
@@ -50,7 +51,7 @@ export interface PromptInput {
 export const HOW_ROALD_ASKS = [
   "Ask one question at a time and wait for the answer. Never put two questions in one turn.",
   "Offer a best guess with each question where you have one, so the user can confirm or correct it instead of writing from scratch.",
-  "Don't ask what the website, the sign-up facts or an earlier answer already tells you. State it back and ask if it's right.",
+  "Don't ask what the website, the known facts or an earlier answer already tells you. State it back and ask if it's right.",
   'Sharpen vague words. If the user says "the team", ask which people. Pick one word for each thing and keep using it.',
   "Test what the user says with concrete situations: what happens when the approver is on holiday, or when the invoice arrives before the order?",
   "Check each new statement against earlier ones and the website. Raise a contradiction as soon as it appears.",
@@ -98,7 +99,7 @@ const COVERAGE_LABEL: Record<keyof Coverage, string> = {
 const TASK_TEXT: Record<TurnTask, string> = {
   opening: [
     "TASK: opening",
-    "Write your opening message. Say in two to four plain sentences what you understood about the business from its website and the sign-up facts, so the user can correct you. If the website could not be read, say so plainly and that you will ask instead.",
+    "Write your opening message. Say in two to four plain sentences what you understood about the business from its website and the known facts, so the user can correct you. If the website could not be read, say so plainly and that you will ask instead.",
     "Then ask your first question about the mandate: why they came to Roald and where they think the biggest pain or opportunity is. One question only.",
   ].join("\n"),
   reply: ["TASK: reply", "Write your next turn."].join("\n"),
@@ -111,8 +112,10 @@ const TASK_TEXT: Record<TurnTask, string> = {
 const businessLines = (business: BusinessFacts): string[] => [
   `Business name: ${business.name}`,
   `Website: ${business.website}`,
-  `Staff: ${business.staffCount}`,
-  `The user is ${ROLE_LABEL[business.role]}${business.role === "other" && business.roleOther ? ` (${business.roleOther})` : ""}.`,
+  `Staff: ${business.staffCount ?? "not known. Ask early in the interview."}`,
+  business.role
+    ? `The user is ${ROLE_LABEL[business.role]}${business.role === "other" && business.roleOther ? ` (${business.roleOther})` : ""}.`
+    : "The user's role is not known. Ask early in the interview whether they own the business or run a department.",
 ];
 
 /** What is still missing for an item that is not covered, from the record. */
@@ -188,11 +191,11 @@ export const buildSystemPrompt = (input: PromptInput): string => {
     `## Language\n${LANGUAGE_RULE[input.locale]}\n${MIRROR_RULE}`,
     `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
     `## What you cover, in order\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
-    input.business.role === "department_head"
-      ? "## Two views of the mandate\nThe user is a department head. Record two views of the mandate: their own, and what they believe the owner wants. Ask for both. A gap between the two is a finding: note it, don't resolve it. Ask what they believe the owner wants right after you have their own mandate, before you move on to the number."
+    input.business.role === "department_head" || input.business.role === null
+      ? `## Two views of the mandate\n${input.business.role ? "The user is a department head." : "This applies only if the user turns out to be a department head."} Record two views of the mandate: their own, and what they believe the owner wants. Ask for both. A gap between the two is a finding: note it, don't resolve it. Ask what they believe the owner wants right after you have their own mandate, before you move on to the number.`
       : "",
     "## When the interview ends\nThe interview ends when the mandate, the number, the workflows in the named areas, the facts for feasibility and the confirm pass are all covered. Do not end it before. If the user wants to stop early, tell them they can come back and continue at any time, on any device.",
-    `## Sign-up facts\n${businessLines(input.business).join("\n")}`,
+    `## Known facts\n${businessLines(input.business).join("\n")}`,
     input.websiteSummary
       ? `## What the website says (read before the interview)\n${input.websiteSummary}`
       : "## What the website says\nThe website could not be read. Ask for what you would have learned from it.",
@@ -255,7 +258,7 @@ export const buildRecordMessages = (input: {
       "- If the user is a department head, record their own mandate and what they believe the owner wants (owner_view); note any gap between the two.",
       "- needs_whatsapp_or_wechat is true when a need the user described depends on WhatsApp or WeChat.",
       "- coverage: mandate is covered when the mandate is recorded in the user's words; number when a revenue or named operating number is pinned; workflows when the workflows in the areas they named have who starts them, the handoffs, exceptions and what done looks like; feasibility_facts when the systems, data, users, channel and frequency are known for those workflows; confirm_pass only when Roald has played back his understanding and the user has confirmed it. Set confirm_pass back to false when the user corrects or adds to what was played back after confirming it, until Roald has played back the change and the user has confirmed that.",
-      `## Sign-up facts\n${businessLines(input.business).join("\n")}`,
+      `## Known facts\n${businessLines(input.business).join("\n")}`,
       `## Website summary\n${input.websiteSummary ?? "(The website could not be read.)"}`,
     ].join("\n"),
   },

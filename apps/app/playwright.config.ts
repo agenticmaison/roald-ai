@@ -20,7 +20,7 @@ const APP_URL = `http://localhost:${APP_PORT}`;
 
 export const E2E = {
   appUrl: APP_URL,
-  // Signs up during the run and opens the operator screens (/ops).
+  // Invited by the script during the run; opens the operator screens (/ops).
   operatorEmail: "e2e-operator@example.com",
   siteUrl: `http://acme-trading.localhost:${SITE_PORT}`,
   serverLog: "e2e/.output/next.log",

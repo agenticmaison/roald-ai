@@ -1,11 +1,12 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import pg from "pg";
 import { E2E } from "../playwright.config";
 
 // The whole interview against the dev server, the fake model server and a
-// local business website: sign up, wait for Sean's
-// approval, start, the opening based on the website,
+// local business website: the operator invites someone from the waitlist,
+// who sets a password from the email's link; start, the opening based on the website,
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
 // then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
@@ -23,7 +24,8 @@ const SHOTS = "../../docs/interview";
 const SYNTH_SHOTS = "../../docs/synthesis";
 const OPS_SHOTS = "../../docs/ops";
 const HTTPS = /^https:\/\//;
-const PENDING = /\/pending$/;
+const INVITE_LINK = /http\S+\/invite\?token=\S+/;
+const SIGN_IN = /\/sign-in$/;
 const COPY_EMAILS = /Copy all \d+ emails/;
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
@@ -49,10 +51,17 @@ const devLines = (): { kind: string; url: string }[] =>
         }
     );
 
-const devLinks = (): string[] =>
+const inviteLinks = (): string[] =>
   devLines()
-    .filter((line) => line.kind === "verify_email")
+    .filter((line) => line.kind === "invite")
     .map((line) => line.url);
+
+/** Opens an invitation link, sets the password and goes in. */
+const accept = async (page: Page, link: string) => {
+  await page.goto(link);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Continue" }).click();
+};
 
 const ANSWER_BOX = /Your answer|你的回答/;
 
@@ -78,7 +87,7 @@ interface Box {
 
 // The header and the page content share one page width: the wordmark sits
 // on the content's left edge, and on full-width pages the last control (the
-// theme toggle) sits on its right edge.
+// language menu) sits on its right edge.
 const expectAligned = async (p: Page, bothEdges = false) => {
   const brand = (await p.locator("header a").first().boundingBox()) as Box;
   const lastControl = (await p
@@ -115,7 +124,7 @@ const signIn = async (browser: Browser, email: string, mobile: boolean) => {
   return page;
 };
 
-test("an interview from sign-up to a chosen build", async ({
+test("an interview from invitation to a chosen build", async ({
   browser,
   page,
 }) => {
@@ -124,72 +133,83 @@ test("an interview from sign-up to a chosen build", async ({
   await db.query("DELETE FROM interviews WHERE website_host = $1", [HOST]);
   const email = `e2e-${Date.now()}@example.com`;
 
-  // Sign up and confirm the email with the link from the server log.
-  await page.goto("/sign-up");
-  await expectAligned(page);
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByLabel("Business name").fill("Acme Trading");
-  await page.getByLabel("Business website").fill(E2E.siteUrl);
-  await page.getByLabel("6 to 20").check();
-  await page.getByLabel("Owner").check();
-  const linksBefore = devLinks().length;
-  await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByText("Check your email")).toBeVisible();
-  await expect.poll(() => devLinks().length).toBeGreaterThan(linksBefore);
-  await page.goto(devLinks().at(-1) as string);
-
-  // Verified, but nobody has approved the account: no page and no route
-  // lets the user in.
-  for (const path of ["/", "/interview", "/interview/done", "/options"]) {
-    await page.goto(path);
-    await expect(page, path).toHaveURL(PENDING);
-  }
-  await expect(
-    page.getByRole("heading", { name: "We're reviewing your sign-up" })
-  ).toBeVisible();
-  expect((await page.request.get("/api/interview/state")).status()).toBe(401);
-
-  // The operator approves it: an account whose verified email is in OPERATOR_EMAILS.
+  // The operator, an address in OPERATOR_EMAILS, gets in with the script's link.
   await db.query('DELETE FROM "user" WHERE email = $1', [E2E.operatorEmail]);
-  await db.query(
-    `INSERT INTO invite_requests (email, locale) VALUES ('e2e-invite@example.com', 'zh-Hant')
-     ON CONFLICT (email) DO NOTHING`
+  const printed = execFileSync(
+    "node",
+    ["../../packages/ops/scripts/invite-operator.ts", E2E.operatorEmail],
+    {
+      encoding: "utf8",
+      env: { ...process.env, NEXT_PUBLIC_APP_URL: E2E.appUrl },
+    }
   );
   const opsContext = await browser.newContext({
     baseURL: E2E.appUrl,
     viewport: { width: 1440, height: 1000 },
   });
   const ops = await opsContext.newPage();
-  await ops.goto("/sign-up");
-  await ops.getByLabel("Email").fill(E2E.operatorEmail);
-  await ops.getByLabel("Password").fill(PASSWORD);
-  await ops.getByLabel("Business name").fill("Roald Ops");
-  await ops.getByLabel("Business website").fill("https://ops.roald.test");
-  await ops.getByLabel("1 to 5", { exact: true }).check();
-  await ops.getByLabel("Owner").check();
-  const opsLinksBefore = devLinks().length;
-  await ops.getByRole("button", { name: "Create account" }).click();
-  await expect(ops.getByText("Check your email")).toBeVisible();
-  await expect.poll(() => devLinks().length).toBeGreaterThan(opsLinksBefore);
-  await ops.goto(devLinks().at(-1) as string);
+  await accept(ops, printed.match(INVITE_LINK)?.[0] as string);
+  await ops.waitForURL("**/ops");
 
-  await ops.goto("/ops/sign-ups");
-  const signUp = ops.getByTestId("sign-up-row").filter({ hasText: email });
-  await expect(signUp).toContainText("Waiting for you");
-  await signUp.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(signUp).toContainText(`${E2E.operatorEmail}`);
-  await expect
-    .poll(() => devLines().filter((l) => l.kind === "account_approved").length)
-    .toBe(1);
-  // Undo blocks the account again at once; then approve it for good.
-  await signUp.getByRole("button", { name: "Undo approval" }).click();
-  await expect(signUp).toContainText("Waiting for you");
+  // Someone on the waitlist: the invitation starts from what they left.
+  await db.query(
+    "INSERT INTO waitlist (email, locale, website) VALUES ($1, 'en', $2)",
+    [email, E2E.siteUrl]
+  );
+  await ops.goto("/ops/waitlist");
+  const waiting = ops.getByTestId("waitlist-row").filter({ hasText: email });
+  await waiting.getByRole("link", { name: "Invite" }).click();
+  await ops.waitForURL("**/ops/invites/new?from=*");
+  await expect(ops.getByLabel("Email")).toHaveValue(email);
+  await expect(ops.getByLabel("Business website")).toHaveValue(E2E.siteUrl);
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/invite-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  const send = ops.getByRole("button", { name: "Create account and send" });
+  await send.click();
+  await expect(ops.getByText("Fill this in.")).toBeVisible();
+  await ops.getByLabel("Business name").fill("Acme Trading");
+  await ops.getByLabel("Team size").selectOption("6-20");
+  await ops.getByLabel("Their role").selectOption("owner");
+  await send.click();
+  await ops.waitForURL("**/ops/invites");
+  const invited = ops.getByTestId("invite-row").filter({ hasText: email });
+  await expect(invited).toContainText("Waiting for them");
+  await expect.poll(() => inviteLinks().length).toBe(1);
+
+  await invited.getByRole("button", { name: "Send again" }).click();
+  await expect(invited).toContainText("Sent.");
+  await expect.poll(() => inviteLinks().length).toBe(2);
+  const [firstLink, link] = inviteLinks() as [string, string];
+
+  // Nobody gets in without it, and nobody can make their own account.
+  await page.goto("/interview");
+  await expect(page).toHaveURL(SIGN_IN);
+  const signUp = await page.request.post("/api/auth/sign-up/email", {
+    data: { email: "self@example.com", name: "", password: PASSWORD },
+    headers: { Origin: E2E.appUrl },
+  });
+  expect(signUp.status()).toBe(400);
+
+  await page.goto(link);
+  await expectAligned(page);
+  await expect(page.getByText(email)).toBeVisible();
+  await page.screenshot({
+    path: `${SHOTS}/invite-desktop.png`,
+    style: HIDE_DEV,
+  });
+  await accept(page, link);
+  await page.waitForURL("**/");
+  // Setting the password used up every link sent to them.
+  await page.goto(firstLink);
+  await expect(
+    page.getByRole("heading", { name: "This invitation doesn't work any more" })
+  ).toBeVisible();
   await page.goto("/");
-  await expect(page).toHaveURL(PENDING);
-  await signUp.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(signUp).toContainText("Approved");
-  await page.goto("/");
+  await ops.reload();
+  await expect(invited).toContainText("Accepted");
 
   // Start: Roald reads the local website, then opens with what he understood.
   await page.screenshot({ path: `${SHOTS}/home-desktop.png`, style: HIDE_DEV });
@@ -657,7 +677,9 @@ test("an interview from sign-up to a chosen build", async ({
   // and route is a plain 404.
   for (const path of [
     "/ops",
+    "/ops/waitlist",
     "/ops/invites",
+    "/ops/invites/new",
     "/ops/interviews",
     `/ops/interviews/${interviewId}`,
     "/ops/usage",
@@ -666,6 +688,8 @@ test("an interview from sign-up to a chosen build", async ({
     expect(response?.status(), path).toBe(404);
   }
   for (const path of [
+    "/api/ops/invites",
+    "/api/ops/invites/resend",
     "/api/ops/choice",
     "/api/ops/price-review",
     "/api/ops/synthesis/retry",
@@ -840,9 +864,9 @@ test("an interview from sign-up to a chosen build", async ({
   });
   await ops.setViewportSize({ width: 1440, height: 1000 });
 
-  await ops.goto("/ops/invites");
+  await ops.goto("/ops/waitlist");
   await expect(ops.getByRole("button", { name: COPY_EMAILS })).toBeVisible();
-  await expect(ops.getByRole("table")).toContainText("e2e-invite@example.com");
+  await expect(waiting).toContainText("Accepted");
 
   await ops.goto("/ops/usage");
   await expect(ops.getByTestId("per-interview")).toContainText(HOST);

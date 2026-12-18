@@ -3,9 +3,11 @@ import { requireSession } from "@repo/auth/session";
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { Button } from "@repo/design-system/components/ui/button";
 import { interviewStore } from "@repo/interview/server";
+import { currentOperator } from "@repo/ops/access";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/app/actions/auth";
 import { StartInterviewForm } from "@/app/start-interview-form";
@@ -22,6 +24,10 @@ export const generateMetadata = async (): Promise<Metadata> => {
 const Home = async () => {
   const session = await requireSession();
   const business = await getBusinessForOwner(session.user.id);
+  // An operator has no interview of their own to show here.
+  if (!business && (await currentOperator())) {
+    redirect("/ops");
+  }
   const t = await getTranslations("app.home");
   const store = interviewStore();
   const interview = await store.getInterviewForUser(session.user.id);

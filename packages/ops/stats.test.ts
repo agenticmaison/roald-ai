@@ -151,12 +151,9 @@ describe("summarize", () => {
     ];
     const dashboard = summarize(
       {
-        inviteRequests: 12,
-        signUps: 7,
-        verified: 6,
-        signUpClicks: 30,
-        signUpClickBrowsers: 20,
-        waitingForApproval: 2,
+        waitlist: 12,
+        invited: 7,
+        accepted: 6,
         interviews,
         choices: [
           choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW }),
@@ -166,12 +163,9 @@ describe("summarize", () => {
       NOW
     );
     expect(dashboard).toMatchObject({
-      inviteRequests: 12,
-      signUps: 7,
-      verified: 6,
-      signUpClicks: 30,
-      signUpClickBrowsers: 20,
-      waitingForApproval: 2,
+      waitlist: 12,
+      invited: 7,
+      accepted: 6,
       started: 5,
       finished: 2,
       abandoned: 2,
@@ -193,12 +187,9 @@ describe("summarize", () => {
   it("has no medians with no interviews", () => {
     const dashboard = summarize(
       {
-        inviteRequests: 0,
-        signUps: 0,
-        verified: 0,
-        signUpClicks: 0,
-        signUpClickBrowsers: 0,
-        waitingForApproval: 0,
+        waitlist: 0,
+        invited: 0,
+        accepted: 0,
         interviews: [],
         choices: [],
       },

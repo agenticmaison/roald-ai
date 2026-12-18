@@ -4,6 +4,8 @@
 
 @plugin "@tailwindcss/typography";
 
+/* Light mode only: nothing sets .dark, so shadcn's dark: classes stay off
+   whatever the device prefers. */
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -16,13 +18,14 @@
  *                                   replaces the plan's vermilion)
  * Everything else is derived from them. Orange fills the navbar on every page
  * (`brand-bar`, with ink on top) and, as `accent`, marks Roald and whatever is
- * waiting on the user. Text needs 4.5:1, so on the light ground the accent is
- * a deeper orange; on dark it is the brand orange itself. Buttons are ink.
+ * waiting on the user. Text needs 4.5:1, so on the ground the accent is a
+ * deeper orange. Buttons are ink.
  * `destructive` is ink too: a destructive action is an ink outline, a plain
  * verb and a confirm step, never red.
  *
  * lib/contrast.test.ts reads this file and checks every text pair for
- * WCAG AA (4.5:1) and every UI boundary for 3:1, in both themes.
+ * WCAG AA (4.5:1) and every UI boundary for 3:1. Light mode only (Sean,
+ * 2026-12-18).
  */
 :root {
   --background: oklch(0.982 0.003 250);
@@ -47,29 +50,6 @@
   --ring: oklch(0.19 0.01 260);
   --overlay: oklch(0.19 0.01 260 / 0.55);
   --radius: 0px;
-}
-
-.dark {
-  --background: oklch(0.19 0.01 260);
-  --foreground: oklch(0.982 0.003 250);
-  --card: oklch(0.19 0.01 260);
-  --card-foreground: oklch(0.982 0.003 250);
-  --popover: oklch(0.215 0.01 260);
-  --popover-foreground: oklch(0.982 0.003 250);
-  --primary: oklch(0.982 0.003 250);
-  --primary-foreground: oklch(0.19 0.01 260);
-  --secondary: oklch(0.255 0.01 260);
-  --secondary-foreground: oklch(0.982 0.003 250);
-  --muted: oklch(0.255 0.01 260);
-  --muted-foreground: oklch(0.74 0.01 260);
-  --accent: #ff7a1a;
-  --accent-foreground: oklch(0.19 0.01 260);
-  --destructive: oklch(0.982 0.003 250);
-  --destructive-foreground: oklch(0.19 0.01 260);
-  --border: oklch(0.34 0.01 260);
-  --input: oklch(0.62 0.01 260);
-  --ring: oklch(0.982 0.003 250);
-  --overlay: oklch(0.08 0.01 260 / 0.7);
 }
 
 @theme inline {
@@ -121,8 +101,7 @@
   --text-shadow-*: initial;
 }
 
-/* The navbar: brand orange with ink on it, the same in both themes. It
-   re-points the tokens, so every control inside it needs no special case. */
+/* The navbar: brand orange with ink on it. It re-points the tokens, so every control inside it needs no special case. */
 .brand-bar {
   --background: #ff7a1a;
   --foreground: oklch(0.19 0.01 260);
@@ -157,6 +136,7 @@
     @apply min-w-0;
   }
   html {
+    color-scheme: light;
     text-rendering: optimizelegibility;
   }
   body {

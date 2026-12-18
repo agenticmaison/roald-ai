@@ -60,7 +60,7 @@ export const contrastRatio = (a: string, b: string) => {
 };
 
 // Reads the custom properties declared directly in a CSS block such as
-// `:root { ... }` or `.dark { ... }`.
+// `:root { ... }` or `.brand-bar { ... }`.
 export const readTokens = (css: string, selector: string) => {
   const start = css.indexOf(`${selector} {`);
   if (start === -1) {

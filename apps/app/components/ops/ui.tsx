@@ -17,9 +17,9 @@ export const opsMetadata = (title: string): Metadata => ({
 
 const NAV = [
   { href: "/ops", label: "Gate" },
-  { href: "/ops/sign-ups", label: "Sign-ups" },
-  { href: "/ops/interviews", label: "Interviews" },
+  { href: "/ops/waitlist", label: "Waitlist" },
   { href: "/ops/invites", label: "Invites" },
+  { href: "/ops/interviews", label: "Interviews" },
   { href: "/ops/usage", label: "Usage" },
 ] as const;
 
@@ -225,6 +225,11 @@ export const minutes = (value: number | null): string =>
 
 export const int = (value: number): string =>
   new Intl.NumberFormat("en-HK").format(value);
+
+export const LANGUAGE: Record<string, string> = {
+  en: "English",
+  "zh-Hant": "繁體中文",
+};
 
 export const STAFF: Record<string, string> = {
   "1-5": "1–5",

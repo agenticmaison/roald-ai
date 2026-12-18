@@ -4,10 +4,10 @@ import { Resend } from "resend";
 import { keys } from "./keys";
 import { AuthEmail } from "./templates/auth-email";
 
-export type AuthEmailKind = "verify_email" | "reset_password";
+export type AuthEmailKind = "invite" | "reset_password";
 
 /** News for the user, with a link to act on it. */
-export type NoticeEmailKind = "account_approved" | "options_ready";
+export type NoticeEmailKind = "options_ready";
 
 type EmailKind = AuthEmailKind | NoticeEmailKind;
 
@@ -19,17 +19,16 @@ interface SendEmailInput<K extends EmailKind> {
 }
 
 const MESSAGE_GROUP = {
-  verify_email: "verify",
+  invite: "invite",
   reset_password: "reset",
-  account_approved: "accountApproved",
   options_ready: "optionsReady",
 } as const;
 
 /**
- * Sends an email with one link (verify, reset, approved, options ready) in the user's locale.
+ * Sends an email with one link (invitation, reset, options ready) in the user's locale.
  *
  * With RESEND_TOKEN set, it goes through Resend. Without it, outside
- * production only, the link is logged as one JSON line so local sign-up works.
+ * production only, the link is logged as one JSON line so local invitations work.
  * In production a missing token is an error.
  */
 const sendLinkEmail = async ({

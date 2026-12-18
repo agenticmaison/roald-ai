@@ -12,6 +12,16 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it("remembers the language a link asks for, and drops it from the address", () => {
+    const response = visit("/invite?token=t&locale=zh-Hant");
+    expect(response.headers.get("location")).toBe(
+      "http://localhost:3000/invite?token=t"
+    );
+    expect(response.cookies.get("NEXT_LOCALE")?.value).toBe("zh-Hant");
+    // An unknown one is ignored.
+    expect(visit("/sign-in?locale=fr").headers.get("location")).toBeNull();
+  });
+
   it("sends a signed-out visitor to /sign-in", () => {
     expect(visit("/interview").headers.get("location")).toBe(
       "http://localhost:3000/sign-in"

@@ -1,5 +1,4 @@
-import { logOps, parseOperatorEmails, requireOperator } from "@repo/ops/access";
-import { keys } from "@repo/ops/keys";
+import { logOps, requireOperator } from "@repo/ops/access";
 import { opsStore } from "@repo/ops/server";
 import {
   ABANDONED_AFTER_DAYS,
@@ -23,7 +22,7 @@ import {
   Th,
 } from "@/components/ops/ui";
 
-// The Stage 1 gate at a glance: the funnel from invite request to paid
+// The Stage 1 gate at a glance: the funnel from waitlist to paid
 // deposit, time spent, where users stop. Operator only; never cached.
 export const dynamic = "force-dynamic";
 export const metadata = opsMetadata("Gate");
@@ -40,9 +39,7 @@ const COVERAGE = [
 const OpsDashboard = async () => {
   const operator = await requireOperator();
   logOps(operator, "view", { page: "dashboard" });
-  const input = await opsStore().dashboardInput([
-    ...parseOperatorEmails(keys().OPERATOR_EMAILS),
-  ]);
+  const input = await opsStore().dashboardInput();
   const now = new Date();
   const d = summarize(input, now);
   const unfinished = input.interviews.filter(
@@ -76,25 +73,19 @@ const OpsDashboard = async () => {
       <Section id="funnel" title="Funnel">
         <StatGrid>
           <Stat
-            label="Sign up / Log in clicks"
-            note={`From ${int(d.signUpClickBrowsers)} browsers (roughly, people)`}
-            value={int(d.signUpClicks)}
-          />
-          <Stat label="Invite requests" value={int(d.inviteRequests)} />
-          <Stat
-            label="Sign-ups"
-            note="Operators left out"
-            value={int(d.signUps)}
-          />
-          <Stat label="Verified" value={int(d.verified)} />
-          <Stat
-            label="Waiting for approval"
+            label="On the waitlist"
             note={
-              <Link className="underline" href="/ops/sign-ups">
-                Review sign-ups
+              <Link className="underline" href="/ops/waitlist">
+                See who
               </Link>
             }
-            value={int(d.waitingForApproval)}
+            value={int(d.waitlist)}
+          />
+          <Stat label="Invited" value={int(d.invited)} />
+          <Stat
+            label="Accepted"
+            note="Set their password"
+            value={int(d.accepted)}
           />
           <Stat label="Interviews started" value={int(d.started)} />
           <Stat label="Finished" value={int(d.finished)} />

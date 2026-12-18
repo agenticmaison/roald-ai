@@ -107,12 +107,14 @@ export const stopPointOf = (interview: InterviewFacts): StopPoint =>
 
 export interface Dashboard {
   abandoned: number;
+  /** Invited people who set their password. */
+  accepted: number;
   choicesInvoiced: number;
   choicesMade: number;
   finished: number;
   gate: Gate;
   inProgress: number;
-  inviteRequests: number;
+  invited: number;
   /** Median active minutes over finished interviews. */
   medianActiveMinutesFinished: number | null;
   /** Median active minutes over every started interview. */
@@ -121,31 +123,23 @@ export interface Dashboard {
   optionRoundsShown: number;
   /** Interviews shown at least one round of options. */
   optionsShown: number;
-  /** Browsers that clicked the public site's "Sign up / Log in" button. */
-  signUpClickBrowsers: number;
-  signUpClicks: number;
-  signUps: number;
   started: number;
   /** Abandoned interviews' message count at the stop, in order. */
   stopMessageCounts: number[];
   /** Abandoned interviews by covered count (0 to 5) at the stop. */
   stopsByCoverage: number[];
-  verified: number;
-  /** Verified accounts no operator has approved yet. */
-  waitingForApproval: number;
+  /** People who joined the waitlist on the public page. */
+  waitlist: number;
   whatsappOrWechat: number;
 }
 
 export const summarize = (
   input: {
+    accepted: number;
     choices: readonly ChoiceFacts[];
     interviews: readonly InterviewFacts[];
-    inviteRequests: number;
-    signUpClickBrowsers: number;
-    signUpClicks: number;
-    signUps: number;
-    verified: number;
-    waitingForApproval: number;
+    invited: number;
+    waitlist: number;
   },
   now: Date
 ): Dashboard => {
@@ -160,12 +154,9 @@ export const summarize = (
     stopsByCoverage[bucket] = (stopsByCoverage[bucket] as number) + 1;
   }
   return {
-    inviteRequests: input.inviteRequests,
-    signUps: input.signUps,
-    verified: input.verified,
-    signUpClicks: input.signUpClicks,
-    signUpClickBrowsers: input.signUpClickBrowsers,
-    waitingForApproval: input.waitingForApproval,
+    waitlist: input.waitlist,
+    invited: input.invited,
+    accepted: input.accepted,
     started: interviews.length,
     finished: count("finished"),
     abandoned: count("abandoned"),

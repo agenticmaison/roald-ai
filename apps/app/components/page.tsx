@@ -2,11 +2,11 @@ import { cn } from "@repo/design-system/lib/utils";
 import type { ReactNode } from "react";
 
 /**
- * The one page width in apps/app. The header and every page's content sit
+ * The one page width in apps/app, the same as the public site's. The header and every page's content sit
  * in it, so the wordmark, the language switch and the content share the
  * same left and right edges on every page.
  */
-export const PAGE_WIDTH = "mx-auto w-full max-w-6xl px-6";
+export const PAGE_WIDTH = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 
 // Reading and form columns sit at the left edge of the page width.
 const COLUMNS = {

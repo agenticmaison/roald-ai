@@ -7,7 +7,7 @@ interface AuthShellProperties {
   readonly title: string;
 }
 
-// The frame for the sign-up and sign-in pages: the page title in Anton and a
+// The frame for the sign-in and password pages: the page title in Anton and a
 // narrow column of plain form fields.
 export const AuthShell = ({ children, title }: AuthShellProperties) => (
   <Page className="gap-8 pt-6 pb-16" column="form">

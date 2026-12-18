@@ -1,0 +1,64 @@
+import { randomBytes } from "node:crypto";
+import type { Queryable } from "@repo/database";
+
+// Invitation links. The token is one of Better Auth's own password-reset
+// tokens (better-auth 1.7.29: "verification"."identifier" is
+// "reset-password:<token>", "value" the user id) with a longer life, so
+// auth.api.resetPassword checks it, uses it up and sets the password. Plain
+// SQL, because the operator script runs outside Next.
+
+export const INVITE_DAYS = 7;
+
+const PREFIX = "reset-password:";
+
+/**
+ * A new link token for the user, or null once they have set a password. Links
+ * sent before it keep working until then, so an email that fails to send
+ * doesn't cost them the one they have.
+ */
+export const createInviteToken = async (
+  db: Queryable,
+  userId: string
+): Promise<string | null> => {
+  const token = randomBytes(24).toString("base64url");
+  // The row lock keeps this from crossing with closeInvites.
+  const { rowCount } = await db.query(
+    `INSERT INTO "verification" ("id", "identifier", "value", "expiresAt")
+     SELECT gen_random_uuid()::text, $2, "id", now() + $3 * interval '1 day'
+       FROM "user" WHERE "id" = $1 AND NOT "emailVerified" FOR UPDATE`,
+    [userId, `${PREFIX}${token}`, INVITE_DAYS]
+  );
+  return rowCount === 1 ? token : null;
+};
+
+/**
+ * Runs after a password is set through any emailed link. The link reached
+ * their inbox, so the address is theirs; every other link stops working.
+ * In this order: once the address is verified, no new link can be created.
+ */
+export const closeInvites = async (
+  db: Queryable,
+  userId: string
+): Promise<void> => {
+  await db.query('UPDATE "user" SET "emailVerified" = true WHERE "id" = $1', [
+    userId,
+  ]);
+  await db.query(
+    `DELETE FROM "verification"
+      WHERE "value" = $1 AND "identifier" LIKE '${PREFIX}%'`,
+    [userId]
+  );
+};
+
+/** The email address a link is for, or null once it is used or expired. */
+export const inviteEmail = async (
+  db: Queryable,
+  token: string
+): Promise<string | null> => {
+  const { rows } = await db.query<{ email: string }>(
+    `SELECT u."email" FROM "verification" v JOIN "user" u ON u."id" = v."value"
+      WHERE v."identifier" = $1 AND v."expiresAt" > now()`,
+    [`${PREFIX}${token}`]
+  );
+  return rows[0]?.email ?? null;
+};

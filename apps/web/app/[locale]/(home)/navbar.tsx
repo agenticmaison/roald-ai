@@ -1,19 +1,23 @@
-import { ThemeToggle } from "@repo/design-system/components/theme-toggle";
+"use client";
+
+import { LanguageMenu } from "@repo/design-system/components/language-menu";
+import { Button } from "@repo/design-system/components/ui/button";
 import { Wordmark } from "@repo/design-system/components/wordmark";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { LanguageSwitch } from "./language-switch";
-import { SignUpButton } from "./sign-up-button";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 
 const links = [
   { href: "#steps", key: "steps" },
   { href: "#contact", key: "contact" },
 ] as const;
 
-// The orange bar, always in reach: who this is, where to go on the page,
-// language, light or dark, and the one way in. Phones drop the page links.
-export const Navbar = ({ signUpUrl }: { readonly signUpUrl: string }) => {
+// The orange bar, always in reach: who this is, where to go on the page, the
+// language, and Sign in. Phones drop the page links. The bar in apps/app has
+// the same height, width and wordmark, so moving between the two is seamless.
+export const Navbar = ({ signInUrl }: { readonly signInUrl: string }) => {
   const t = useTranslations("web.nav");
+  const router = useRouter();
+  const pathname = usePathname();
 
   return (
     <header className="brand-bar sticky top-0 z-40">
@@ -37,10 +41,13 @@ export const Navbar = ({ signUpUrl }: { readonly signUpUrl: string }) => {
             </ul>
           </nav>
         </div>
-        <div className="flex items-center sm:gap-2">
-          <LanguageSwitch />
-          <ThemeToggle />
-          <SignUpButton href={signUpUrl} />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <LanguageMenu
+            onSelect={(locale) => router.replace(pathname, { locale })}
+          />
+          <Button asChild className="h-11 px-4 sm:px-5">
+            <a href={signInUrl}>{t("signIn")}</a>
+          </Button>
         </div>
       </div>
     </header>

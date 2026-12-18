@@ -1,5 +1,5 @@
 import "server-only";
-import { approvedUserId } from "@repo/auth/session";
+import { verifiedUserId } from "@repo/auth/session";
 import { interviewStore } from "@repo/interview/server";
 import { complete } from "@repo/model";
 import type { OptionsRouteDeps } from "@repo/synthesis/routes";
@@ -10,7 +10,7 @@ registerSynthesisJobs();
 
 /** The synthesis and options routes' dependencies, wired to real services. */
 export const optionsRouteDeps = (): OptionsRouteDeps => ({
-  userId: approvedUserId,
+  userId: verifiedUserId,
   interviews: interviewStore(),
   store: synthesisStore(),
   model: { complete: (input) => complete(input) },

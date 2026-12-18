@@ -30,38 +30,31 @@ const pairs: [string, string, number, string][] = [
   ["accent", "background", LARGE_OR_UI, "accent marks"],
 ];
 
-const themes = {
-  light: readTokens(css, ":root"),
-  dark: readTokens(css, ".dark"),
-};
+const tokens = readTokens(css, ":root");
 const bar = readTokens(css, ".brand-bar");
 
 describe("the three given colours", () => {
   it("are kept exactly", () => {
-    expect(themes.light.background).toBe("oklch(0.982 0.003 250)");
-    expect(themes.light.foreground).toBe("oklch(0.19 0.01 260)");
-    expect(themes.light.brand).toBe("#ff7a1a");
-    expect(themes.dark.accent).toBe(themes.light.brand);
-    expect(bar.background).toBe(themes.light.brand);
+    expect(tokens.background).toBe("oklch(0.982 0.003 250)");
+    expect(tokens.foreground).toBe("oklch(0.19 0.01 260)");
+    expect(tokens.brand).toBe("#ff7a1a");
+    expect(bar.background).toBe(tokens.brand);
   });
 
   it("keep destructive off red: it is ink", () => {
-    expect(themes.light.destructive).toBe(themes.light.foreground);
-    expect(themes.dark.destructive).toBe(themes.dark.foreground);
+    expect(tokens.destructive).toBe(tokens.foreground);
   });
 });
 
-for (const [name, tokens] of Object.entries(themes)) {
-  describe(`${name} theme contrast`, () => {
-    for (const [fg, bg, minimum, label] of pairs) {
-      it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
-        expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
-          minimum
-        );
-      });
-    }
-  });
-}
+describe("contrast on the ground", () => {
+  for (const [fg, bg, minimum, label] of pairs) {
+    it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
+      expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
+        minimum
+      );
+    });
+  }
+});
 
 describe("the orange navbar's contrast", () => {
   for (const [fg, bg, minimum] of [

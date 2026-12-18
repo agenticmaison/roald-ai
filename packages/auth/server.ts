@@ -4,6 +4,7 @@ import { sendAuthEmail } from "@repo/email/send";
 import { betterAuth } from "better-auth";
 import { nextCookies, toNextJsHandler } from "better-auth/next-js";
 import { headers as nextHeaders } from "next/headers";
+import { closeInvites } from "./invites";
 import { keys } from "./keys";
 import { localeFromHeaders } from "./locale";
 
@@ -31,9 +32,9 @@ export const auth = betterAuth({
   database: getPool(),
   emailAndPassword: {
     enabled: true,
+    // No public sign-up: an operator creates each account (/ops/invites).
+    disableSignUp: true,
     requireEmailVerification: true,
-    // No session until the email address is confirmed.
-    autoSignIn: false,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
       await sendAuthEmail({
@@ -43,20 +44,7 @@ export const auth = betterAuth({
         url,
       });
     },
-  },
-  emailVerification: {
-    // Sign-up sends it itself, once the business is saved (see sign-up.ts).
-    sendOnSignUp: false,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: true,
-    sendVerificationEmail: async ({ user, url }, request) => {
-      await sendAuthEmail({
-        kind: "verify_email",
-        locale: await emailLocale(request),
-        to: user.email,
-        url,
-      });
-    },
+    onPasswordReset: ({ user }) => closeInvites(getPool(), user.id),
   },
   session: {
     // No cookie cache: every session check reads the database, so a signed-out

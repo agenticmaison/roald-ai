@@ -12,6 +12,7 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @repo/database migrate",
     "db:new": "pnpm --filter @repo/database new",
+    "operator:invite": "node packages/ops/scripts/invite-operator.ts",
     "clean": "git clean -xdf node_modules",
     "model:fake": "node packages/model/dev/fake-openrouter.ts",
     "codex:review": "node \"$HOME/.claude/plugins/marketplaces/openai-codex/plugins/codex/scripts/codex-companion.mjs\" adversarial-review --model gpt-6.3-astra \"Standing instruction: besides failures, also flag code the change does not need, flexibility nothing uses (options, abstractions, config, code for later) and dependencies that the platform, this codebase or an installed package already covers. Report these as material findings, not as style or low-value cleanup, and say what to delete or use instead.\""

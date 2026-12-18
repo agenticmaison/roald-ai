@@ -5,27 +5,21 @@
     "language": {
       "label": "語言",
       "en": "EN",
-      "zhHant": "繁"
-    },
-    "themeToggle": "切換淺色或深色模式"
+      "enName": "English",
+      "zhHant": "繁",
+      "zhHantName": "繁體中文"
+    }
   },
   "web": {
     "meta": {
       "title": "按你業務運作方式打造的軟件",
-      "description": "為香港的老闆和部門主管而設。告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。只限受邀。"
+      "description": "為香港的老闆和部門主管而設。告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。立即加入候補名單。"
     },
     "nav": {
       "label": "本頁內容",
       "steps": "運作流程",
       "contact": "聯絡我們",
-      "signUp": "註冊／登入"
-    },
-    "language": {
-      "label": "語言",
-      "en": "EN",
-      "enName": "English",
-      "zhHant": "繁",
-      "zhHantName": "繁體中文"
+      "signIn": "登入"
     },
     "hero": {
       "title": "按你業務運作方式打造的軟件",
@@ -36,8 +30,7 @@
         "length": "30 至 45 分鐘",
         "language": "英文或中文",
         "resume": "可暫停，稍後繼續"
-      },
-      "cta": "申請邀請"
+      }
     },
     "steps": {
       "title": "由訪談到正式運作",
@@ -78,17 +71,25 @@
         "body": "在你的業務中正式運作，每月收取月費以維持運作。"
       }
     },
-    "invite": {
-      "title": "申請邀請",
-      "body": "Roald 現階段只限受邀使用。留下你的電郵，如有名額，我們會聯絡你。",
+    "waitlist": {
       "label": "電郵地址",
-      "submit": "申請邀請",
+      "placeholder": "你的電郵地址？",
+      "submit": "加入候補名單",
       "pending": "提交中…",
       "privacy": "你的電郵只會用於就 Roald 聯絡你。",
       "invalid": "請輸入有效的電郵地址。",
       "error": "出現問題。請再試一次，或直接電郵給我們。",
-      "successTitle": "多謝。",
-      "successBody": "我們已收到你的電郵。如有名額，我們會聯絡你。"
+      "joinedTitle": "你已加入候補名單。",
+      "joinedBody": "輪到你時，我們會以電郵寄出邀請。",
+      "detailsTitle": "讓 Roald 先認識你的業務",
+      "detailsBody": "全部選填。資料只會用於聯絡你和準備你的訪談。",
+      "name": "你的姓名",
+      "phone": "電話號碼",
+      "website": "業務網站",
+      "websiteHint": "例如 example.com.hk",
+      "save": "儲存資料",
+      "saving": "儲存中…",
+      "savedBody": "多謝，我們已收到你的資料。輪到你時，我們會以電郵寄出邀請。"
     },
     "contact": {
       "title": "與真人聯絡",
@@ -241,58 +242,15 @@
       "email": "電郵",
       "password": "密碼",
       "passwordHint": "最少 8 個字元。",
-      "newPassword": "新密碼",
-      "businessName": "業務名稱",
-      "website": "業務網站",
-      "websiteHint": "例如 example.com.hk",
-      "staffCount": "員工人數",
-      "staffCountPlaceholder": "請選擇",
-      "role": "你的職位",
-      "roleOther": "請說明你的職位"
-    },
-    "staff": {
-      "s1_5": "1 至 5 人",
-      "s6_20": "6 至 20 人",
-      "s21_50": "21 至 50 人",
-      "s51_200": "51 至 200 人",
-      "s200plus": "200 人以上"
-    },
-    "roles": {
-      "owner": "東主",
-      "department_head": "部門主管",
-      "other": "其他"
-    },
-    "signUp": {
-      "title": "註冊",
-      "intro": "介紹一下你的業務。Roald 會在訪談前閱讀你的網站。",
-      "submit": "建立帳戶",
-      "haveAccount": "已有帳戶？",
-      "signInLink": "登入",
-      "sentTitle": "請查看電郵",
-      "sentBody": "我們已寄出確認電郵地址的連結，請先打開連結。之後我們會審批你的申請，帳戶可以使用時會電郵通知你。",
-      "resend": "再寄一次連結",
-      "resent": "如該地址仍需確認，新連結已寄出。"
+      "newPassword": "新密碼"
     },
     "signIn": {
       "title": "登入",
       "submit": "登入",
-      "noAccount": "第一次使用 Roald？",
-      "signUpLink": "註冊",
+      "noAccount": "未有帳戶？",
       "forgot": "忘記密碼？",
       "passwordChanged": "密碼已更改，請用新密碼登入。",
-      "notVerified": "請先確認你的電郵。我們已寄出新連結。"
-    },
-    "verify": {
-      "title": "確認你的電郵",
-      "checkBody": "我們已寄出連結，請打開它以確認你的電郵地址。",
-      "verifiedTitle": "電郵已確認",
-      "verifiedBody": "你的電郵地址已確認。",
-      "continue": "繼續",
-      "failedTitle": "連結無效",
-      "failedBody": "連結可能已過期或已被使用，請在下方索取新連結。",
-      "resendSubmit": "寄出新連結",
-      "resent": "如該地址仍需確認，新連結已寄出。",
-      "backToSignIn": "返回登入"
+      "waitlistLink": "加入候補名單"
     },
     "forgot": {
       "title": "重設密碼",
@@ -307,32 +265,32 @@
       "invalid": "連結無效，可能已過期或已被使用。",
       "requestNew": "索取新連結"
     },
+    "invite": {
+      "title": "歡迎使用 Roald",
+      "intro": "為 {email} 設定密碼。之後你可以用它登入，繼續你的訪談。",
+      "submit": "繼續",
+      "invalidTitle": "此邀請已失效",
+      "invalidBody": "邀請可能已過期，或你已經使用過。如你已設定密碼，請直接登入；如未設定，請電郵至 {email}，我們會再寄一個給你。",
+      "signIn": "登入"
+    },
     "errors": {
       "required": "請填寫此欄。",
       "email": "請輸入有效的電郵地址。",
       "passwordShort": "最少使用 8 個字元。",
       "passwordLong": "最多使用 128 個字元。",
-      "tooLong": "內容太長。",
-      "website": "請輸入你的網站地址，例如 example.com.hk。",
       "invalidCredentials": "電郵與密碼不符。",
       "generic": "出現問題，請再試一次。"
-    },
-    "pending": {
-      "title": "我們正在審批你的申請",
-      "body": "你的電郵已確認。每個新帳戶都會先由真人審批才可使用，批核後我們會電郵通知你。",
-      "contact": "有疑問？請電郵至 {email}。",
-      "signOut": "登出"
     }
   },
   "email": {
     "fallback": "如按鈕無法使用，請將此連結複製到瀏覽器：",
-    "verify": {
-      "subject": "確認你的 Roald 電郵",
-      "preview": "確認你的電郵地址以開始。",
-      "heading": "確認你的電郵",
-      "body": "打開此連結以確認你的電郵地址並繼續使用 Roald。連結一小時內有效。",
-      "action": "確認電郵",
-      "ignore": "如你沒有註冊 Roald，請忽略此電郵。"
+    "invite": {
+      "subject": "Roald 邀請你參加訪談",
+      "preview": "設定密碼，開始你的訪談。",
+      "heading": "誠邀你使用 Roald",
+      "body": "Roald 是我們的 AI 訪談員。他會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。打開此連結設定密碼，即可開始。連結 7 日內有效。",
+      "action": "接受邀請",
+      "ignore": "如你沒有預期收到此電郵，請忽略。"
     },
     "reset": {
       "subject": "重設你的 Roald 密碼",
@@ -349,14 +307,6 @@
       "body": "Roald 已把你的訪談整理成三個我們可以為你建立的項目，每個都附範圍和價格。",
       "action": "查看你的方案",
       "ignore": "你收到此電郵，是因為你完成了 Roald 的訪談。"
-    },
-    "accountApproved": {
-      "subject": "你的 Roald 帳戶已獲批核",
-      "preview": "你可以開始訪談了。",
-      "heading": "歡迎使用 Roald",
-      "body": "你的帳戶已獲批核。準備好後，登入即可開始與 Roald 的訪談。",
-      "action": "前往 Roald",
-      "ignore": "你收到此電郵，是因為你註冊了 Roald。"
     }
   },
   "errors": {

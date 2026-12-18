@@ -68,7 +68,7 @@ describe("Roald's system prompt", () => {
     expect(zh).not.toContain(LANGUAGE_RULE.en);
   });
 
-  it("includes the current record, coverage, sign-up facts and website", () => {
+  it("includes the current record, coverage, known facts and website", () => {
     const record = emptyRecord();
     record.mandate.in_their_words = "Stop losing WhatsApp orders";
     record.coverage.mandate = true;
@@ -78,6 +78,16 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("- the number: NOT covered yet");
     expect(prompt).toContain("Business name: Acme Trading");
     expect(prompt).toContain("Acme sells kitchen tools to restaurants.");
+  });
+
+  it("has Roald ask for the role and team size the operator left blank", () => {
+    const prompt = buildSystemPrompt(
+      input({ business: { ...business, role: null, staffCount: null } })
+    );
+    expect(prompt).toContain("The user's role is not known.");
+    expect(prompt).toContain("Staff: not known.");
+    expect(prompt).toContain("if the user turns out to be a department head");
+    expect(buildSystemPrompt(input())).not.toContain("Two views");
   });
 
   it("tells Roald what is still missing, so he doesn't close early", () => {

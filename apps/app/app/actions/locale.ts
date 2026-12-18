@@ -2,19 +2,12 @@
 
 import { isLocale } from "@repo/internationalization";
 import { cookies } from "next/headers";
-
-const ONE_YEAR = 60 * 60 * 24 * 365;
+import { LOCALE_COOKIE } from "@/lib/locale-cookie";
 
 // Sets the language for the whole app (read by i18n/request.ts). Setting a
 // cookie in a server action re-renders the current page in the new language.
-export async function setLocale(formData: FormData) {
-  const locale = formData.get("locale");
-  if (!isLocale(locale)) {
-    return;
+export async function setLocale(locale: unknown) {
+  if (isLocale(locale)) {
+    (await cookies()).set({ ...LOCALE_COOKIE, value: locale });
   }
-  (await cookies()).set("NEXT_LOCALE", locale, {
-    path: "/",
-    maxAge: ONE_YEAR,
-    sameSite: "lax",
-  });
 }

@@ -1,5 +1,5 @@
 import "server-only";
-import { approvedUserId } from "@repo/auth/session";
+import { verifiedUserId } from "@repo/auth/session";
 import type { RouteDeps } from "@repo/interview/routes";
 import {
   interviewModel,
@@ -16,7 +16,7 @@ registerSynthesisJobs();
 
 /** The interview routes' dependencies, wired to the real services. */
 export const routeDeps = (): RouteDeps => ({
-  userId: approvedUserId,
+  userId: verifiedUserId,
   store: interviewStore(),
   model: interviewModel,
   waitUntil: (promise) => {

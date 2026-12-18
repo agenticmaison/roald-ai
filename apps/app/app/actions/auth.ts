@@ -1,19 +1,15 @@
 "use server";
 
 import { authErrorCode } from "@repo/auth/errors";
+import { inviteEmail } from "@repo/auth/invites";
+import { emailField, fieldErrors, passwordField } from "@repo/auth/schema";
 import { auth } from "@repo/auth/server";
-import { signUpWithBusiness, VERIFY_EMAIL_PATH } from "@repo/auth/sign-up";
-import {
-  emailField,
-  fieldErrors,
-  passwordField,
-  signUpSchema,
-} from "@repo/auth/sign-up-schema";
+import { getPool } from "@repo/database";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-// Server actions for sign-up and sign-in. Errors come back as message keys
+// Server actions for invitations, sign-in and passwords. Errors come back as message keys
 // under `auth.errors` (or another `auth.*` key for whole-form messages).
 
 export type FieldErrors = Partial<Record<string, string>>;
@@ -22,10 +18,6 @@ export interface FormState {
   readonly errors?: FieldErrors;
   readonly status: "idle" | "error" | "sent";
   readonly values?: Record<string, string>;
-}
-
-export interface SignUpState extends FormState {
-  readonly email?: string;
 }
 
 const text = (formData: FormData, name: string): string => {
@@ -46,53 +38,41 @@ const logFailure = (msg: string, error: unknown) => {
   );
 };
 
-export async function signUp(
-  _previous: SignUpState,
-  formData: FormData
-): Promise<SignUpState> {
-  const values = {
-    email: text(formData, "email"),
-    businessName: text(formData, "businessName"),
-    website: text(formData, "website"),
-    staffCount: text(formData, "staffCount"),
-    role: text(formData, "role"),
-    roleOther: text(formData, "roleOther"),
-  };
-  const parsed = signUpSchema.safeParse({
-    ...values,
-    password: text(formData, "password"),
-  });
-  if (!parsed.success) {
-    return { status: "error", errors: fieldErrors(parsed.error), values };
-  }
-  try {
-    await signUpWithBusiness(parsed.data);
-  } catch (error) {
-    logFailure("auth.sign_up_failed", error);
-    return { status: "error", errors: { form: "errors.generic" }, values };
-  }
-  return { status: "sent", email: parsed.data.email };
-}
-
-export async function resendVerification(
+/**
+ * Sets the invited person's password, which uses up their link and verifies
+ * their address, then signs them in.
+ */
+export async function acceptInvite(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const values = { email: text(formData, "email") };
-  const parsed = emailField.safeParse(values.email);
-  if (!parsed.success) {
-    return { status: "error", errors: { email: "email" }, values };
+  const token = text(formData, "token");
+  const password = passwordField.safeParse(text(formData, "password"));
+  if (!password.success) {
+    return {
+      status: "error",
+      errors: { password: password.error.issues[0]?.message ?? "required" },
+    };
   }
+  const email = await inviteEmail(getPool(), token);
+  if (!email) {
+    return { status: "error", errors: { form: "invite.invalidTitle" } };
+  }
+  const request = { headers: await headers() };
   try {
-    await auth.api.sendVerificationEmail({
-      body: { email: parsed.data, callbackURL: VERIFY_EMAIL_PATH },
-      headers: await headers(),
+    await auth.api.resetPassword({
+      body: { newPassword: password.data, token },
+      ...request,
+    });
+    await auth.api.signInEmail({
+      body: { email, password: password.data },
+      ...request,
     });
   } catch (error) {
-    // Already verified, or signed in as someone else: answer the same way.
-    logFailure("auth.resend_verification_failed", error);
+    logFailure("auth.accept_invite_failed", error);
+    return { status: "error", errors: { form: "errors.generic" } };
   }
-  return { status: "sent", values };
+  redirect("/");
 }
 
 const signInSchema = z.object({
@@ -119,13 +99,6 @@ export async function signIn(
     });
   } catch (error) {
     const code = authErrorCode(error);
-    if (code === "EMAIL_NOT_VERIFIED") {
-      return {
-        status: "error",
-        errors: { form: "signIn.notVerified" },
-        values,
-      };
-    }
     if (code === "INVALID_EMAIL_OR_PASSWORD") {
       return {
         status: "error",

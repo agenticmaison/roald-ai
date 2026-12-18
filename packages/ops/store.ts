@@ -1,3 +1,5 @@
+import { createInviteToken, INVITE_DAYS } from "@repo/auth/invites";
+import type { InviteData } from "@repo/auth/schema";
 import type { Locale } from "@repo/internationalization";
 import { createPgStore } from "@repo/interview/store";
 import type { Interview, InterviewMessage } from "@repo/interview/types";
@@ -39,34 +41,46 @@ export interface InterviewSummary extends InterviewFacts {
   websiteHost: string;
 }
 
-export interface InviteRequest {
+/** Someone who joined the waitlist on the public page. */
+export interface WaitlistEntry {
+  /** They accepted the invitation and set a password. */
+  accepted: boolean;
   createdAt: Date;
   email: string;
-  locale: string;
-}
-
-/** An account and the business it signed up for. */
-export interface SignUp {
-  approvedAt: Date | null;
-  approvedBy: string | null;
-  businessName: string | null;
-  createdAt: Date;
-  email: string;
-  emailVerified: boolean;
-  role: string | null;
-  roleOther: string | null;
-  staffCount: string | null;
-  userId: string;
+  id: string;
+  /** They already have an account, so there is nobody to invite. */
+  invited: boolean;
+  locale: Locale;
+  name: string | null;
+  phone: string | null;
   website: string | null;
 }
 
-/** What the "you're approved" email needs. */
-export interface ApprovedAccount {
+/** An account an operator created, and the business it is for. */
+export interface Invite {
+  accepted: boolean;
+  businessName: string;
+  createdAt: Date;
   email: string;
-  locale: Locale;
+  /** The link in the last email is too old to work. */
+  expired: boolean;
+  invitedBy: string;
+  name: string;
+  role: string | null;
+  roleOther: string | null;
+  /** Null when no email has gone out yet. */
+  sentAt: Date | null;
+  staffCount: string | null;
+  userId: string;
+  website: string;
 }
 
-export const APPROVAL_ACTIONS = ["approve", "undo"] as const;
+/** What the invitation email needs. */
+export interface InviteLink {
+  email: string;
+  locale: Locale;
+  token: string;
+}
 
 export interface PriceReview {
   createdAt: Date;
@@ -172,14 +186,11 @@ export interface UsageReport {
 }
 
 export interface DashboardInput {
+  accepted: number;
   choices: ChoiceFacts[];
   interviews: InterviewSummary[];
-  inviteRequests: number;
-  signUpClickBrowsers: number;
-  signUpClicks: number;
-  signUps: number;
-  verified: number;
-  waitingForApproval: number;
+  invited: number;
+  waitlist: number;
 }
 
 export const CHOICE_ACTIONS = [
@@ -205,26 +216,29 @@ export interface OpsStore {
     realCostHkd: number;
   }): Promise<{ interviewId: string } | null>;
   /**
-   * Approves a verified account. Null when there is nothing to approve: no
-   * such account, its email isn't confirmed, it has no business (made
-   * without the sign-up form, so it couldn't start an interview), or it is
-   * approved already.
+   * Creates the account (no password yet) and its business. Returns the new
+   * user's id, or null when the email already has an account.
    */
-  approveAccount(
-    userId: string,
+  createInvite(
+    input: InviteData,
     operatorEmail: string
-  ): Promise<ApprovedAccount | null>;
-  dashboardInput(operatorEmails: readonly string[]): Promise<DashboardInput>;
+  ): Promise<string | null>;
+  dashboardInput(): Promise<DashboardInput>;
   interviewDetail(interviewId: string): Promise<InterviewDetail | null>;
-  inviteRequests(): Promise<InviteRequest[]>;
+  /**
+   * A fresh link for an invited person. Null when there is no such invitation
+   * or it has been accepted.
+   */
+  issueInviteLink(userId: string): Promise<InviteLink | null>;
   listInterviews(): Promise<InterviewSummary[]>;
-  /** Every account, the ones waiting for approval first, then newest first. */
-  listSignUps(): Promise<SignUp[]>;
+  listInvites(): Promise<Invite[]>;
+  listWaitlist(): Promise<WaitlistEntry[]>;
   markChoice(
     interviewId: string,
     action: ChoiceAction,
     operatorEmail: string
   ): Promise<MarkResult>;
+  markInviteSent(userId: string): Promise<void>;
   /**
    * Re-queues a failed synthesis round, recording who asked. It resumes
    * from its saved steps.
@@ -233,9 +247,14 @@ export interface OpsStore {
     synthesisId: string,
     operatorEmail: string
   ): Promise<RetryResult>;
-  /** Back to pending. False when the account wasn't approved. */
-  undoApproval(userId: string): Promise<boolean>;
   usage(): Promise<UsageReport>;
+  /** Where an invitation starts from. Null for an unknown id. */
+  waitlistEntry(
+    id: string
+  ): Promise<Pick<
+    WaitlistEntry,
+    "email" | "locale" | "name" | "website"
+  > | null>;
 }
 
 // ------------------------------------------------------------------- SQL
@@ -458,99 +477,112 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
   return {
     listInterviews: () => summaries(),
 
-    dashboardInput: async (operatorEmails) => {
-      const lowered = operatorEmails.map((e) => e.toLowerCase());
+    dashboardInput: async () => {
       const [counts, list] = await Promise.all([
-        pool.query<{
-          click_browsers: number;
-          clicks: number;
-          invites: number;
-          sign_ups: number;
-          verified: number;
-          waiting: number;
-        }>(
-          `SELECT (SELECT count(*)::int FROM invite_requests) AS invites,
-                  (SELECT coalesce(sum(clicks), 0)::int FROM cta_clicks
-                    WHERE cta = 'navbar_sign_up') AS clicks,
-                  (SELECT coalesce(sum(first_clicks), 0)::int FROM cta_clicks
-                    WHERE cta = 'navbar_sign_up') AS click_browsers,
-                  count(*)::int AS sign_ups,
-                  count(*) FILTER (WHERE "emailVerified")::int AS verified,
-                  count(*) FILTER (WHERE "emailVerified" AND EXISTS (
-                    SELECT 1 FROM businesses b WHERE b.owner_user_id = "user".id
-                  ) AND NOT EXISTS (
-                    SELECT 1 FROM account_approvals a WHERE a.user_id = "user".id
-                  ))::int AS waiting
-             FROM "user" WHERE lower(email) <> ALL($1::text[])`,
-          [lowered]
+        pool.query<{ accepted: number; invited: number; waitlist: number }>(
+          `SELECT (SELECT count(*)::int FROM waitlist) AS waitlist,
+                  count(*)::int AS invited,
+                  count(*) FILTER (WHERE u."emailVerified")::int AS accepted
+             FROM invites i JOIN "user" u ON u.id = i.user_id`
         ),
         summaries(),
       ]);
       // An aggregate without GROUP BY always returns one row.
       const row = counts.rows[0] as (typeof counts.rows)[number];
       return {
-        signUpClicks: row.clicks,
-        signUpClickBrowsers: row.click_browsers,
-        waitingForApproval: row.waiting,
-        inviteRequests: row.invites,
-        signUps: row.sign_ups,
-        verified: row.verified,
+        ...row,
         interviews: list,
         choices: list.flatMap((i) => (i.choice ? [i.choice] : [])),
       };
     },
 
-    inviteRequests: async () => {
-      const { rows } = await pool.query<InviteRequest>(
-        `SELECT email, locale, created_at AS "createdAt"
-           FROM invite_requests ORDER BY created_at DESC`
+    listWaitlist: async () => {
+      const { rows } = await pool.query<WaitlistEntry>(
+        `SELECT w.id, w.email, w.locale, w.name, w.phone, w.website,
+                w.created_at AS "createdAt", u.id IS NOT NULL AS invited,
+                coalesce(u."emailVerified", false) AS accepted
+           FROM waitlist w LEFT JOIN "user" u ON u.email = w.email
+          ORDER BY w.created_at DESC`
       );
       return rows;
     },
 
-    listSignUps: async () => {
-      const { rows } = await pool.query<SignUp>(
-        `SELECT u.id AS "userId", u.email, u."emailVerified", u."createdAt",
-                b.name AS "businessName", b.website, b.role,
-                b.role_other AS "roleOther", b.staff_count AS "staffCount",
-                a.approved_at AS "approvedAt", a.approved_by AS "approvedBy"
-           FROM "user" u
-           LEFT JOIN LATERAL (
-             SELECT * FROM businesses WHERE owner_user_id = u.id
-              ORDER BY created_at LIMIT 1
-           ) b ON true
-           LEFT JOIN account_approvals a ON a.user_id = u.id
-          ORDER BY (a.user_id IS NULL AND u."emailVerified" AND b.id IS NOT NULL) DESC,
-                   u."createdAt" DESC`
-      );
-      return rows;
-    },
-
-    approveAccount: async (userId, operatorEmail) => {
-      const { rows } = await pool.query<ApprovedAccount>(
-        `WITH approved AS (
-           INSERT INTO account_approvals (user_id, approved_by)
-           SELECT id, $2 FROM "user" u WHERE id = $1 AND "emailVerified"
-              AND EXISTS (SELECT 1 FROM businesses WHERE owner_user_id = u.id)
-           ON CONFLICT (user_id) DO NOTHING
-           RETURNING user_id
-         )
-         SELECT u.email,
-                (SELECT b.locale FROM businesses b
-                  WHERE b.owner_user_id = u.id
-                  ORDER BY b.created_at LIMIT 1) AS locale
-           FROM approved JOIN "user" u ON u.id = approved.user_id`,
-        [userId, operatorEmail]
+    waitlistEntry: async (id) => {
+      // Compared as text: the id comes from the address bar.
+      const { rows } = await pool.query(
+        "SELECT email, locale, name, website FROM waitlist WHERE id::text = $1",
+        [id]
       );
       return rows[0] ?? null;
     },
 
-    undoApproval: async (userId) => {
-      const { rowCount } = await pool.query(
-        "DELETE FROM account_approvals WHERE user_id = $1",
+    listInvites: async () => {
+      const { rows } = await pool.query<Invite>(
+        `SELECT u.id AS "userId", u.email, u.name, u."emailVerified" AS accepted,
+                b.name AS "businessName", b.website, b.role,
+                b.role_other AS "roleOther", b.staff_count AS "staffCount",
+                i.invited_by AS "invitedBy", i.created_at AS "createdAt",
+                i.sent_at AS "sentAt",
+                coalesce(i.sent_at < now() - $1 * interval '1 day', false) AS expired
+           FROM invites i
+           JOIN "user" u ON u.id = i.user_id
+           JOIN businesses b ON b.owner_user_id = u.id
+          ORDER BY i.created_at DESC`,
+        [INVITE_DAYS]
+      );
+      return rows;
+    },
+
+    createInvite: async (input, operatorEmail) => {
+      // One statement, so the account never exists without its business.
+      const { rows } = await pool.query<{ user_id: string }>(
+        `WITH account AS (
+           INSERT INTO "user" ("id", "name", "email", "emailVerified")
+           VALUES (gen_random_uuid()::text, $1, $2, false)
+           ON CONFLICT ("email") DO NOTHING
+           RETURNING "id"
+         ), business AS (
+           INSERT INTO businesses
+             (owner_user_id, name, website, website_host, staff_count, role, role_other, locale)
+           SELECT id, $3, $4, $5, $6, $7, $8, $9 FROM account
+         )
+         INSERT INTO invites (user_id, invited_by)
+         SELECT id, $10 FROM account
+         RETURNING user_id`,
+        [
+          input.name,
+          input.email,
+          input.businessName,
+          input.website,
+          input.websiteHost,
+          input.staffCount,
+          input.role,
+          input.roleOther,
+          input.locale,
+          operatorEmail,
+        ]
+      );
+      return rows[0]?.user_id ?? null;
+    },
+
+    issueInviteLink: async (userId) => {
+      const { rows } = await pool.query<Omit<InviteLink, "token">>(
+        `SELECT u.email, b.locale
+           FROM invites i
+           JOIN "user" u ON u.id = i.user_id
+           JOIN businesses b ON b.owner_user_id = u.id
+          WHERE i.user_id = $1`,
         [userId]
       );
-      return rowCount === 1;
+      const token = rows[0] && (await createInviteToken(pool, userId));
+      return rows[0] && token ? { ...rows[0], token } : null;
+    },
+
+    markInviteSent: async (userId) => {
+      await pool.query(
+        "UPDATE invites SET sent_at = now() WHERE user_id = $1",
+        [userId]
+      );
     },
 
     interviewDetail: async (interviewId) => {

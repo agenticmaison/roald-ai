@@ -1,8 +1,9 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/ui/button";
+import { type Locale, sitePaths } from "@repo/internationalization";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { type FormState, signIn } from "@/app/actions/auth";
 import { FormField, FormMessage } from "@/components/form-field";
@@ -11,10 +12,13 @@ const initial: FormState = { status: "idle" };
 
 export const SignInForm = ({
   passwordChanged,
+  siteUrl,
 }: {
   readonly passwordChanged: boolean;
+  readonly siteUrl: string;
 }) => {
   const t = useTranslations("auth");
+  const locale = useLocale() as Locale;
   const [state, action, pending] = useActionState(signIn, initial);
   const error = (field: string) => {
     const key = state.errors?.[field];
@@ -55,8 +59,11 @@ export const SignInForm = ({
         </Link>
         <p>
           {t("signIn.noAccount")}{" "}
-          <Link className="underline underline-offset-4" href="/sign-up">
-            {t("signIn.signUpLink")}
+          <Link
+            className="underline underline-offset-4"
+            href={new URL(sitePaths[locale], siteUrl).href}
+          >
+            {t("signIn.waitlistLink")}
           </Link>
         </p>
       </div>

@@ -22,7 +22,7 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
   setRequestLocale(locale);
 
   return (
-    <html className={fonts} lang={locale} suppressHydrationWarning>
+    <html className={fonts} lang={locale}>
       <body>
         <NextIntlClientProvider>
           <DesignSystemProvider>{children}</DesignSystemProvider>

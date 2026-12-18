@@ -1,11 +1,7 @@
+import { fieldErrors, inviteSchema } from "@repo/auth/schema";
 import { z } from "zod";
 import type { Operator } from "./access";
-import {
-  APPROVAL_ACTIONS,
-  type ApprovedAccount,
-  CHOICE_ACTIONS,
-  type OpsStore,
-} from "./store";
+import { CHOICE_ACTIONS, type InviteLink, type OpsStore } from "./store";
 
 // The bodies of the operator route handlers (/api/ops/*). Each starts with
 // the operator check, read from the database; anyone else gets a 404, the
@@ -25,17 +21,17 @@ export interface OpsRouteDeps {
       synthesis_id?: string;
     }
   ) => void;
-  /** Emails the user that their account is approved. */
-  notifyApproved: (account: ApprovedAccount) => Promise<void>;
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
+  sendInvite: (link: InviteLink) => Promise<void>;
   store: Pick<
     OpsStore,
     | "addPriceReview"
-    | "approveAccount"
+    | "createInvite"
+    | "issueInviteLink"
     | "markChoice"
+    | "markInviteSent"
     | "retrySynthesis"
-    | "undoApproval"
   >;
 }
 
@@ -168,18 +164,29 @@ export const handleRetrySynthesis = async (
   return json({ ok: true });
 };
 
-const approvalSchema = z.object({
-  // Better Auth's own id format, not a uuid.
-  userId: z.string().min(1).max(100),
-  action: z.enum(APPROVAL_ACTIONS),
-});
+/** Emails a fresh link. False when the email didn't go out. */
+const emailInvite = async (
+  operator: Operator,
+  userId: string,
+  link: InviteLink,
+  deps: OpsRouteDeps
+): Promise<boolean> => {
+  try {
+    await deps.sendInvite(link);
+  } catch {
+    deps.log(operator, "invite_email_failed", { subject_user_id: userId });
+    return false;
+  }
+  await deps.store.markInviteSent(userId);
+  return true;
+};
 
 /**
- * POST /api/ops/approval: approve a sign-up, or undo it. Approving emails the
- * user; `emailed: false` means the approval stands but the email failed, so
- * the operator can tell them.
+ * POST /api/ops/invites: creates an account for someone and emails them a
+ * link to set a password. `emailed: false` means the account exists but the
+ * email failed, so the operator can send it again.
  */
-export const handleApproval = async (
+export const handleInvite = async (
   request: Request,
   deps: OpsRouteDeps
 ): Promise<Response> => {
@@ -187,29 +194,43 @@ export const handleApproval = async (
   if (!operator) {
     return notFound();
   }
-  const body = approvalSchema.safeParse(await readJson(request));
+  const body = inviteSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid", fields: fieldErrors(body.error) }, 400);
+  }
+  const userId = await deps.store.createInvite(body.data, operator.email);
+  const link = userId && (await deps.store.issueInviteLink(userId));
+  if (!link) {
+    return json({ error: "exists" }, 409);
+  }
+  deps.log(operator, "invite", { subject_user_id: userId });
+  const emailed = await emailInvite(operator, userId, link, deps);
+  return json({ ok: true, emailed }, 201);
+};
+
+const resendSchema = z.object({ userId: z.string().min(1).max(100) });
+
+/** POST /api/ops/invites/resend: a fresh link for someone who hasn't accepted. */
+export const handleResendInvite = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = resendSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
-  const { userId, action } = body.data;
-  if (action === "undo") {
-    if (!(await deps.store.undoApproval(userId))) {
-      return json({ error: "conflict" }, 409);
-    }
-    deps.log(operator, "approval", { action, subject_user_id: userId });
-    return json({ ok: true });
-  }
-  const account = await deps.store.approveAccount(userId, operator.email);
-  if (!account) {
+  const { userId } = body.data;
+  const link = await deps.store.issueInviteLink(userId);
+  if (!link) {
     return json({ error: "conflict" }, 409);
   }
-  deps.log(operator, "approval", { action, subject_user_id: userId });
-  let emailed = true;
-  try {
-    await deps.notifyApproved(account);
-  } catch {
-    emailed = false;
-    deps.log(operator, "approval_email_failed", { subject_user_id: userId });
-  }
-  return json({ ok: true, emailed });
+  deps.log(operator, "invite_resend", { subject_user_id: userId });
+  return json({
+    ok: true,
+    emailed: await emailInvite(operator, userId, link, deps),
+  });
 };

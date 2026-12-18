@@ -80,8 +80,7 @@ import {
 } from "@repo/design-system/components/ui/tooltip";
 import { Wordmark } from "@repo/design-system/components/wordmark";
 import { ArrowRightIcon, PlusIcon } from "lucide-react";
-import { useTheme } from "next-themes";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 const swatches = [
@@ -126,34 +125,10 @@ const Section = ({
   </section>
 );
 
-const ThemeToggle = () => {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-
-  return (
-    <fieldset className="flex gap-0">
-      <legend className="sr-only">Theme</legend>
-      {(["light", "dark", "system"] as const).map((option) => (
-        <Button
-          aria-pressed={mounted ? theme === option : undefined}
-          className="-ml-px capitalize first:ml-0 aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
-          key={option}
-          onClick={() => setTheme(option)}
-          variant="outline"
-        >
-          {option}
-        </Button>
-      ))}
-    </fieldset>
-  );
-};
-
 export const Specimen = () => (
   <main className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-5 py-8 sm:px-8 sm:py-12">
     <header className="flex flex-wrap items-center justify-between gap-6">
       <Wordmark size="md" />
-      <ThemeToggle />
     </header>
 
     <Section title="Type">

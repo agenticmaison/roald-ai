@@ -10,7 +10,6 @@ class Redirect extends Error {
 }
 
 const getSessionMock = vi.fn();
-const isApproved = vi.fn();
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({
@@ -21,12 +20,11 @@ vi.mock("next/navigation", () => ({
     throw new Redirect(url);
   },
 }));
-vi.mock("./approval", () => ({ isApproved }));
 vi.mock("./server", () => ({
   auth: { api: { getSession: getSessionMock } },
 }));
 
-const { approvedUserId, getSession, requireSession } = await import(
+const { getSession, requireSession, verifiedUserId } = await import(
   "./session"
 );
 
@@ -50,8 +48,6 @@ const redirectOf = async (promise: Promise<unknown>) => {
 describe("session helpers", () => {
   beforeEach(() => {
     getSessionMock.mockReset();
-    isApproved.mockReset();
-    isApproved.mockResolvedValue(true);
   });
 
   it("reads the session from the database, never the cookie cache", async () => {
@@ -76,31 +72,21 @@ describe("session helpers", () => {
     expect(await redirectOf(requireSession())).toBe("/sign-in");
   });
 
-  it("requireSession sends an unverified user to /verify-email", async () => {
+  it("requireSession sends an unverified user to /sign-in", async () => {
     getSessionMock.mockResolvedValue(session(false));
-    expect(await redirectOf(requireSession())).toBe("/verify-email");
+    expect(await redirectOf(requireSession())).toBe("/sign-in");
   });
 
-  it("requireSession sends a verified but unapproved user to /pending", async () => {
-    getSessionMock.mockResolvedValue(session(true));
-    isApproved.mockResolvedValue(false);
-    expect(await redirectOf(requireSession())).toBe("/pending");
-    expect(isApproved).toHaveBeenCalledWith("u1");
-  });
-
-  it("approvedUserId is null unless signed in, verified and approved", async () => {
+  it("verifiedUserId is null unless signed in and verified", async () => {
     getSessionMock.mockResolvedValue(null);
-    expect(await approvedUserId()).toBeNull();
+    expect(await verifiedUserId()).toBeNull();
     getSessionMock.mockResolvedValue(session(false));
-    expect(await approvedUserId()).toBeNull();
+    expect(await verifiedUserId()).toBeNull();
     getSessionMock.mockResolvedValue(session(true));
-    isApproved.mockResolvedValue(false);
-    expect(await approvedUserId()).toBeNull();
-    isApproved.mockResolvedValue(true);
-    expect(await approvedUserId()).toBe("u1");
+    expect(await verifiedUserId()).toBe("u1");
   });
 
-  it("requireSession returns an approved user's session", async () => {
+  it("requireSession returns a verified user's session", async () => {
     getSessionMock.mockResolvedValue(session(true));
     expect(await requireSession()).toEqual(session(true));
   });

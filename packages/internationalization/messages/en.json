@@ -5,27 +5,21 @@
     "language": {
       "label": "Language",
       "en": "EN",
-      "zhHant": "繁"
-    },
-    "themeToggle": "Switch between light and dark"
+      "enName": "English",
+      "zhHant": "繁",
+      "zhHantName": "繁體中文"
+    }
   },
   "web": {
     "meta": {
       "title": "Software built around how your business runs",
-      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you. By invitation."
+      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you. Join the waitlist."
     },
     "nav": {
       "label": "On this page",
       "steps": "How it works",
       "contact": "Contact",
-      "signUp": "Sign up / Log in"
-    },
-    "language": {
-      "label": "Language",
-      "en": "EN",
-      "enName": "English",
-      "zhHant": "繁",
-      "zhHantName": "繁體中文"
+      "signIn": "Sign in"
     },
     "hero": {
       "title": "Software built around how your business runs",
@@ -36,8 +30,7 @@
         "length": "30–45 minutes",
         "language": "English or Chinese",
         "resume": "Stop and pick up later"
-      },
-      "cta": "Ask for an invitation"
+      }
     },
     "steps": {
       "title": "From interview to running build",
@@ -78,17 +71,25 @@
         "body": "It runs in your business, with a monthly fee to keep it running."
       }
     },
-    "invite": {
-      "title": "Ask for an invitation",
-      "body": "Roald is open by invitation while we start. Leave your email and we will write to you if we can offer you a place.",
+    "waitlist": {
       "label": "Email",
-      "submit": "Request an invitation",
-      "pending": "Sending…",
+      "placeholder": "What's your email?",
+      "submit": "Join waitlist",
+      "pending": "Joining…",
       "privacy": "We use your email only to contact you about Roald.",
       "invalid": "Enter a valid email address.",
       "error": "Something went wrong. Try again, or email us.",
-      "successTitle": "Thank you.",
-      "successBody": "We have your email. We will write to you if we can offer you a place."
+      "joinedTitle": "You're on the waitlist.",
+      "joinedBody": "We'll email you an invitation when it's your turn.",
+      "detailsTitle": "Help Roald get to know your business",
+      "detailsBody": "All optional. We use these only to contact you and to prepare your interview.",
+      "name": "Your name",
+      "phone": "Phone number",
+      "website": "Business website",
+      "websiteHint": "For example example.com.hk",
+      "save": "Save details",
+      "saving": "Saving…",
+      "savedBody": "Thanks, we have your details too. We'll email you an invitation when it's your turn."
     },
     "contact": {
       "title": "Talk to a person",
@@ -241,58 +242,15 @@
       "email": "Email",
       "password": "Password",
       "passwordHint": "At least 8 characters.",
-      "newPassword": "New password",
-      "businessName": "Business name",
-      "website": "Business website",
-      "websiteHint": "For example example.com.hk",
-      "staffCount": "Number of staff",
-      "staffCountPlaceholder": "Choose one",
-      "role": "Your role",
-      "roleOther": "Describe your role"
-    },
-    "staff": {
-      "s1_5": "1 to 5",
-      "s6_20": "6 to 20",
-      "s21_50": "21 to 50",
-      "s51_200": "51 to 200",
-      "s200plus": "More than 200"
-    },
-    "roles": {
-      "owner": "Owner",
-      "department_head": "Department head",
-      "other": "Something else"
-    },
-    "signUp": {
-      "title": "Sign up",
-      "intro": "Tell us about your business. Roald reads your website before the interview.",
-      "submit": "Create account",
-      "haveAccount": "Already have an account?",
-      "signInLink": "Sign in",
-      "sentTitle": "Check your email",
-      "sentBody": "We sent a link to confirm your email address. Open it, then we review your sign-up and email you when your account is ready.",
-      "resend": "Send the link again",
-      "resent": "If the address needs confirming, a new link is on its way."
+      "newPassword": "New password"
     },
     "signIn": {
       "title": "Sign in",
       "submit": "Sign in",
-      "noAccount": "New to Roald?",
-      "signUpLink": "Sign up",
+      "noAccount": "No account yet?",
       "forgot": "Forgot your password?",
       "passwordChanged": "Your password has changed. Sign in with the new one.",
-      "notVerified": "Confirm your email first. We sent you a new link."
-    },
-    "verify": {
-      "title": "Confirm your email",
-      "checkBody": "We sent you a link. Open it to confirm your email address.",
-      "verifiedTitle": "Email confirmed",
-      "verifiedBody": "Your email address is confirmed.",
-      "continue": "Continue",
-      "failedTitle": "That link didn't work",
-      "failedBody": "It may have expired or been used already. Ask for a new one below.",
-      "resendSubmit": "Send a new link",
-      "resent": "If the address needs confirming, a new link is on its way.",
-      "backToSignIn": "Back to sign in"
+      "waitlistLink": "Join the waitlist"
     },
     "forgot": {
       "title": "Reset your password",
@@ -307,32 +265,32 @@
       "invalid": "That link didn't work. It may have expired or been used already.",
       "requestNew": "Ask for a new link"
     },
+    "invite": {
+      "title": "Welcome to Roald",
+      "intro": "Set a password for {email}. You'll use it to sign in and come back to your interview.",
+      "submit": "Continue",
+      "invalidTitle": "This invitation doesn't work any more",
+      "invalidBody": "It may have expired, or you may have used it already. If you've set a password, sign in. If not, write to {email} and we'll send you a new one.",
+      "signIn": "Sign in"
+    },
     "errors": {
       "required": "Fill this in.",
       "email": "Enter a valid email address.",
       "passwordShort": "Use at least 8 characters.",
       "passwordLong": "Use at most 128 characters.",
-      "tooLong": "That's too long.",
-      "website": "Enter your website's address, like example.com.hk.",
       "invalidCredentials": "That email and password don't match.",
       "generic": "Something went wrong. Try again."
-    },
-    "pending": {
-      "title": "We're reviewing your sign-up",
-      "body": "Your email is confirmed. A person checks each new account before it can be used. We'll email you when yours is approved.",
-      "contact": "Questions? Write to {email}.",
-      "signOut": "Sign out"
     }
   },
   "email": {
     "fallback": "If the button doesn't work, copy this link into your browser:",
-    "verify": {
-      "subject": "Confirm your email for Roald",
-      "preview": "Confirm your email address to start.",
-      "heading": "Confirm your email",
-      "body": "Open this link to confirm your email address and continue to Roald. The link works for one hour.",
-      "action": "Confirm email",
-      "ignore": "If you didn't sign up for Roald, ignore this email."
+    "invite": {
+      "subject": "Your invitation to Roald",
+      "preview": "Set a password and start your interview.",
+      "heading": "You're invited",
+      "body": "Roald is our AI interviewer. He asks how your business runs, then proposes three things we could build for you. Open this link to set a password and start. It works for 7 days.",
+      "action": "Accept the invitation",
+      "ignore": "If you weren't expecting this, ignore this email."
     },
     "reset": {
       "subject": "Reset your Roald password",
@@ -349,14 +307,6 @@
       "body": "Roald has turned your interview into three things we could build for you, each with its scope and price.",
       "action": "See your options",
       "ignore": "You're getting this email because you finished an interview with Roald."
-    },
-    "accountApproved": {
-      "subject": "Your Roald account is approved",
-      "preview": "You can start your interview.",
-      "heading": "You're in",
-      "body": "We approved your account. Sign in to start your interview with Roald whenever you are ready.",
-      "action": "Go to Roald",
-      "ignore": "You're getting this email because you signed up for Roald."
     }
   },
   "errors": {

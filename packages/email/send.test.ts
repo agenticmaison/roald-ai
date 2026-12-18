@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendAuthEmail } from "./send";
 
 const input = {
-  kind: "verify_email",
+  kind: "invite",
   locale: "zh-Hant",
   to: "owner@example.com",
-  url: "http://localhost:3000/api/auth/verify-email?token=t",
+  url: "http://localhost:3000/invite?token=t",
 } as const;
 
 describe("sendAuthEmail without RESEND_TOKEN", () => {
@@ -26,7 +26,7 @@ describe("sendAuthEmail without RESEND_TOKEN", () => {
     expect(JSON.parse(line)).toEqual({
       level: "info",
       msg: "email.dev_link",
-      kind: "verify_email",
+      kind: "invite",
       locale: "zh-Hant",
       url: input.url,
     });

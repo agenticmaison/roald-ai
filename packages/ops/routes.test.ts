@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  handleApproval,
+  handleInvite,
   handleMarkChoice,
   handlePriceReview,
+  handleResendInvite,
   handleRetrySynthesis,
   type OpsRouteDeps,
 } from "./routes";
@@ -10,17 +11,32 @@ import {
 const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 const SEAN = { email: "sean@example.com", userId: "u1" };
 
-const OWNER = { email: "owner@example.com", locale: "zh-Hant" as const };
+const LINK = {
+  email: "owner@example.com",
+  locale: "zh-Hant" as const,
+  token: "t",
+};
+const INVITE = {
+  email: "owner@example.com",
+  name: "",
+  businessName: "Acme",
+  website: "acme.hk",
+  staffCount: "",
+  role: "",
+  roleOther: "",
+  locale: "zh-Hant",
+};
 const SYNTHESIS = "0b8e2f4a-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 
 const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   operator: async () => operator,
   log: vi.fn(),
   kick: vi.fn(),
-  notifyApproved: vi.fn(async () => undefined),
+  sendInvite: vi.fn(async () => undefined),
   store: {
-    approveAccount: vi.fn(async () => OWNER),
-    undoApproval: vi.fn(async () => true),
+    createInvite: vi.fn(async () => "u2"),
+    issueInviteLink: vi.fn(async () => LINK),
+    markInviteSent: vi.fn(async () => undefined),
     markChoice: vi.fn(async () => "ok" as const),
     addPriceReview: vi.fn(async () => ({ interviewId: ID })),
     retrySynthesis: vi.fn(async () => ({
@@ -40,17 +56,18 @@ const post = (body: unknown) =>
 describe("ops routes", () => {
   it("are a 404 for anyone but an operator, before reading anything", async () => {
     for (const handler of [
-      handleApproval,
+      handleInvite,
       handleMarkChoice,
       handlePriceReview,
+      handleResendInvite,
       handleRetrySynthesis,
     ]) {
       const d = deps(null);
       const response = await handler(post({ synthesisId: SYNTHESIS }), d);
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-      expect(d.store.approveAccount).not.toHaveBeenCalled();
-      expect(d.store.undoApproval).not.toHaveBeenCalled();
+      expect(d.store.createInvite).not.toHaveBeenCalled();
+      expect(d.store.issueInviteLink).not.toHaveBeenCalled();
       expect(d.store.markChoice).not.toHaveBeenCalled();
       expect(d.store.addPriceReview).not.toHaveBeenCalled();
       expect(d.store.retrySynthesis).not.toHaveBeenCalled();
@@ -60,59 +77,65 @@ describe("ops routes", () => {
 
   it("refuse a body that isn't sent as JSON, as a cross-origin form would be", async () => {
     const d = deps(SEAN);
-    const response = await handleApproval(
+    const response = await handleInvite(
       new Request("http://localhost/api/ops/x", {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ userId: "u2", action: "approve" }),
+        body: JSON.stringify(INVITE),
       }),
       d
     );
     expect(response.status).toBe(400);
-    expect(d.store.approveAccount).not.toHaveBeenCalled();
+    expect(d.store.createInvite).not.toHaveBeenCalled();
   });
 
-  it("approves a sign-up, emails the user and logs the ids only", async () => {
+  it("creates an account, emails the link and logs the ids only", async () => {
     const d = deps(SEAN);
-    const response = await handleApproval(
-      post({ userId: "u2", action: "approve" }),
-      d
-    );
+    const response = await handleInvite(post(INVITE), d);
+    expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ok: true, emailed: true });
-    expect(d.store.approveAccount).toHaveBeenCalledWith("u2", SEAN.email);
-    expect(d.notifyApproved).toHaveBeenCalledWith(OWNER);
-    expect(d.log).toHaveBeenCalledWith(SEAN, "approval", {
-      action: "approve",
+    expect(d.store.createInvite).toHaveBeenCalledWith(
+      expect.objectContaining({ websiteHost: "acme.hk", role: null }),
+      SEAN.email
+    );
+    expect(d.sendInvite).toHaveBeenCalledWith(LINK);
+    expect(d.store.markInviteSent).toHaveBeenCalledWith("u2");
+    expect(d.log).toHaveBeenCalledExactlyOnceWith(SEAN, "invite", {
       subject_user_id: "u2",
     });
   });
 
-  it("keeps the approval and says so when the email fails", async () => {
+  it("keeps the account and says so when the email fails", async () => {
     const d = deps(SEAN);
-    vi.mocked(d.notifyApproved).mockRejectedValueOnce(new Error("refused"));
-    const response = await handleApproval(
-      post({ userId: "u2", action: "approve" }),
-      d
-    );
-    expect(response.status).toBe(200);
+    vi.mocked(d.sendInvite).mockRejectedValueOnce(new Error("refused"));
+    const response = await handleInvite(post(INVITE), d);
+    expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ ok: true, emailed: false });
+    expect(d.store.markInviteSent).not.toHaveBeenCalled();
   });
 
-  it("emails no one when there is nothing to approve, or on undo", async () => {
+  it("names the fields to fix, and an email that already has an account", async () => {
     const d = deps(SEAN);
-    vi.mocked(d.store.approveAccount).mockResolvedValueOnce(null);
-    const conflict = await handleApproval(
-      post({ userId: "u2", action: "approve" }),
-      d
-    );
-    expect(conflict.status).toBe(409);
-    const undo = await handleApproval(
-      post({ userId: "u2", action: "undo" }),
-      d
-    );
-    expect(undo.status).toBe(200);
-    expect(d.store.undoApproval).toHaveBeenCalledWith("u2");
-    expect(d.notifyApproved).not.toHaveBeenCalled();
+    const invalid = await handleInvite(post({ ...INVITE, website: "" }), d);
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({
+      error: "invalid",
+      fields: { website: "required" },
+    });
+    vi.mocked(d.store.createInvite).mockResolvedValueOnce(null);
+    expect((await handleInvite(post(INVITE), d)).status).toBe(409);
+    expect(d.sendInvite).not.toHaveBeenCalled();
+  });
+
+  it("sends a fresh link, but not to someone who has accepted", async () => {
+    const d = deps(SEAN);
+    const sent = await handleResendInvite(post({ userId: "u2" }), d);
+    expect(await sent.json()).toEqual({ ok: true, emailed: true });
+    expect(d.store.markInviteSent).toHaveBeenCalledWith("u2");
+    vi.mocked(d.store.issueInviteLink).mockResolvedValueOnce(null);
+    const accepted = await handleResendInvite(post({ userId: "u2" }), d);
+    expect(accepted.status).toBe(409);
+    expect(d.sendInvite).toHaveBeenCalledTimes(1);
   });
 
   it("re-queues a failed synthesis round with the operator's email, logs who, and kicks the jobs", async () => {
