@@ -1,0 +1,18 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Exact versions only, no ^ or ~.
+saveExact: true
+
+# Two weeks, in minutes. Applies to every dependency, including transitive ones.
+# Strict: an install fails rather than falling back to a newer version.
+minimumReleaseAge: 20160
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+
+# Install scripts are denied unless listed as true. An unlisted one fails the install.
+# Both packages ship prebuilt binaries and work without theirs.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false

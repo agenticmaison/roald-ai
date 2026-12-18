@@ -10,12 +10,12 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@repo/database": "*",
-    "@repo/design-system": "*",
-    "@repo/email": "*",
-    "@repo/internationalization": "*",
-    "@repo/next-config": "*",
-    "@repo/seo": "*",
+    "@repo/database": "workspace:*",
+    "@repo/design-system": "workspace:*",
+    "@repo/email": "workspace:*",
+    "@repo/internationalization": "workspace:*",
+    "@repo/next-config": "workspace:*",
+    "@repo/seo": "workspace:*",
     "@t3-oss/env-nextjs": "0.13.11",
     "lucide-react": "0.577.0",
     "next": "16.5.0",
@@ -26,7 +26,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@repo/typescript-config": "*",
+    "@repo/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",

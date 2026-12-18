@@ -10,14 +10,14 @@
     "typecheck": "turbo typecheck",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:migrate": "npm run migrate -w @repo/database",
-    "db:new": "npm run new -w @repo/database --",
+    "db:migrate": "pnpm --filter @repo/database migrate",
+    "db:new": "pnpm --filter @repo/database new",
     "clean": "git clean -xdf node_modules",
     "model:fake": "node packages/model/dev/fake-openrouter.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.6",
-    "@repo/typescript-config": "*",
+    "@repo/typescript-config": "workspace:*",
     "@types/node": "24.19.4",
     "turbo": "2.11.13",
     "typescript": "5.9.3",
@@ -27,9 +27,5 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "npm@11.19.1",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ]
+  "packageManager": "pnpm@12.25.1"
 }

@@ -9,16 +9,16 @@
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@repo/database": "*",
-    "@repo/internationalization": "*",
-    "@repo/jobs": "*",
-    "@repo/log": "*",
-    "@repo/model": "*",
+    "@repo/database": "workspace:*",
+    "@repo/internationalization": "workspace:*",
+    "@repo/jobs": "workspace:*",
+    "@repo/log": "workspace:*",
+    "@repo/model": "workspace:*",
     "server-only": "0.0.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@repo/typescript-config": "*",
+    "@repo/typescript-config": "workspace:*",
     "@types/node": "24.19.4",
     "@types/pg": "8.23.1",
     "pg": "8.23.1",

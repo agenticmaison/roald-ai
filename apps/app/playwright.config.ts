@@ -1,13 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // End-to-end run of the interview, synthesis, the options page and Sean's
-// review screen (/ops) against `npm run dev -w app`, with the
+// review screen (/ops) against `pnpm --filter app dev`, with the
 // fake OpenRouter server and a local business website. No real model is
 // called. Run from the repo root:
 //
-//   npm run db:up && npm run e2e -w app
+//   pnpm db:up && pnpm --filter app e2e
 //
-// Needs a Chromium: `npx playwright install chromium` once, or set
+// Needs a Chromium: `pnpm --filter app exec playwright install chromium` once, or set
 // E2E_CHROMIUM_PATH to one already on this machine.
 //
 // Uses apps/app/.env.local for the database and secrets; the variables below
@@ -38,7 +38,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
     // Optional: a Chromium already on this machine, instead of running
-    // `npx playwright install` (which downloads one).
+    // `playwright install` (which downloads one).
     launchOptions: process.env.E2E_CHROMIUM_PATH
       ? { executablePath: process.env.E2E_CHROMIUM_PATH }
       : {},
@@ -61,7 +61,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `mkdir -p e2e/.output && npm run dev -w app -- -p ${APP_PORT} > ${E2E.serverLog} 2>&1`,
+      command: `mkdir -p e2e/.output && pnpm --filter app dev -p ${APP_PORT} > ${E2E.serverLog} 2>&1`,
       cwd: ".",
       url: `${APP_URL}/sign-in`,
       timeout: 180_000,
