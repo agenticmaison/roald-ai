@@ -13,7 +13,8 @@
     "db:migrate": "pnpm --filter @repo/database migrate",
     "db:new": "pnpm --filter @repo/database new",
     "clean": "git clean -xdf node_modules",
-    "model:fake": "node packages/model/dev/fake-openrouter.ts"
+    "model:fake": "node packages/model/dev/fake-openrouter.ts",
+    "codex:review": "node \"$HOME/.claude/plugins/marketplaces/openai-codex/plugins/codex/scripts/codex-companion.mjs\" adversarial-review --model gpt-6.3-astra"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.6",
