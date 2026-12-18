@@ -58,4 +58,4 @@ Copy `.env.example` to `.env` (Docker Postgres) and `apps/*/.env.example` to `.e
 
 - Stage 1 only: public page, sign-up and sign-in, the interview, synthesis and scoring, the price formula, the options page. No payment in the app.
 - Ask Sean before creating external accounts or anything that costs money (Vercel, Neon, OpenRouter, Resend, a search API, domains).
-- Work on a branch and open a pull request against `main`.
+- Work on a branch and open a pull request against `main`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests (with a throwaway Postgres), build and `npm audit` on Blacksmith runners for every pull request.
