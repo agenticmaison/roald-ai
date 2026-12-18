@@ -21,9 +21,13 @@ vi.mock("next/navigation", () => ({
   },
   useRouter: () => ({ refresh: () => undefined }),
 }));
-vi.mock("@repo/auth/session", () => ({ getSession: getSessionMock }));
+vi.mock("@repo/auth/session", () => ({
+  approvedUserId: vi.fn(),
+  getSession: getSessionMock,
+}));
 // Reading data before the access check would show up here.
 vi.mock("@repo/ops/server", () => ({
+  notifyApproved: vi.fn(),
   opsStore: () =>
     new Proxy(
       {},
@@ -48,9 +52,11 @@ const PAGES = [
   "app/ops/interviews/page.tsx",
   "app/ops/invites/page.tsx",
   "app/ops/page.tsx",
+  "app/ops/sign-ups/page.tsx",
   "app/ops/usage/page.tsx",
 ];
 const ROUTES = [
+  "app/api/ops/approval/route.ts",
   "app/api/ops/choice/route.ts",
   "app/api/ops/price-review/route.ts",
   "app/api/ops/synthesis/retry/route.ts",

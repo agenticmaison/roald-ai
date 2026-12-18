@@ -13,7 +13,7 @@ type WordmarkProperties = Omit<ComponentProps<"span">, "children"> & {
   readonly size?: keyof typeof sizes;
 };
 
-// The wordmark is live text in Anton, in ink. It never takes the accent.
+// The wordmark is live text in Anton, in ink. In the navbar it sits on orange.
 export const Wordmark = ({
   size = "md",
   className,

@@ -13,7 +13,8 @@ const options = [
   name: string;
 }[];
 
-// EN / 繁. Keeps the visitor on the same page in the other language.
+// EN / 繁. Keeps the visitor on the same page in the other language. Phones
+// show only the language to switch to.
 export const LanguageSwitch = () => {
   const t = useTranslations("web.language");
   const current = useLocale();
@@ -23,9 +24,19 @@ export const LanguageSwitch = () => {
     <nav aria-label={t("label")}>
       <ul className="flex items-center">
         {options.map((option, index) => (
-          <li className="flex items-center" key={option.locale}>
+          <li
+            className={
+              current === option.locale
+                ? "hidden items-center sm:flex"
+                : "flex items-center"
+            }
+            key={option.locale}
+          >
             {index > 0 && (
-              <span aria-hidden="true" className="px-1 text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className="hidden px-1 text-muted-foreground sm:inline"
+              >
                 /
               </span>
             )}

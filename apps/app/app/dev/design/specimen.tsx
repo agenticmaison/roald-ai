@@ -87,7 +87,7 @@ import { toast } from "sonner";
 const swatches = [
   ["background", "bg-background", "Ground"],
   ["foreground", "bg-foreground", "Ink"],
-  ["accent", "bg-accent", "Vermilion: Roald, and what waits on the user"],
+  ["accent", "bg-accent", "Orange: Roald, and what waits on the user"],
   ["muted", "bg-muted", "Muted surface"],
   ["muted-foreground", "bg-muted-foreground", "Muted text"],
   ["border", "bg-border", "Hairline"],
@@ -212,8 +212,7 @@ export const Specimen = () => (
         ))}
       </div>
       <p className="max-w-prose">
-        Vermilion marks <span className="font-medium text-accent">Roald</span>{" "}
-        and{" "}
+        Orange marks <span className="font-medium text-accent">Roald</span> and{" "}
         <span className="font-medium text-accent">
           whatever is waiting on you
         </span>

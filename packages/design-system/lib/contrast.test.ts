@@ -34,13 +34,15 @@ const themes = {
   light: readTokens(css, ":root"),
   dark: readTokens(css, ".dark"),
 };
+const bar = readTokens(css, ".brand-bar");
 
-describe("the plan's three colours", () => {
+describe("the three given colours", () => {
   it("are kept exactly", () => {
     expect(themes.light.background).toBe("oklch(0.982 0.003 250)");
     expect(themes.light.foreground).toBe("oklch(0.19 0.01 260)");
-    expect(themes.light.accent).toBe("oklch(0.575 0.2 33)");
-    expect(themes.dark.accent).toBe("#fb784f");
+    expect(themes.light.brand).toBe("#ff7a1a");
+    expect(themes.dark.accent).toBe(themes.light.brand);
+    expect(bar.background).toBe(themes.light.brand);
   });
 
   it("keep destructive off red: it is ink", () => {
@@ -60,3 +62,17 @@ for (const [name, tokens] of Object.entries(themes)) {
     }
   });
 }
+
+describe("the orange navbar's contrast", () => {
+  for (const [fg, bg, minimum] of [
+    ["foreground", "background", TEXT],
+    ["foreground", "muted", TEXT],
+    ["muted-foreground", "background", TEXT],
+    ["primary-foreground", "primary", TEXT],
+    ["ring", "background", LARGE_OR_UI],
+  ] as const) {
+    it(`${fg} on ${bg} is at least ${minimum}:1`, () => {
+      expect(contrastRatio(bar[fg], bar[bg])).toBeGreaterThanOrEqual(minimum);
+    });
+  }
+});

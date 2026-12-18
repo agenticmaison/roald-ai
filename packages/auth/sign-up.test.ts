@@ -46,6 +46,7 @@ describe("signUpWithBusiness", () => {
       expect.objectContaining({
         ownerUserId: "u1",
         websiteHost: "taikee.com.hk",
+        locale: "en",
       })
     );
     expect(sendVerificationEmail).toHaveBeenCalledWith(

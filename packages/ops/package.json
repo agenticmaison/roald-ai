@@ -11,6 +11,8 @@
   "dependencies": {
     "@repo/auth": "workspace:*",
     "@repo/database": "workspace:*",
+    "@repo/email": "workspace:*",
+    "@repo/internationalization": "workspace:*",
     "@repo/interview": "workspace:*",
     "@repo/log": "workspace:*",
     "@repo/scope": "workspace:*",

@@ -1,6 +1,11 @@
 import { z } from "zod";
 import type { Operator } from "./access";
-import { CHOICE_ACTIONS, type OpsStore } from "./store";
+import {
+  APPROVAL_ACTIONS,
+  type ApprovedAccount,
+  CHOICE_ACTIONS,
+  type OpsStore,
+} from "./store";
 
 // The bodies of the operator route handlers (/api/ops/*). Each starts with
 // the operator check, read from the database; anyone else gets a 404, the
@@ -16,12 +21,22 @@ export interface OpsRouteDeps {
       action?: string;
       interview_id?: string;
       option_id?: string;
+      subject_user_id?: string;
       synthesis_id?: string;
     }
   ) => void;
+  /** Emails the user that their account is approved. */
+  notifyApproved: (account: ApprovedAccount) => Promise<void>;
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
-  store: Pick<OpsStore, "markChoice" | "addPriceReview" | "retrySynthesis">;
+  store: Pick<
+    OpsStore,
+    | "addPriceReview"
+    | "approveAccount"
+    | "markChoice"
+    | "retrySynthesis"
+    | "undoApproval"
+  >;
 }
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
@@ -31,7 +46,14 @@ const json = (body: unknown, status = 200): Response =>
 
 const notFound = () => json({ error: "not_found" }, 404);
 
+// Only application/json: a page on another origin (roald.ai included) can't
+// send that with the operator's cookies without a CORS preflight, which these
+// routes never answer.
 const readJson = async (request: Request): Promise<unknown> => {
+  const type = request.headers.get("content-type") ?? "";
+  if (type.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+    return null;
+  }
   try {
     return JSON.parse(await request.text());
   } catch {
@@ -144,4 +166,50 @@ export const handleRetrySynthesis = async (
   });
   deps.kick();
   return json({ ok: true });
+};
+
+const approvalSchema = z.object({
+  // Better Auth's own id format, not a uuid.
+  userId: z.string().min(1).max(100),
+  action: z.enum(APPROVAL_ACTIONS),
+});
+
+/**
+ * POST /api/ops/approval: approve a sign-up, or undo it. Approving emails the
+ * user; `emailed: false` means the approval stands but the email failed, so
+ * the operator can tell them.
+ */
+export const handleApproval = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = approvalSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { userId, action } = body.data;
+  if (action === "undo") {
+    if (!(await deps.store.undoApproval(userId))) {
+      return json({ error: "conflict" }, 409);
+    }
+    deps.log(operator, "approval", { action, subject_user_id: userId });
+    return json({ ok: true });
+  }
+  const account = await deps.store.approveAccount(userId, operator.email);
+  if (!account) {
+    return json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "approval", { action, subject_user_id: userId });
+  let emailed = true;
+  try {
+    await deps.notifyApproved(account);
+  } catch {
+    emailed = false;
+    deps.log(operator, "approval_email_failed", { subject_user_id: userId });
+  }
+  return json({ ok: true, emailed });
 };

@@ -6,8 +6,8 @@ import { AuthEmail } from "./templates/auth-email";
 
 export type AuthEmailKind = "verify_email" | "reset_password";
 
-/** Emails about the user's options, not about their account. */
-export type NoticeEmailKind = "options_ready";
+/** News for the user, with a link to act on it. */
+export type NoticeEmailKind = "account_approved" | "options_ready";
 
 type EmailKind = AuthEmailKind | NoticeEmailKind;
 
@@ -21,11 +21,12 @@ interface SendEmailInput<K extends EmailKind> {
 const MESSAGE_GROUP = {
   verify_email: "verify",
   reset_password: "reset",
+  account_approved: "accountApproved",
   options_ready: "optionsReady",
 } as const;
 
 /**
- * Sends an email with one link (verify, reset, options ready) in the user's locale.
+ * Sends an email with one link (verify, reset, approved, options ready) in the user's locale.
  *
  * With RESEND_TOKEN set, it goes through Resend. Without it, outside
  * production only, the link is logged as one JSON line so local sign-up works.

@@ -766,6 +766,12 @@ importers:
       '@repo/database':
         specifier: workspace:*
         version: link:../database
+      '@repo/email':
+        specifier: workspace:*
+        version: link:../email
+      '@repo/internationalization':
+        specifier: workspace:*
+        version: link:../internationalization
       '@repo/interview':
         specifier: workspace:*
         version: link:../interview

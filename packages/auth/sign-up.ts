@@ -2,6 +2,7 @@ import "server-only";
 import { query } from "@repo/database";
 import { headers } from "next/headers";
 import { createBusiness } from "./businesses";
+import { localeFromHeaders } from "./locale";
 import { auth } from "./server";
 import type { SignUpData } from "./sign-up-schema";
 
@@ -47,6 +48,7 @@ export const signUpWithBusiness = async (data: SignUpData): Promise<void> => {
       staffCount: data.staffCount,
       role: data.role,
       roleOther: data.roleOther,
+      locale: localeFromHeaders(requestHeaders),
     });
   } catch (error) {
     await query('DELETE FROM "user" WHERE id = $1', [user.id]);

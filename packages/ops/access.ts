@@ -76,6 +76,7 @@ export const logOps = (
     interview_id?: string;
     option_id?: string;
     page?: string;
+    subject_user_id?: string;
     synthesis_id?: string;
   } = {}
 ): void => {

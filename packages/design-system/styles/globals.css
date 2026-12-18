@@ -9,12 +9,15 @@
 /*
  * Marquee: a loud typeface on a quiet page.
  *
- * Three colours are given by the plan and must stay exact:
+ * Three colours are given and must stay exact:
  *   ground  oklch(0.982 0.003 250)  cool off-white
  *   ink     oklch(0.19 0.01 260)    cool near-black
- *   accent  oklch(0.575 0.2 33)     vermilion, #d53615 (dark theme: #fb784f)
- * Everything else is derived from ink and ground. The accent marks Roald and
- * whatever is waiting on the user; it never decorates. Buttons are ink.
+ *   brand   #ff7a1a                 Roald's orange (Sean, 2026-12-18; it
+ *                                   replaces the plan's vermilion)
+ * Everything else is derived from them. Orange fills the navbar on every page
+ * (`brand-bar`, with ink on top) and, as `accent`, marks Roald and whatever is
+ * waiting on the user. Text needs 4.5:1, so on the light ground the accent is
+ * a deeper orange; on dark it is the brand orange itself. Buttons are ink.
  * `destructive` is ink too: a destructive action is an ink outline, a plain
  * verb and a confirm step, never red.
  *
@@ -34,7 +37,8 @@
   --secondary-foreground: oklch(0.19 0.01 260);
   --muted: oklch(0.94 0.004 255);
   --muted-foreground: oklch(0.47 0.01 260);
-  --accent: oklch(0.575 0.2 33);
+  --brand: #ff7a1a;
+  --accent: #bf4d00;
   --accent-foreground: oklch(0.982 0.003 250);
   --destructive: oklch(0.19 0.01 260);
   --destructive-foreground: oklch(0.982 0.003 250);
@@ -58,7 +62,7 @@
   --secondary-foreground: oklch(0.982 0.003 250);
   --muted: oklch(0.255 0.01 260);
   --muted-foreground: oklch(0.74 0.01 260);
-  --accent: #fb784f;
+  --accent: #ff7a1a;
   --accent-foreground: oklch(0.19 0.01 260);
   --destructive: oklch(0.982 0.003 250);
   --destructive-foreground: oklch(0.19 0.01 260);
@@ -115,6 +119,20 @@
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
   --text-shadow-*: initial;
+}
+
+/* The navbar: brand orange with ink on it, the same in both themes. It
+   re-points the tokens, so every control inside it needs no special case. */
+.brand-bar {
+  --background: #ff7a1a;
+  --foreground: oklch(0.19 0.01 260);
+  --muted: #f26a05;
+  --muted-foreground: oklch(0.19 0.01 260);
+  --primary: oklch(0.19 0.01 260);
+  --primary-foreground: oklch(0.982 0.003 250);
+  --ring: oklch(0.19 0.01 260);
+  color: var(--foreground);
+  background-color: var(--background);
 }
 
 /* Small capitals in Geist Mono, for labels, tags and meta lines. */

@@ -121,6 +121,9 @@ export interface Dashboard {
   optionRoundsShown: number;
   /** Interviews shown at least one round of options. */
   optionsShown: number;
+  /** Browsers that clicked the public site's "Sign up / Log in" button. */
+  signUpClickBrowsers: number;
+  signUpClicks: number;
   signUps: number;
   started: number;
   /** Abandoned interviews' message count at the stop, in order. */
@@ -128,6 +131,8 @@ export interface Dashboard {
   /** Abandoned interviews by covered count (0 to 5) at the stop. */
   stopsByCoverage: number[];
   verified: number;
+  /** Verified accounts no operator has approved yet. */
+  waitingForApproval: number;
   whatsappOrWechat: number;
 }
 
@@ -136,8 +141,11 @@ export const summarize = (
     choices: readonly ChoiceFacts[];
     interviews: readonly InterviewFacts[];
     inviteRequests: number;
+    signUpClickBrowsers: number;
+    signUpClicks: number;
     signUps: number;
     verified: number;
+    waitingForApproval: number;
   },
   now: Date
 ): Dashboard => {
@@ -155,6 +163,9 @@ export const summarize = (
     inviteRequests: input.inviteRequests,
     signUps: input.signUps,
     verified: input.verified,
+    signUpClicks: input.signUpClicks,
+    signUpClickBrowsers: input.signUpClickBrowsers,
+    waitingForApproval: input.waitingForApproval,
     started: interviews.length,
     finished: count("finished"),
     abandoned: count("abandoned"),

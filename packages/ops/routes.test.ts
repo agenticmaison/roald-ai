@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  handleApproval,
   handleMarkChoice,
   handlePriceReview,
   handleRetrySynthesis,
@@ -9,13 +10,17 @@ import {
 const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 const SEAN = { email: "sean@example.com", userId: "u1" };
 
+const OWNER = { email: "owner@example.com", locale: "zh-Hant" as const };
 const SYNTHESIS = "0b8e2f4a-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 
 const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   operator: async () => operator,
   log: vi.fn(),
   kick: vi.fn(),
+  notifyApproved: vi.fn(async () => undefined),
   store: {
+    approveAccount: vi.fn(async () => OWNER),
+    undoApproval: vi.fn(async () => true),
     markChoice: vi.fn(async () => "ok" as const),
     addPriceReview: vi.fn(async () => ({ interviewId: ID })),
     retrySynthesis: vi.fn(async () => ({
@@ -28,12 +33,14 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
 const post = (body: unknown) =>
   new Request("http://localhost/api/ops/x", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
 
 describe("ops routes", () => {
   it("are a 404 for anyone but an operator, before reading anything", async () => {
     for (const handler of [
+      handleApproval,
       handleMarkChoice,
       handlePriceReview,
       handleRetrySynthesis,
@@ -42,11 +49,70 @@ describe("ops routes", () => {
       const response = await handler(post({ synthesisId: SYNTHESIS }), d);
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(d.store.approveAccount).not.toHaveBeenCalled();
+      expect(d.store.undoApproval).not.toHaveBeenCalled();
       expect(d.store.markChoice).not.toHaveBeenCalled();
       expect(d.store.addPriceReview).not.toHaveBeenCalled();
       expect(d.store.retrySynthesis).not.toHaveBeenCalled();
       expect(d.kick).not.toHaveBeenCalled();
     }
+  });
+
+  it("refuse a body that isn't sent as JSON, as a cross-origin form would be", async () => {
+    const d = deps(SEAN);
+    const response = await handleApproval(
+      new Request("http://localhost/api/ops/x", {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ userId: "u2", action: "approve" }),
+      }),
+      d
+    );
+    expect(response.status).toBe(400);
+    expect(d.store.approveAccount).not.toHaveBeenCalled();
+  });
+
+  it("approves a sign-up, emails the user and logs the ids only", async () => {
+    const d = deps(SEAN);
+    const response = await handleApproval(
+      post({ userId: "u2", action: "approve" }),
+      d
+    );
+    expect(await response.json()).toEqual({ ok: true, emailed: true });
+    expect(d.store.approveAccount).toHaveBeenCalledWith("u2", SEAN.email);
+    expect(d.notifyApproved).toHaveBeenCalledWith(OWNER);
+    expect(d.log).toHaveBeenCalledWith(SEAN, "approval", {
+      action: "approve",
+      subject_user_id: "u2",
+    });
+  });
+
+  it("keeps the approval and says so when the email fails", async () => {
+    const d = deps(SEAN);
+    vi.mocked(d.notifyApproved).mockRejectedValueOnce(new Error("refused"));
+    const response = await handleApproval(
+      post({ userId: "u2", action: "approve" }),
+      d
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, emailed: false });
+  });
+
+  it("emails no one when there is nothing to approve, or on undo", async () => {
+    const d = deps(SEAN);
+    vi.mocked(d.store.approveAccount).mockResolvedValueOnce(null);
+    const conflict = await handleApproval(
+      post({ userId: "u2", action: "approve" }),
+      d
+    );
+    expect(conflict.status).toBe(409);
+    const undo = await handleApproval(
+      post({ userId: "u2", action: "undo" }),
+      d
+    );
+    expect(undo.status).toBe(200);
+    expect(d.store.undoApproval).toHaveBeenCalledWith("u2");
+    expect(d.notifyApproved).not.toHaveBeenCalled();
   });
 
   it("re-queues a failed synthesis round with the operator's email, logs who, and kicks the jobs", async () => {

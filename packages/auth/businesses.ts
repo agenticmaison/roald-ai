@@ -1,5 +1,6 @@
 import "server-only";
 import { type Queryable, query } from "@repo/database";
+import type { Locale } from "@repo/internationalization";
 import type { Role, StaffCount } from "./sign-up-schema";
 
 export interface Business {
@@ -15,6 +16,8 @@ export interface Business {
 }
 
 export interface NewBusiness {
+  /** The language the user signed up in. */
+  locale: Locale;
   name: string;
   ownerUserId: string;
   role: Role;
@@ -34,8 +37,8 @@ export const createBusiness = async (
 ): Promise<Business> => {
   const [row] = await query<Business>(
     `INSERT INTO businesses
-       (owner_user_id, name, website, website_host, staff_count, role, role_other)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+       (owner_user_id, name, website, website_host, staff_count, role, role_other, locale)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
      RETURNING ${COLUMNS}`,
     [
       business.ownerUserId,
@@ -45,6 +48,7 @@ export const createBusiness = async (
       business.staffCount,
       business.role,
       business.roleOther ?? null,
+      business.locale,
     ],
     db
   );

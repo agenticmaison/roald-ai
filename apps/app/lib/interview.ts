@@ -1,5 +1,5 @@
 import "server-only";
-import { getSession } from "@repo/auth/session";
+import { approvedUserId } from "@repo/auth/session";
 import type { RouteDeps } from "@repo/interview/routes";
 import {
   interviewModel,
@@ -14,18 +14,9 @@ registerInterviewJobs();
 // Finishing the interview kicks the queue, which then runs synthesis.
 registerSynthesisJobs();
 
-/**
- * The signed-in user's id, read from the database session (no cookie
- * cache), or null when signed out or not yet verified.
- */
-export const sessionUserId = async (): Promise<string | null> => {
-  const session = await getSession();
-  return session?.user.emailVerified ? session.user.id : null;
-};
-
 /** The interview routes' dependencies, wired to the real services. */
 export const routeDeps = (): RouteDeps => ({
-  userId: sessionUserId,
+  userId: approvedUserId,
   store: interviewStore(),
   model: interviewModel,
   waitUntil: (promise) => {

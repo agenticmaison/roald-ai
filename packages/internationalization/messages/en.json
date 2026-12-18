@@ -6,12 +6,19 @@
       "label": "Language",
       "en": "EN",
       "zhHant": "繁"
-    }
+    },
+    "themeToggle": "Switch between light and dark"
   },
   "web": {
     "meta": {
       "title": "Software built around how your business runs",
-      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you, each with a price. By invitation."
+      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you. By invitation."
+    },
+    "nav": {
+      "label": "On this page",
+      "steps": "How it works",
+      "contact": "Contact",
+      "signUp": "Sign up / Log in"
     },
     "language": {
       "label": "Language",
@@ -22,7 +29,7 @@
     },
     "hero": {
       "title": "Software built around how your business runs",
-      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you, each with a price. You pick one.",
+      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you. You pick one.",
       "factsLabel": "The interview",
       "facts": {
         "chat": "Typed chat",
@@ -40,11 +47,11 @@
       },
       "options": {
         "title": "Three options",
-        "body": "He proposes three things we could build for you, each with a price."
+        "body": "He proposes three things we could build for you."
       },
       "deposit": {
         "title": "Choose and pay a deposit",
-        "body": "Pick one and pay a HK$3,000 deposit."
+        "body": "Pick the one you want and pay a deposit."
       },
       "files": {
         "title": "Upload sample files",
@@ -56,7 +63,7 @@
       },
       "balance": {
         "title": "Pay the balance",
-        "body": "Pay the rest of the price and we start building."
+        "body": "Pay the rest and we start building."
       },
       "build": {
         "title": "Ready to try",
@@ -70,14 +77,6 @@
         "title": "Live",
         "body": "It runs in your business, with a monthly fee to keep it running."
       }
-    },
-    "price": {
-      "title": "Price",
-      "label": "Launch price · first 20 customers",
-      "upTo": "Up to",
-      "figure": "HK$30,000",
-      "body": "Each build has an original price of up to HK$60,000. The first 20 customers pay half that: up to HK$30,000. Places at this price are limited.",
-      "note": "Each of your three options comes with its own price."
     },
     "invite": {
       "title": "Ask for an invitation",
@@ -270,7 +269,7 @@
       "haveAccount": "Already have an account?",
       "signInLink": "Sign in",
       "sentTitle": "Check your email",
-      "sentBody": "We sent a link to confirm your email address. Open it to continue.",
+      "sentBody": "We sent a link to confirm your email address. Open it, then we review your sign-up and email you when your account is ready.",
       "resend": "Send the link again",
       "resent": "If the address needs confirming, a new link is on its way."
     },
@@ -317,6 +316,12 @@
       "website": "Enter your website's address, like example.com.hk.",
       "invalidCredentials": "That email and password don't match.",
       "generic": "Something went wrong. Try again."
+    },
+    "pending": {
+      "title": "We're reviewing your sign-up",
+      "body": "Your email is confirmed. A person checks each new account before it can be used. We'll email you when yours is approved.",
+      "contact": "Questions? Write to {email}.",
+      "signOut": "Sign out"
     }
   },
   "email": {
@@ -344,6 +349,14 @@
       "body": "Roald has turned your interview into three things we could build for you, each with its scope and price.",
       "action": "See your options",
       "ignore": "You're getting this email because you finished an interview with Roald."
+    },
+    "accountApproved": {
+      "subject": "Your Roald account is approved",
+      "preview": "You can start your interview.",
+      "heading": "You're in",
+      "body": "We approved your account. Sign in to start your interview with Roald whenever you are ready.",
+      "action": "Go to Roald",
+      "ignore": "You're getting this email because you signed up for Roald."
     }
   },
   "errors": {

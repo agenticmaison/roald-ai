@@ -93,6 +93,16 @@ export const SignUpForm = () => {
 
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
+      {/* First, because the public site's one button leads here for both. */}
+      <p>
+        {t("signUp.haveAccount")}{" "}
+        <Link
+          className="font-medium underline underline-offset-4"
+          href="/sign-in"
+        >
+          {t("signUp.signInLink")}
+        </Link>
+      </p>
       <p className="text-lg">{t("signUp.intro")}</p>
       {state.errors?.form ? (
         <FormMessage tone="error">{t(state.errors.form)}</FormMessage>
@@ -165,12 +175,6 @@ export const SignUpForm = () => {
       <Button className="self-start" disabled={pending} type="submit">
         {t("signUp.submit")}
       </Button>
-      <p>
-        {t("signUp.haveAccount")}{" "}
-        <Link className="underline underline-offset-4" href="/sign-in">
-          {t("signUp.signInLink")}
-        </Link>
-      </p>
     </form>
   );
 };

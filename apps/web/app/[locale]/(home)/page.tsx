@@ -1,6 +1,5 @@
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { Button } from "@repo/design-system/components/ui/button";
-import { Wordmark } from "@repo/design-system/components/wordmark";
 import { isLocale } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
@@ -9,7 +8,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { env } from "@/env";
 import { InviteForm } from "./invite-form";
-import { LanguageSwitch } from "./language-switch";
+import { Navbar } from "./navbar";
 
 interface HomeProps {
   readonly params: Promise<{ locale: string }>;
@@ -37,6 +36,8 @@ export const generateMetadata = async ({
   });
 };
 
+const TRAILING_SLASH = /\/$/;
+
 const steps = [
   "interview",
   "options",
@@ -62,7 +63,7 @@ const Section = ({
 }) => (
   <section
     aria-labelledby={`${id}-title`}
-    className="grid gap-6 border-foreground border-t pt-6 lg:grid-cols-12 lg:gap-10"
+    className="grid scroll-mt-20 gap-6 border-foreground border-t pt-6 lg:grid-cols-12 lg:gap-10"
     id={id}
   >
     <DisplayHeading
@@ -85,15 +86,13 @@ const Home = async ({ params }: HomeProps) => {
   setRequestLocale(locale);
   const t = await getTranslations("web");
   const contactEmail = env.CONTACT_EMAIL;
+  // A plain string, not new URL(): CI builds without env values.
+  const signUpUrl = `${`${env.NEXT_PUBLIC_APP_URL}`.replace(TRAILING_SLASH, "")}/sign-up`;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center justify-between gap-6 py-5">
-        <Wordmark size="md" />
-        <LanguageSwitch />
-      </header>
-
-      <main className="flex flex-col gap-16 pt-10 pb-20 sm:gap-24 sm:pt-16">
+    <>
+      <Navbar signUpUrl={signUpUrl} />
+      <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 pt-10 pb-20 sm:gap-24 sm:px-8 sm:pt-16">
         <section aria-labelledby="hero-title" className="flex flex-col gap-8">
           <DisplayHeading className="max-w-5xl" id="hero-title">
             {t("hero.title")}
@@ -143,20 +142,6 @@ const Home = async ({ params }: HomeProps) => {
           </ol>
         </Section>
 
-        <Section id="price" title={t("price.title")}>
-          <p className="label-caps">{t("price.label")}</p>
-          <div className="flex flex-col gap-1">
-            <p className="label-caps text-muted-foreground">
-              {t("price.upTo")}
-            </p>
-            <DisplayHeading as="p" size="figure">
-              {t("price.figure")}
-            </DisplayHeading>
-          </div>
-          <p className="max-w-prose">{t("price.body")}</p>
-          <p className="max-w-prose text-muted-foreground">{t("price.note")}</p>
-        </Section>
-
         <Section id="invite" title={t("invite.title")}>
           <p className="max-w-prose">{t("invite.body")}</p>
           <InviteForm />
@@ -174,7 +159,7 @@ const Home = async ({ params }: HomeProps) => {
           </p>
         </Section>
       </main>
-    </div>
+    </>
   );
 };
 

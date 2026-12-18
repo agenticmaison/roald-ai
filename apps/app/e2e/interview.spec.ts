@@ -4,7 +4,8 @@ import pg from "pg";
 import { E2E } from "../playwright.config";
 
 // The whole interview against the dev server, the fake model server and a
-// local business website: sign up, start, the opening based on the website,
+// local business website: sign up, wait for Sean's
+// approval, start, the opening based on the website,
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
 // then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
@@ -22,6 +23,7 @@ const SHOTS = "../../docs/interview";
 const SYNTH_SHOTS = "../../docs/synthesis";
 const OPS_SHOTS = "../../docs/ops";
 const HTTPS = /^https:\/\//;
+const PENDING = /\/pending$/;
 const COPY_EMAILS = /Copy all \d+ emails/;
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
@@ -75,16 +77,19 @@ interface Box {
 }
 
 // The header and the page content share one page width: the wordmark sits
-// on the content's left edge, and on full-width pages the language switch
-// sits on its right edge.
+// on the content's left edge, and on full-width pages the last control (the
+// theme toggle) sits on its right edge.
 const expectAligned = async (p: Page, bothEdges = false) => {
-  const brand = (await p.locator("header > a").boundingBox()) as Box;
-  const language = (await p.locator("header > form").boundingBox()) as Box;
+  const brand = (await p.locator("header a").first().boundingBox()) as Box;
+  const lastControl = (await p
+    .locator("header button")
+    .last()
+    .boundingBox()) as Box;
   const content = (await p.locator("main > div").first().boundingBox()) as Box;
   expect(Math.abs(brand.x - content.x)).toBeLessThanOrEqual(1);
   if (bothEdges) {
     expect(
-      Math.abs(language.x + language.width - (content.x + content.width))
+      Math.abs(lastControl.x + lastControl.width - (content.x + content.width))
     ).toBeLessThanOrEqual(1);
   }
 };
@@ -133,6 +138,57 @@ test("an interview from sign-up to a chosen build", async ({
   await expect(page.getByText("Check your email")).toBeVisible();
   await expect.poll(() => devLinks().length).toBeGreaterThan(linksBefore);
   await page.goto(devLinks().at(-1) as string);
+
+  // Verified, but nobody has approved the account: no page and no route
+  // lets the user in.
+  for (const path of ["/", "/interview", "/interview/done", "/options"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(PENDING);
+  }
+  await expect(
+    page.getByRole("heading", { name: "We're reviewing your sign-up" })
+  ).toBeVisible();
+  expect((await page.request.get("/api/interview/state")).status()).toBe(401);
+
+  // The operator approves it: an account whose verified email is in OPERATOR_EMAILS.
+  await db.query('DELETE FROM "user" WHERE email = $1', [E2E.operatorEmail]);
+  await db.query(
+    `INSERT INTO invite_requests (email, locale) VALUES ('e2e-invite@example.com', 'zh-Hant')
+     ON CONFLICT (email) DO NOTHING`
+  );
+  const opsContext = await browser.newContext({
+    baseURL: E2E.appUrl,
+    viewport: { width: 1440, height: 1000 },
+  });
+  const ops = await opsContext.newPage();
+  await ops.goto("/sign-up");
+  await ops.getByLabel("Email").fill(E2E.operatorEmail);
+  await ops.getByLabel("Password").fill(PASSWORD);
+  await ops.getByLabel("Business name").fill("Roald Ops");
+  await ops.getByLabel("Business website").fill("https://ops.roald.test");
+  await ops.getByLabel("1 to 5", { exact: true }).check();
+  await ops.getByLabel("Owner").check();
+  const opsLinksBefore = devLinks().length;
+  await ops.getByRole("button", { name: "Create account" }).click();
+  await expect(ops.getByText("Check your email")).toBeVisible();
+  await expect.poll(() => devLinks().length).toBeGreaterThan(opsLinksBefore);
+  await ops.goto(devLinks().at(-1) as string);
+
+  await ops.goto("/ops/sign-ups");
+  const signUp = ops.getByTestId("sign-up-row").filter({ hasText: email });
+  await expect(signUp).toContainText("Waiting for you");
+  await signUp.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(signUp).toContainText(`${E2E.operatorEmail}`);
+  await expect
+    .poll(() => devLines().filter((l) => l.kind === "account_approved").length)
+    .toBe(1);
+  // Undo blocks the account again at once; then approve it for good.
+  await signUp.getByRole("button", { name: "Undo approval" }).click();
+  await expect(signUp).toContainText("Waiting for you");
+  await page.goto("/");
+  await expect(page).toHaveURL(PENDING);
+  await signUp.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(signUp).toContainText("Approved");
   await page.goto("/");
 
   // Start: Roald reads the local website, then opens with what he understood.
@@ -610,30 +666,6 @@ test("an interview from sign-up to a chosen build", async ({
     });
     expect(response.status(), path).toBe(404);
   }
-
-  // The operator: an account whose verified email is in OPERATOR_EMAILS.
-  await db.query('DELETE FROM "user" WHERE email = $1', [E2E.operatorEmail]);
-  await db.query(
-    `INSERT INTO invite_requests (email, locale) VALUES ('e2e-invite@example.com', 'zh-Hant')
-     ON CONFLICT (email) DO NOTHING`
-  );
-  const opsContext = await browser.newContext({
-    baseURL: E2E.appUrl,
-    viewport: { width: 1440, height: 1000 },
-  });
-  const ops = await opsContext.newPage();
-  await ops.goto("/sign-up");
-  await ops.getByLabel("Email").fill(E2E.operatorEmail);
-  await ops.getByLabel("Password").fill(PASSWORD);
-  await ops.getByLabel("Business name").fill("Roald Ops");
-  await ops.getByLabel("Business website").fill("https://ops.roald.test");
-  await ops.getByLabel("1 to 5", { exact: true }).check();
-  await ops.getByLabel("Owner").check();
-  const opsLinksBefore = devLinks().length;
-  await ops.getByRole("button", { name: "Create account" }).click();
-  await expect(ops.getByText("Check your email")).toBeVisible();
-  await expect.poll(() => devLinks().length).toBeGreaterThan(opsLinksBefore);
-  await ops.goto(devLinks().at(-1) as string);
 
   // The gate before Sean marks anything.
   await ops.goto("/ops");

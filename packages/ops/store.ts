@@ -1,3 +1,4 @@
+import type { Locale } from "@repo/internationalization";
 import { createPgStore } from "@repo/interview/store";
 import type { Interview, InterviewMessage } from "@repo/interview/types";
 import { createPgSynthesisStore } from "@repo/synthesis/store";
@@ -43,6 +44,29 @@ export interface InviteRequest {
   email: string;
   locale: string;
 }
+
+/** An account and the business it signed up for. */
+export interface SignUp {
+  approvedAt: Date | null;
+  approvedBy: string | null;
+  businessName: string | null;
+  createdAt: Date;
+  email: string;
+  emailVerified: boolean;
+  role: string | null;
+  roleOther: string | null;
+  staffCount: string | null;
+  userId: string;
+  website: string | null;
+}
+
+/** What the "you're approved" email needs. */
+export interface ApprovedAccount {
+  email: string;
+  locale: Locale;
+}
+
+export const APPROVAL_ACTIONS = ["approve", "undo"] as const;
 
 export interface PriceReview {
   createdAt: Date;
@@ -151,8 +175,11 @@ export interface DashboardInput {
   choices: ChoiceFacts[];
   interviews: InterviewSummary[];
   inviteRequests: number;
+  signUpClickBrowsers: number;
+  signUpClicks: number;
   signUps: number;
   verified: number;
+  waitingForApproval: number;
 }
 
 export const CHOICE_ACTIONS = [
@@ -177,10 +204,22 @@ export interface OpsStore {
     optionId: string;
     realCostHkd: number;
   }): Promise<{ interviewId: string } | null>;
+  /**
+   * Approves a verified account. Null when there is nothing to approve: no
+   * such account, its email isn't confirmed, it has no business (made
+   * without the sign-up form, so it couldn't start an interview), or it is
+   * approved already.
+   */
+  approveAccount(
+    userId: string,
+    operatorEmail: string
+  ): Promise<ApprovedAccount | null>;
   dashboardInput(operatorEmails: readonly string[]): Promise<DashboardInput>;
   interviewDetail(interviewId: string): Promise<InterviewDetail | null>;
   inviteRequests(): Promise<InviteRequest[]>;
   listInterviews(): Promise<InterviewSummary[]>;
+  /** Every account, the ones waiting for approval first, then newest first. */
+  listSignUps(): Promise<SignUp[]>;
   markChoice(
     interviewId: string,
     action: ChoiceAction,
@@ -194,6 +233,8 @@ export interface OpsStore {
     synthesisId: string,
     operatorEmail: string
   ): Promise<RetryResult>;
+  /** Back to pending. False when the account wasn't approved. */
+  undoApproval(userId: string): Promise<boolean>;
   usage(): Promise<UsageReport>;
 }
 
@@ -420,17 +461,37 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
     dashboardInput: async (operatorEmails) => {
       const lowered = operatorEmails.map((e) => e.toLowerCase());
       const [counts, list] = await Promise.all([
-        pool.query<{ invites: number; sign_ups: number; verified: number }>(
+        pool.query<{
+          click_browsers: number;
+          clicks: number;
+          invites: number;
+          sign_ups: number;
+          verified: number;
+          waiting: number;
+        }>(
           `SELECT (SELECT count(*)::int FROM invite_requests) AS invites,
+                  (SELECT coalesce(sum(clicks), 0)::int FROM cta_clicks
+                    WHERE cta = 'navbar_sign_up') AS clicks,
+                  (SELECT coalesce(sum(first_clicks), 0)::int FROM cta_clicks
+                    WHERE cta = 'navbar_sign_up') AS click_browsers,
                   count(*)::int AS sign_ups,
-                  count(*) FILTER (WHERE "emailVerified")::int AS verified
+                  count(*) FILTER (WHERE "emailVerified")::int AS verified,
+                  count(*) FILTER (WHERE "emailVerified" AND EXISTS (
+                    SELECT 1 FROM businesses b WHERE b.owner_user_id = "user".id
+                  ) AND NOT EXISTS (
+                    SELECT 1 FROM account_approvals a WHERE a.user_id = "user".id
+                  ))::int AS waiting
              FROM "user" WHERE lower(email) <> ALL($1::text[])`,
           [lowered]
         ),
         summaries(),
       ]);
-      const row = counts.rows[0] ?? { invites: 0, sign_ups: 0, verified: 0 };
+      // An aggregate without GROUP BY always returns one row.
+      const row = counts.rows[0] as (typeof counts.rows)[number];
       return {
+        signUpClicks: row.clicks,
+        signUpClickBrowsers: row.click_browsers,
+        waitingForApproval: row.waiting,
         inviteRequests: row.invites,
         signUps: row.sign_ups,
         verified: row.verified,
@@ -445,6 +506,51 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
            FROM invite_requests ORDER BY created_at DESC`
       );
       return rows;
+    },
+
+    listSignUps: async () => {
+      const { rows } = await pool.query<SignUp>(
+        `SELECT u.id AS "userId", u.email, u."emailVerified", u."createdAt",
+                b.name AS "businessName", b.website, b.role,
+                b.role_other AS "roleOther", b.staff_count AS "staffCount",
+                a.approved_at AS "approvedAt", a.approved_by AS "approvedBy"
+           FROM "user" u
+           LEFT JOIN LATERAL (
+             SELECT * FROM businesses WHERE owner_user_id = u.id
+              ORDER BY created_at LIMIT 1
+           ) b ON true
+           LEFT JOIN account_approvals a ON a.user_id = u.id
+          ORDER BY (a.user_id IS NULL AND u."emailVerified" AND b.id IS NOT NULL) DESC,
+                   u."createdAt" DESC`
+      );
+      return rows;
+    },
+
+    approveAccount: async (userId, operatorEmail) => {
+      const { rows } = await pool.query<ApprovedAccount>(
+        `WITH approved AS (
+           INSERT INTO account_approvals (user_id, approved_by)
+           SELECT id, $2 FROM "user" u WHERE id = $1 AND "emailVerified"
+              AND EXISTS (SELECT 1 FROM businesses WHERE owner_user_id = u.id)
+           ON CONFLICT (user_id) DO NOTHING
+           RETURNING user_id
+         )
+         SELECT u.email,
+                (SELECT b.locale FROM businesses b
+                  WHERE b.owner_user_id = u.id
+                  ORDER BY b.created_at LIMIT 1) AS locale
+           FROM approved JOIN "user" u ON u.id = approved.user_id`,
+        [userId, operatorEmail]
+      );
+      return rows[0] ?? null;
+    },
+
+    undoApproval: async (userId) => {
+      const { rowCount } = await pool.query(
+        "DELETE FROM account_approvals WHERE user_id = $1",
+        [userId]
+      );
+      return rowCount === 1;
     },
 
     interviewDetail: async (interviewId) => {

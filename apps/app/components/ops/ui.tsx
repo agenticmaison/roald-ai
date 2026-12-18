@@ -17,6 +17,7 @@ export const opsMetadata = (title: string): Metadata => ({
 
 const NAV = [
   { href: "/ops", label: "Gate" },
+  { href: "/ops/sign-ups", label: "Sign-ups" },
   { href: "/ops/interviews", label: "Interviews" },
   { href: "/ops/invites", label: "Invites" },
   { href: "/ops/usage", label: "Usage" },

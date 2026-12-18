@@ -75,6 +75,11 @@ const OpsDashboard = async () => {
 
       <Section id="funnel" title="Funnel">
         <StatGrid>
+          <Stat
+            label="Sign up / Log in clicks"
+            note={`From ${int(d.signUpClickBrowsers)} browsers (roughly, people)`}
+            value={int(d.signUpClicks)}
+          />
           <Stat label="Invite requests" value={int(d.inviteRequests)} />
           <Stat
             label="Sign-ups"
@@ -82,6 +87,15 @@ const OpsDashboard = async () => {
             value={int(d.signUps)}
           />
           <Stat label="Verified" value={int(d.verified)} />
+          <Stat
+            label="Waiting for approval"
+            note={
+              <Link className="underline" href="/ops/sign-ups">
+                Review sign-ups
+              </Link>
+            }
+            value={int(d.waitingForApproval)}
+          />
           <Stat label="Interviews started" value={int(d.started)} />
           <Stat label="Finished" value={int(d.finished)} />
           <Stat
