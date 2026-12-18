@@ -57,7 +57,7 @@ export const ReviewForm = ({
           id="opening"
           maxLength={4000}
           name="opening"
-          readOnly={locked}
+          readOnly={locked || busy}
           required
         />
       </div>
@@ -73,7 +73,7 @@ export const ReviewForm = ({
           id="questionBank"
           maxLength={20_000}
           name="questionBank"
-          readOnly={locked}
+          readOnly={locked || busy}
           required
         />
       </div>
