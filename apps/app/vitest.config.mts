@@ -6,7 +6,14 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   oxc: { jsx: { runtime: "automatic" } },
   resolve: {
-    alias: { "@": fileURLToPath(new URL(".", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL(".", import.meta.url)),
+      // The design system imports itself by name. Next resolves that through
+      // tsconfig paths; pnpm doesn't link a package into itself.
+      "@repo/design-system": fileURLToPath(
+        new URL("../../packages/design-system", import.meta.url)
+      ),
+    },
   },
   test: {
     include: [
