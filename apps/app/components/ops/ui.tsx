@@ -35,7 +35,7 @@ export const OpsShell = ({
   label,
   title,
 }: ShellProperties) => (
-  <Page className="gap-8 pt-2 pb-16">
+  <Page className="gap-8 pt-6 pb-16">
     <nav aria-label="Operator" className="border-foreground border-y-2">
       <ul className="flex flex-wrap gap-x-6 gap-y-1 py-2">
         <li className="label-caps text-accent">Ops</li>

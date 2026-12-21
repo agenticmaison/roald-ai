@@ -1,6 +1,5 @@
 import { getBusinessForOwner } from "@repo/auth/businesses";
 import { requireSession } from "@repo/auth/session";
-import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { interviewState } from "@repo/interview/routes";
 import { interviewModel, interviewStore } from "@repo/interview/server";
 import { RECAP_GAP_MS, updateRecord } from "@repo/interview/turn";
@@ -9,7 +8,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { Page } from "@/components/page";
 import { InterviewChat } from "./interview-chat";
 
 // Signed-in, never cached (engineering conventions).
@@ -49,13 +47,19 @@ const InterviewPage = async () => {
     Date.now() - interview.lastActiveAt.getTime() > RECAP_GAP_MS;
 
   return (
-    <Page className="gap-8 pt-6" column="text">
-      <div className="flex flex-col gap-3">
-        <p className="label-caps">{business?.name ?? t("title")}</p>
-        <DisplayHeading size="section">{t("title")}</DisplayHeading>
+    <main className="flex h-[calc(100dvh-3.75rem)] w-full flex-col overflow-hidden">
+      <div className="shrink-0 border-border border-b">
+        <div className="mx-auto flex w-full max-w-3xl items-baseline justify-between gap-4 px-5 py-3 sm:px-8">
+          <h1 className="label-caps text-foreground">
+            {business?.name ?? t("title")}
+          </h1>
+          <p className="hidden text-muted-foreground text-xs sm:block">
+            {t("savedNote")}
+          </p>
+        </div>
       </div>
       <InterviewChat initial={state} recapDue={recapDue} />
-    </Page>
+    </main>
   );
 };
 

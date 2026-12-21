@@ -2,6 +2,7 @@
   "common": {
     "wordmark": "ROALD",
     "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。",
+    "themeToggle": "切換深淺色模式",
     "language": {
       "label": "語言",
       "en": "EN",
@@ -119,6 +120,7 @@
       "readingBody": "大約需要一分鐘，讀完便會開始訪談。",
       "progressLabel": "進度",
       "progress": "已完成 {covered} / {total}",
+      "savedNote": "自動儲存，隨時可回來繼續",
       "thinking": "Roald 正在回覆…",
       "inputLabel": "你的回答",
       "placeholder": "輸入你的回答",

@@ -31,6 +31,7 @@ const pairs: [string, string, number, string][] = [
 ];
 
 const tokens = readTokens(css, ":root");
+const dark = readTokens(css, ".dark");
 const bar = readTokens(css, ".brand-bar");
 
 describe("the three given colours", () => {
@@ -52,6 +53,18 @@ describe("contrast on the ground", () => {
       expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
         minimum
       );
+    });
+  }
+});
+
+describe("contrast in dark mode", () => {
+  it("keeps destructive off red: it matches foreground", () => {
+    expect(dark.destructive).toBe(dark.foreground);
+  });
+
+  for (const [fg, bg, minimum, label] of pairs) {
+    it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
+      expect(contrastRatio(dark[fg], dark[bg])).toBeGreaterThanOrEqual(minimum);
     });
   }
 });

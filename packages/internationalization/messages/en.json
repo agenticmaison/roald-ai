@@ -2,6 +2,7 @@
   "common": {
     "wordmark": "ROALD",
     "tagline": "Tell Roald how your business runs. He proposes three things we can build for you.",
+    "themeToggle": "Switch theme",
     "language": {
       "label": "Language",
       "en": "EN",
@@ -119,6 +120,7 @@
       "readingBody": "This takes a minute. The interview starts when he's done.",
       "progressLabel": "Progress",
       "progress": "{covered} of {total} covered",
+      "savedNote": "Saved automatically — come back anytime",
       "thinking": "Roald is writing…",
       "inputLabel": "Your answer",
       "placeholder": "Type your answer",

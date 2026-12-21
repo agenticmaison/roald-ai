@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/ui/button";
-import { Progress } from "@repo/design-system/components/ui/progress";
 import { Textarea } from "@repo/design-system/components/ui/textarea";
 import type { ClientMessage, InterviewState } from "@repo/interview/routes";
 import { useRouter } from "next/navigation";
@@ -15,10 +14,10 @@ import {
   useState,
 } from "react";
 
-// The interview chat: a plain transcript (no bubbles), Roald's turns marked
-// with a small vermilion ROALD label, the user's in ink. Roald's reply
-// streams in as plain text; the saved transcript is fetched again when it
-// ends, so what is shown is always what is stored.
+// The interview chat: a plain editorial transcript, Roald's turns marked
+// with a small accent ROALD label, the user's set in a subtle bordered band.
+// Roald's reply streams in as plain text; the saved transcript is fetched
+// again when it ends, so what is shown is always what is stored.
 
 const HEARTBEAT_MS = 15_000;
 const IDLE_AFTER_MS = 60_000;
@@ -111,10 +110,18 @@ const Turn = ({
   readonly roald: boolean;
 }) => (
   <li
-    className="flex flex-col gap-1 border-border border-t pt-4"
+    className={
+      roald
+        ? "flex flex-col gap-1.5"
+        : "flex flex-col gap-1.5 border-foreground/25 border-l-2 bg-muted/60 px-4 py-3"
+    }
     data-role={roald ? "roald" : "user"}
   >
-    <span className={roald ? "label-caps text-accent" : "label-caps"}>
+    <span
+      className={
+        roald ? "label-caps text-accent" : "label-caps text-muted-foreground"
+      }
+    >
       {label}
     </span>
     <p className="whitespace-pre-wrap text-foreground leading-relaxed">
@@ -139,7 +146,8 @@ export const InterviewChat = ({
   const pending = useRef<Pending | null>(null);
   const lastInteraction = useRef(Date.now());
   const started = useRef(false);
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const refresh = useCallback(async (): Promise<InterviewState | null> => {
@@ -158,7 +166,7 @@ export const InterviewChat = ({
     }
   }, [interviewId]);
 
-  /** After a reply, wait for the record update so progress moves. */
+  /** After a reply, wait for the record update so readiness updates. */
   const awaitRecord = useCallback(async () => {
     for (let i = 0; i < RECORD_POLLS; i++) {
       const next = await refresh();
@@ -237,6 +245,7 @@ export const InterviewChat = ({
       return;
     }
     const message = { content, clientMessageId: crypto.randomUUID() };
+    stickToBottom.current = true;
     pending.current = message;
     setOptimistic(message);
     setInput("");
@@ -362,12 +371,27 @@ export const InterviewChat = ({
     };
   }, [event, interviewId]);
 
-  // Keep the newest turn in view, and the cursor in the box after a reply.
+  const handleScroll = useCallback(() => {
+    lastInteraction.current = Date.now();
+    const el = scrollRef.current;
+    if (!el) {
+      return;
+    }
+    stickToBottom.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  }, []);
+
+  // Keep the newest turn in view without hijacking manual scroll, and return
+  // focus to the input box after a reply.
   const messageCount = state.messages.length;
   const ready = state.ready;
   useEffect(() => {
-    if (messageCount > 0 || draft || phase === "error" || ready) {
-      endRef.current?.scrollIntoView({ block: "end" });
+    if (
+      stickToBottom.current &&
+      scrollRef.current &&
+      (messageCount > 0 || draft !== null || phase === "error" || ready)
+    ) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messageCount, draft, phase, ready]);
   useEffect(() => {
@@ -378,14 +402,13 @@ export const InterviewChat = ({
 
   if (state.status === "reading_website") {
     return (
-      <section
-        aria-live="polite"
-        className="flex flex-col gap-3 border-border border-t pt-6"
-      >
-        <span className="label-caps text-accent">{t("roald")}</span>
-        <p className="text-lg">{t("readingTitle")}</p>
-        <p className="text-muted-foreground">{t("readingBody")}</p>
-      </section>
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-8 sm:px-8">
+        <section aria-live="polite" className="flex flex-col gap-3">
+          <span className="label-caps text-accent">{t("roald")}</span>
+          <p className="text-lg">{t("readingTitle")}</p>
+          <p className="text-muted-foreground">{t("readingBody")}</p>
+        </section>
+      </div>
     );
   }
 
@@ -396,14 +419,23 @@ export const InterviewChat = ({
     );
 
   return (
-    <div className="flex flex-col gap-8">
-      <ProgressMarker covered={state.covered} total={state.total} />
-      <Transcript
-        draft={draft}
-        messages={state.messages}
-        optimistic={showOptimistic ? optimistic : null}
-      />
-      {phase === "error" ? <TurnError onRetry={retry} /> : null}
+    <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-5 sm:px-8">
+      <div
+        className="min-h-0 flex-1 overflow-y-auto pt-6 pb-10"
+        onScroll={handleScroll}
+        ref={scrollRef}
+      >
+        <Transcript
+          draft={draft}
+          messages={state.messages}
+          optimistic={showOptimistic ? optimistic : null}
+        />
+        {phase === "error" ? (
+          <div className="mt-6">
+            <TurnError onRetry={retry} />
+          </div>
+        ) : null}
+      </div>
       {state.ready && state.status === "in_progress" && phase !== "replying" ? (
         <FinishPanel interviewId={interviewId} />
       ) : null}
@@ -415,32 +447,7 @@ export const InterviewChat = ({
         replying={phase === "replying"}
         value={input}
       />
-      <div ref={endRef} />
     </div>
-  );
-};
-
-const ProgressMarker = ({
-  covered,
-  total,
-}: {
-  readonly covered: number;
-  readonly total: number;
-}) => {
-  const t = useTranslations("app.interview");
-  return (
-    <section aria-label={t("progressLabel")} className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-4">
-        <span className="label-caps">{t("progressLabel")}</span>
-        <span className="label-caps" data-testid="progress-count">
-          {t("progress", { covered, total })}
-        </span>
-      </div>
-      <Progress
-        aria-label={t("progressLabel")}
-        value={(covered / total) * 100}
-      />
-    </section>
   );
 };
 
@@ -472,12 +479,9 @@ const Transcript = ({
         <Turn label={t("you")} message={optimistic} roald={false} />
       ) : null}
       {draft === null ? null : (
-        <li
-          className="flex flex-col gap-1 border-border border-t pt-4"
-          data-role="roald-draft"
-        >
+        <li className="flex flex-col gap-1.5" data-role="roald-draft">
           <span className="label-caps text-accent">{t("roald")}</span>
-          <p className="whitespace-pre-wrap leading-relaxed">
+          <p className="whitespace-pre-wrap text-foreground leading-relaxed">
             {draft || (
               <span className="text-muted-foreground">{t("thinking")}</span>
             )}
@@ -534,22 +538,24 @@ const FinishPanel = ({ interviewId }: { readonly interviewId: string }) => {
   };
 
   return (
-    <section
-      className="flex flex-col gap-3 border-accent border-l-4 pl-4"
-      data-testid="finish"
-    >
-      <p className="font-medium">{t("finishTitle")}</p>
-      <p className="text-muted-foreground">{t("finishBody")}</p>
-      <Button
-        className="self-start"
-        disabled={finishing}
-        onClick={finish}
-        type="button"
+    <div className="shrink-0 border-border border-t py-4">
+      <section
+        className="flex flex-col gap-3 border-accent border-l-4 pl-4"
+        data-testid="finish"
       >
-        {finishing ? t("finishing") : t("finish")}
-      </Button>
-      {failed ? <p role="alert">{t("finishError")}</p> : null}
-    </section>
+        <p className="font-medium">{t("finishTitle")}</p>
+        <p className="text-muted-foreground">{t("finishBody")}</p>
+        <Button
+          className="self-start"
+          disabled={finishing}
+          onClick={finish}
+          type="button"
+        >
+          {finishing ? t("finishing") : t("finish")}
+        </Button>
+        {failed ? <p role="alert">{t("finishError")}</p> : null}
+      </section>
+    </div>
   );
 };
 
@@ -582,7 +588,7 @@ const Composer = ({
   };
   return (
     <form
-      className="sticky bottom-0 flex flex-col gap-2 border-border border-t bg-background pt-4 pb-4"
+      className="flex shrink-0 flex-col gap-2 border-border border-t bg-background pt-3 pb-4"
       onSubmit={(formEvent) => {
         formEvent.preventDefault();
         onSend();
@@ -592,7 +598,7 @@ const Composer = ({
         {t("inputLabel")}
       </label>
       <Textarea
-        className="max-h-60 min-h-24"
+        className="max-h-40 min-h-12 resize-none"
         disabled={disabled}
         id="interview-input"
         maxLength={8000}
@@ -602,11 +608,18 @@ const Composer = ({
         ref={inputRef}
         value={value}
       />
-      <div className="flex items-center justify-end gap-4 sm:justify-between">
-        <span className="hidden text-muted-foreground text-sm sm:inline">
+      <div className="flex items-center justify-between gap-4">
+        <span className="hidden text-muted-foreground text-xs sm:inline">
           {t("hint")}
         </span>
-        <Button disabled={disabled || !value.trim()} type="submit">
+        <span className="text-muted-foreground text-xs sm:hidden">
+          {t("savedNote")}
+        </span>
+        <Button
+          className="h-10 px-4 text-sm"
+          disabled={disabled || !value.trim()}
+          type="submit"
+        >
           {t("send")}
         </Button>
       </div>

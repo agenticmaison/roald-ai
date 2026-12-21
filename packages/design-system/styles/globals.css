@@ -4,8 +4,7 @@
 
 @plugin "@tailwindcss/typography";
 
-/* Light mode only: nothing sets .dark, so shadcn's dark: classes stay off
-   whatever the device prefers. */
+/* Light default, dark via .dark on html. */
 @custom-variant dark (&:is(.dark *));
 
 /*
@@ -24,8 +23,8 @@
  * verb and a confirm step, never red.
  *
  * lib/contrast.test.ts reads this file and checks every text pair for
- * WCAG AA (4.5:1) and every UI boundary for 3:1. Light mode only (Sean,
- * 2026-12-18).
+ * WCAG AA (4.5:1) and every UI boundary for 3:1 in both light (default)
+ * and dark (.dark) themes.
  */
 :root {
   --background: oklch(0.982 0.003 250);
@@ -50,6 +49,29 @@
   --ring: oklch(0.19 0.01 260);
   --overlay: oklch(0.19 0.01 260 / 0.55);
   --radius: 0px;
+}
+
+.dark {
+  --background: oklch(0.19 0.01 260);
+  --foreground: oklch(0.982 0.003 250);
+  --card: oklch(0.19 0.01 260);
+  --card-foreground: oklch(0.982 0.003 250);
+  --popover: oklch(0.215 0.01 260);
+  --popover-foreground: oklch(0.982 0.003 250);
+  --primary: oklch(0.982 0.003 250);
+  --primary-foreground: oklch(0.19 0.01 260);
+  --secondary: oklch(0.255 0.01 260);
+  --secondary-foreground: oklch(0.982 0.003 250);
+  --muted: oklch(0.255 0.01 260);
+  --muted-foreground: oklch(0.74 0.01 260);
+  --accent: #ff7a1a;
+  --accent-foreground: oklch(0.19 0.01 260);
+  --destructive: oklch(0.982 0.003 250);
+  --destructive-foreground: oklch(0.19 0.01 260);
+  --border: oklch(0.34 0.01 260);
+  --input: oklch(0.62 0.01 260);
+  --ring: oklch(0.982 0.003 250);
+  --overlay: oklch(0.08 0.01 260 / 0.7);
 }
 
 @theme inline {
@@ -138,6 +160,9 @@
   html {
     color-scheme: light;
     text-rendering: optimizelegibility;
+  }
+  html.dark {
+    color-scheme: dark;
   }
   body {
     @apply min-h-[100dvh] bg-background font-sans text-base text-foreground;
