@@ -57,10 +57,7 @@ export const BACKOFF_MAX_MS = 60 * 60_000;
 const MAX_ERROR_LENGTH = 1000;
 
 export interface EnqueueOptions {
-  /** Delay before the job may run. Ignored when `runAfter` is set. */
-  delayMs?: number;
   maxAttempts?: number;
-  runAfter?: Date;
 }
 
 /** Adds a job. Pass a transaction client as `db` to enqueue atomically with other writes. */
@@ -70,16 +67,16 @@ export const enqueueJob = async (
   payload: unknown,
   opts: EnqueueOptions = {}
 ): Promise<Job> => {
-  const runAfter = opts.runAfter ?? new Date(Date.now() + (opts.delayMs ?? 0));
+  // Uses the table's DEFAULT now() so run_after is on Postgres's clock,
+  // matching claimJobs's run_after <= now() check even under host/DB clock skew.
   const { rows } = await db.query<JobRow>(
-    `INSERT INTO jobs (kind, payload, max_attempts, run_after)
-     VALUES ($1, $2::jsonb, $3, $4)
+    `INSERT INTO jobs (kind, payload, max_attempts)
+     VALUES ($1, $2::jsonb, $3)
      RETURNING *`,
     [
       kind,
       JSON.stringify(payload ?? null),
       opts.maxAttempts ?? DEFAULT_MAX_ATTEMPTS,
-      runAfter,
     ]
   );
   return toJob(rows[0] as JobRow);

@@ -118,7 +118,11 @@ describe.skipIf(!isLocal)("jobs against local Postgres", () => {
   });
 
   it("does not claim jobs that are not due, or of kinds without a handler", async () => {
-    await enqueueJob(pool, "noop", {}, { delayMs: 60_000 });
+    const delayed = await enqueueJob(pool, "noop", {});
+    await pool.query(
+      "UPDATE jobs SET run_after = now() + interval '1 minute' WHERE id = $1",
+      [delayed.id]
+    );
     await enqueueJob(pool, "unknown_kind", {});
     expect(await claimJobs(pool, { kinds, leaseMs: 1000 })).toEqual([]);
   });

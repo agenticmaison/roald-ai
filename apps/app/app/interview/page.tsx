@@ -14,6 +14,8 @@ import { InterviewChat } from "./interview-chat";
 
 // Signed-in, never cached (engineering conventions).
 export const dynamic = "force-dynamic";
+// A background record update may run in after() (120 s timeout + one retry + DB save).
+export const maxDuration = 300;
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const t = await getTranslations("app.interview");

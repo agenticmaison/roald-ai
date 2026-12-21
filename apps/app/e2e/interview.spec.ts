@@ -589,9 +589,9 @@ test("an interview from invitation to a chosen build", async ({
     .filter((line) => line.kind === "options_ready")
     .map((line) => line.url);
   expect(readyLinks).toEqual([
-    `${E2E.appUrl}/options`,
-    `${E2E.appUrl}/options`,
-    `${E2E.appUrl}/options`,
+    `${E2E.appUrl}/options?locale=en`,
+    `${E2E.appUrl}/options?locale=en`,
+    `${E2E.appUrl}/options?locale=en`,
   ]);
 
   // What was stored: the record, the flag, events, both synthesis rounds,
