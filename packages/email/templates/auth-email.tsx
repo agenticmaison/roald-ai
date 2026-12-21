@@ -23,14 +23,14 @@ const TEXT =
   "Geist, -apple-system, 'Segoe UI', Helvetica, Arial, 'PingFang HK', 'Microsoft JhengHei', sans-serif";
 
 export interface AuthEmailProperties {
-  readonly action: string;
+  readonly action?: string;
   readonly body: string;
-  readonly fallback: string;
+  readonly fallback?: string;
   readonly heading: string;
   readonly ignore: string;
   readonly lang: string;
   readonly preview: string;
-  readonly url: string;
+  readonly url?: string;
   readonly wordmark: string;
 }
 
@@ -78,36 +78,44 @@ export const AuthEmail = ({
         <Text style={{ fontSize: 16, lineHeight: "24px", margin: "0 0 24px" }}>
           {body}
         </Text>
-        <Section>
-          <Button
-            href={url}
-            style={{
-              backgroundColor: INK,
-              borderRadius: 0,
-              color: PAPER,
-              display: "inline-block",
-              fontSize: 16,
-              fontWeight: 600,
-              padding: "14px 24px",
-              textDecoration: "none",
-            }}
-          >
-            {action}
-          </Button>
-        </Section>
-        <Text style={{ color: MUTED, fontSize: 14, margin: "24px 0 4px" }}>
-          {fallback}
-        </Text>
-        <Text
-          style={{
-            color: MUTED,
-            fontSize: 14,
-            margin: 0,
-            wordBreak: "break-all",
-          }}
-        >
-          {url}
-        </Text>
+        {url && action ? (
+          <>
+            <Section>
+              <Button
+                href={url}
+                style={{
+                  backgroundColor: INK,
+                  borderRadius: 0,
+                  color: PAPER,
+                  display: "inline-block",
+                  fontSize: 16,
+                  fontWeight: 600,
+                  padding: "14px 24px",
+                  textDecoration: "none",
+                }}
+              >
+                {action}
+              </Button>
+            </Section>
+            {fallback ? (
+              <Text
+                style={{ color: MUTED, fontSize: 14, margin: "24px 0 4px" }}
+              >
+                {fallback}
+              </Text>
+            ) : null}
+            <Text
+              style={{
+                color: MUTED,
+                fontSize: 14,
+                margin: 0,
+                wordBreak: "break-all",
+              }}
+            >
+              {url}
+            </Text>
+          </>
+        ) : null}
         <Hr style={{ borderColor: INK, borderWidth: 1, margin: "24px 0" }} />
         <Text style={{ color: MUTED, fontSize: 14, margin: 0 }}>{ignore}</Text>
       </Container>

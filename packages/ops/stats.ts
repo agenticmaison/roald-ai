@@ -1,14 +1,9 @@
-// The Stage 1 numbers for the operator dashboard, as pure functions so the
-// rules can be tested: what counts as abandoned, the median active time,
-// where users stop, and the gate (paid deposits).
+// Pure Stage 1 operator helpers: pipeline statuses, active minutes,
+// abandoned rule and deposit paid rule.
 
 /** An interview with no activity for this long, and not finished, is abandoned. */
 export const ABANDONED_AFTER_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The plan's Stage 1 gate: of the 5 to 10 invited users, 3 pay the deposit. */
-export const GATE_INVITED = 10;
-export const GATE_TARGET = 3;
 
 export type Progress = "finished" | "abandoned" | "in_progress";
 
@@ -53,18 +48,6 @@ export const progressOf = (
   return "in_progress";
 };
 
-/** The median, or null for no values. */
-export const median = (values: readonly number[]): number | null => {
-  if (values.length === 0) {
-    return null;
-  }
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1
-    ? (sorted[middle] as number)
-    : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
-};
-
 /** Active seconds as minutes, to one decimal place. */
 export const activeMinutes = (seconds: number): number =>
   Math.round(seconds / 6) / 10;
@@ -73,114 +56,109 @@ export const activeMinutes = (seconds: number): number =>
 export const isPaid = (choice: ChoiceFacts): boolean =>
   choice.status === "invoiced" && choice.paidAt !== null;
 
-export interface Gate {
-  invited: number;
-  met: boolean;
-  paid: number;
-  target: number;
-}
+// ------------------------------------------------------------ unified pipeline
 
-export const gateOf = (choices: readonly ChoiceFacts[]): Gate => {
-  const paid = choices.filter(isPaid).length;
-  return {
-    paid,
-    invited: GATE_INVITED,
-    target: GATE_TARGET,
-    met: paid >= GATE_TARGET,
-  };
+/** Ordered through the funnel, with error statuses beside the stage that failed. */
+export const PIPELINE_STATUSES = [
+  "requested",
+  "preparing",
+  "prep_failed",
+  "send_failed",
+  "invited",
+  "interviewing",
+  "synthesizing",
+  "synthesis_failed",
+  "scoping",
+  "for_review",
+  "invoiced",
+  "paid",
+] as const;
+
+export type PipelineStatus = (typeof PIPELINE_STATUSES)[number];
+
+export const PIPELINE_STATUS_LABEL: Record<PipelineStatus, string> = {
+  requested: "Requested",
+  preparing: "Preparing",
+  prep_failed: "Prep Failed",
+  send_failed: "Send Failed",
+  invited: "Invited",
+  interviewing: "Interviewing",
+  synthesizing: "Synthesizing",
+  synthesis_failed: "Synthesis Failed",
+  scoping: "Scoping",
+  for_review: "For Review",
+  invoiced: "Invoiced",
+  paid: "Paid",
 };
 
-export interface StopPoint {
-  coveredCount: number;
-  messageCount: number;
+export const PIPELINE_STATUS_ORDER: Record<PipelineStatus, number> =
+  Object.fromEntries(
+    PIPELINE_STATUSES.map((status, index) => [status, index])
+  ) as Record<PipelineStatus, number>;
+
+export interface PipelineStatusInput {
+  choice?: ChoiceFacts | null;
+  interview?: {
+    latestSynthesisStatus: string | null;
+    status: InterviewFacts["status"];
+  } | null;
+  invite?: {
+    accepted: boolean;
+    preparation: "preparing" | "ready" | "failed";
+    sending?: boolean;
+    sentAt: Date | null;
+  } | null;
 }
 
-/**
- * Where an unfinished interview stopped: the coverage and message count at
- * its last `left` event, or its current state when it has none.
- */
-export const stopPointOf = (interview: InterviewFacts): StopPoint =>
-  interview.lastLeft ?? {
-    coveredCount: interview.coveredCount,
-    messageCount: interview.messageCount,
-  };
-
-export interface Dashboard {
-  abandoned: number;
-  /** Invited people who set their password. */
-  accepted: number;
-  choicesInvoiced: number;
-  choicesMade: number;
-  finished: number;
-  gate: Gate;
-  inProgress: number;
-  invited: number;
-  /** Median active minutes over finished interviews. */
-  medianActiveMinutesFinished: number | null;
-  /** Median active minutes over every started interview. */
-  medianActiveMinutesStarted: number | null;
-  /** Rounds of options shown, all interviews. */
-  optionRoundsShown: number;
-  /** Interviews shown at least one round of options. */
-  optionsShown: number;
-  started: number;
-  /** Abandoned interviews' message count at the stop, in order. */
-  stopMessageCounts: number[];
-  /** Abandoned interviews by covered count (0 to 5) at the stop. */
-  stopsByCoverage: number[];
-  /** People who joined the waitlist on the public page. */
-  waitlist: number;
-  whatsappOrWechat: number;
-}
-
-export const summarize = (
-  input: {
-    accepted: number;
-    choices: readonly ChoiceFacts[];
-    interviews: readonly InterviewFacts[];
-    invited: number;
-    waitlist: number;
-  },
-  now: Date
-): Dashboard => {
-  const { interviews, choices } = input;
-  const progress = interviews.map((i) => progressOf(i, now));
-  const count = (p: Progress) => progress.filter((x) => x === p).length;
-  const abandoned = interviews.filter((_, i) => progress[i] === "abandoned");
-  const stops = abandoned.map(stopPointOf);
-  const stopsByCoverage = [0, 0, 0, 0, 0, 0];
-  for (const stop of stops) {
-    const bucket = Math.min(5, Math.max(0, stop.coveredCount));
-    stopsByCoverage[bucket] = (stopsByCoverage[bucket] as number) + 1;
+const interviewStage = (
+  interview: NonNullable<PipelineStatusInput["interview"]>
+): PipelineStatus => {
+  if (interview.status !== "complete") {
+    return "interviewing";
   }
-  return {
-    waitlist: input.waitlist,
-    invited: input.invited,
-    accepted: input.accepted,
-    started: interviews.length,
-    finished: count("finished"),
-    abandoned: count("abandoned"),
-    inProgress: count("in_progress"),
-    medianActiveMinutesFinished: nullableMinutes(
-      median(
-        interviews
-          .filter((_, i) => progress[i] === "finished")
-          .map((i) => i.activeSeconds)
-      )
-    ),
-    medianActiveMinutesStarted: nullableMinutes(
-      median(interviews.map((i) => i.activeSeconds))
-    ),
-    stopsByCoverage,
-    stopMessageCounts: stops.map((s) => s.messageCount).sort((a, b) => a - b),
-    optionsShown: interviews.filter((i) => i.optionRounds > 0).length,
-    optionRoundsShown: interviews.reduce((sum, i) => sum + i.optionRounds, 0),
-    choicesMade: choices.length,
-    choicesInvoiced: choices.filter((c) => c.status === "invoiced").length,
-    whatsappOrWechat: interviews.filter((i) => i.needsWhatsappOrWechat).length,
-    gate: gateOf(choices),
-  };
+  if (interview.latestSynthesisStatus === "failed") {
+    return "synthesis_failed";
+  }
+  return interview.latestSynthesisStatus === "complete"
+    ? "scoping"
+    : "synthesizing";
 };
 
-const nullableMinutes = (seconds: number | null): number | null =>
-  seconds === null ? null : activeMinutes(seconds);
+const inviteStage = (
+  invite: NonNullable<PipelineStatusInput["invite"]>
+): PipelineStatus => {
+  if (invite.accepted) {
+    return "interviewing";
+  }
+  if (
+    invite.preparation === "preparing" ||
+    (invite.preparation === "ready" && !invite.sentAt && invite.sending)
+  ) {
+    return "preparing";
+  }
+  if (invite.preparation === "failed" && !invite.sentAt) {
+    return "prep_failed";
+  }
+  return invite.sentAt ? "invited" : "send_failed";
+};
+
+/** Derives one unified funnel status from a person's latest state. */
+export const pipelineStatusOf = ({
+  choice,
+  interview,
+  invite,
+}: PipelineStatusInput): PipelineStatus => {
+  if (choice) {
+    if (isPaid(choice)) {
+      return "paid";
+    }
+    return choice.status === "invoiced" ? "invoiced" : "for_review";
+  }
+  if (interview) {
+    return interviewStage(interview);
+  }
+  if (invite) {
+    return inviteStage(invite);
+  }
+  return "requested";
+};

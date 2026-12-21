@@ -5,7 +5,11 @@ import {
 } from "@repo/internationalization";
 import { z } from "zod";
 
+/** Opaque UUID capability issued only for a newly created waitlist row. */
+export const WAITLIST_COOKIE = "roald_waitlist_id";
+
 const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const uuidSchema = z.uuid();
 
 // Left blank means null. The lengths match the waitlist table's checks.
 const optional = (max: number) =>
@@ -16,7 +20,6 @@ const optional = (max: number) =>
     .transform((value) => value || null);
 
 const detailsSchema = z.object({
-  email: emailSchema,
   name: optional(200),
   phone: optional(50),
   website: optional(2048),
@@ -42,6 +45,10 @@ export const parseEntry = (form: FormData): WaitlistEntry | null => {
   };
 };
 
+/** Validates the waitlist row UUID from the cookie. */
+export const parseWaitlistId = (value: string | undefined): string | null =>
+  uuidSchema.safeParse(value ?? "").data ?? null;
+
 /** Reads the optional details asked for after joining. */
 export const parseDetails = (form: FormData): WaitlistDetails | null =>
   detailsSchema.safeParse(Object.fromEntries(form)).data ?? null;
@@ -49,7 +56,7 @@ export const parseDetails = (form: FormData): WaitlistDetails | null =>
 export interface JoinState {
   /** As typed, so a failed attempt doesn't clear the field. */
   readonly email: string;
-  readonly status: "idle" | "invalid" | "error" | "joined";
+  readonly status: "idle" | "invalid" | "error";
 }
 
 export interface DetailsState {

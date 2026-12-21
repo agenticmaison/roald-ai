@@ -1,5 +1,6 @@
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { cn } from "@repo/design-system/lib/utils";
+import { PIPELINE_STATUS_LABEL, type PipelineStatus } from "@repo/ops/stats";
 import { formatHkd } from "@repo/scope";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -16,10 +17,7 @@ export const opsMetadata = (title: string): Metadata => ({
 });
 
 const NAV = [
-  { href: "/ops", label: "Gate" },
-  { href: "/ops/waitlist", label: "Waitlist" },
-  { href: "/ops/invites", label: "Invites" },
-  { href: "/ops/interviews", label: "Interviews" },
+  { href: "/ops", label: "Pipeline" },
   { href: "/ops/usage", label: "Usage" },
 ] as const;
 
@@ -220,8 +218,23 @@ export const hkd = (amount: number): string => formatHkd(amount, "en");
 export const usd = (amount: number, digits = 2): string =>
   `US$${amount.toFixed(digits)}`;
 
-export const minutes = (value: number | null): string =>
-  value === null ? "—" : `${value} min`;
+const STATUS_TONE: Partial<Record<PipelineStatus, "accent" | "ink">> = {
+  prep_failed: "accent",
+  send_failed: "accent",
+  synthesis_failed: "accent",
+  for_review: "accent",
+  paid: "ink",
+};
+
+export const PipelineStatusTag = ({
+  status,
+}: {
+  readonly status: PipelineStatus;
+}) => (
+  <Tag tone={STATUS_TONE[status] ?? "plain"}>
+    {PIPELINE_STATUS_LABEL[status]}
+  </Tag>
+);
 
 export const int = (value: number): string =>
   new Intl.NumberFormat("en-HK").format(value);

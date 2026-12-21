@@ -30,7 +30,6 @@ const INVITE_PAGE = /\/ops\/invites\/(?!new)/;
 const OPENING =
   /Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong\./;
 const SIGN_IN = /\/sign-in$/;
-const COPY_EMAILS = /Copy all \d+ emails/;
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
 const HOST = "acme-trading.localhost";
@@ -155,53 +154,55 @@ test("an interview from invitation to a chosen build", async ({
   await accept(ops, printed.match(INVITE_LINK)?.[0] as string);
   await ops.waitForURL("**/ops");
 
-  // Someone on the waitlist: the invitation starts from what they left.
+  // Someone on the waitlist: open from the unified pipeline, then invite.
   await db.query(
     "INSERT INTO waitlist (email, locale, website) VALUES ($1, 'en', $2)",
     [email, E2E.siteUrl]
   );
-  await ops.goto("/ops/waitlist");
-  const waiting = ops.getByTestId("waitlist-row").filter({ hasText: email });
-  await waiting.getByRole("link", { name: "Invite" }).click();
+  await ops.goto("/ops");
+  const waiting = ops.getByTestId("pipeline-row").filter({ hasText: email });
+  await expect(waiting).toContainText("Requested");
+  await waiting.getByRole("link", { name: email }).click();
+  await ops.waitForURL("**/ops/waitlist/*");
+  await ops.getByRole("link", { name: "Invite" }).click();
   await ops.waitForURL("**/ops/invites/new?from=*");
   await expect(ops.getByLabel("Email")).toHaveValue(email);
   await expect(ops.getByLabel("Business website")).toHaveValue(E2E.siteUrl);
-  const prepare = ops.getByRole("button", { name: "Prepare" });
-  await prepare.click();
+  const inviteBtn = ops.getByRole("button", { name: "Invite" });
+  await inviteBtn.click();
   await expect(ops.getByText("Fill this in.")).toBeVisible();
   await ops.getByLabel("Business name").fill("Acme Trading");
   await ops.getByLabel("Team size").selectOption("6-20");
   await ops.getByLabel("Their role").selectOption("owner");
-  await prepare.click();
+  await inviteBtn.click();
 
-  // Roald reads the local website and searches; then the operator edits what
-  // he wrote. Nothing has been emailed yet.
+  // Roald prepares from the website and search, then automatically emails the invite.
   await ops.waitForURL((url) => INVITE_PAGE.test(url.pathname));
-  const openingBox = ops.getByLabel("Roald's opening message");
-  await expect(openingBox).toHaveValue(OPENING, { timeout: 30_000 });
+  await expect(ops.getByTestId("opening")).toContainText(OPENING, {
+    timeout: 30_000,
+  });
   await expect(ops.getByTestId("findings")).toContainText(
     "Kitchen equipment suppliers in Hong Kong"
   );
-  expect(inviteLinks()).toEqual([]);
+  await expect.poll(() => inviteLinks().length, { timeout: 30_000 }).toBe(1);
   await ops.screenshot({
     path: `${OPS_SHOTS}/invite-desktop.png`,
     fullPage: true,
     style: HIDE_DEV,
   });
+  // Optional edit before the interview starts still works via the collapsible form.
+  await ops.getByText("View or edit opening & question bank").click();
+  const openingBox = ops.getByLabel("Roald's opening message");
   await openingBox.fill(`${await openingBox.inputValue()} Take your time.`);
   const bankBox = ops.getByLabel("Question bank");
   await bankBox.fill(`${await bankBox.inputValue()}\n- Who covers sick days?`);
-  await ops.getByRole("button", { name: "Send invite" }).click();
-  await expect(ops.getByText("Sent.")).toBeVisible();
-  await expect.poll(() => inviteLinks().length).toBe(1);
-
-  // Sending again leaves the first link working until one is used.
   await ops.getByRole("button", { name: "Save and send again" }).click();
+  await expect(ops.getByText("Sent.")).toBeVisible();
   await expect.poll(() => inviteLinks().length).toBe(2);
   const [firstLink, link] = inviteLinks() as [string, string];
-  await ops.goto("/ops/invites");
-  const invited = ops.getByTestId("invite-row").filter({ hasText: email });
-  await expect(invited).toContainText("Waiting for them");
+  await ops.goto("/ops");
+  const invited = ops.getByTestId("pipeline-row").filter({ hasText: email });
+  await expect(invited).toContainText("Invited");
 
   // Nobody gets in without it, and nobody can make their own account.
   await page.goto("/interview");
@@ -698,10 +699,7 @@ test("an interview from invitation to a chosen build", async ({
   // and route is a plain 404.
   for (const path of [
     "/ops",
-    "/ops/waitlist",
-    "/ops/invites",
     "/ops/invites/new",
-    "/ops/interviews",
     `/ops/interviews/${interviewId}`,
     "/ops/usage",
   ]) {
@@ -727,16 +725,12 @@ test("an interview from invitation to a chosen build", async ({
     expect(response.status(), path).toBe(404);
   }
 
-  // The gate before Sean marks anything.
+  // The interview, from the unified pipeline (currently For Review).
   await ops.goto("/ops");
-  await expect(ops.getByTestId("gate-paid")).toHaveText("0");
-
-  // The interview, from the list.
-  await ops.goto("/ops/interviews");
-  const row = ops.getByTestId("interview-row").filter({ hasText: HOST });
+  const row = ops.getByTestId("pipeline-row").filter({ hasText: email });
   await expect(row).toContainText("Acme Trading");
-  await expect(row).toContainText("Yes");
-  await row.getByRole("link", { name: "Acme Trading" }).click();
+  await expect(row).toContainText("For Review");
+  await row.getByRole("link", { name: email }).click();
   await ops.waitForURL(`**/ops/interviews/${interviewId}`);
   await expect(ops.getByTestId("interview-facts")).toContainText(email);
   await expect(ops.getByTestId("transcript")).toContainText(
@@ -869,11 +863,10 @@ test("an interview from invitation to a chosen build", async ({
   });
   expect(locked.status()).toBeGreaterThanOrEqual(400);
 
-  // The gate: 1 of 10 paid.
+  // The unified pipeline now shows Paid.
   await ops.goto("/ops");
-  await expect(ops.getByTestId("gate-paid")).toHaveText("1");
-  await expect(ops.getByTestId("gate")).toContainText("1 of 10 paid");
-  await expect(ops.getByTestId("funnel")).toContainText("WhatsApp / WeChat");
+  const paidRow = ops.getByTestId("pipeline-row").filter({ hasText: email });
+  await expect(paidRow).toContainText("Paid");
   await expectAligned(ops, true);
   await ops.screenshot({
     path: `${OPS_SHOTS}/dashboard-desktop.png`,
@@ -887,16 +880,9 @@ test("an interview from invitation to a chosen build", async ({
   });
   await ops.setViewportSize({ width: 1440, height: 1000 });
 
-  await ops.goto("/ops/waitlist");
-  await expect(ops.getByRole("button", { name: COPY_EMAILS })).toBeVisible();
-  await expect(waiting).toContainText("Accepted");
-
   await ops.goto("/ops/usage");
   await expect(ops.getByTestId("per-interview")).toContainText(HOST);
   await expect(ops.getByTestId("model-purpose")).toContainText("synthesis");
-  await expect(ops.getByTestId("search-purpose")).toContainText(
-    "system_connection_docs"
-  );
   await ops.screenshot({
     path: `${OPS_SHOTS}/usage-desktop.png`,
     fullPage: true,

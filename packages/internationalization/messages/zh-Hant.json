@@ -23,14 +23,7 @@
     },
     "hero": {
       "title": "按你業務運作方式打造的軟件",
-      "intro": "為香港的老闆和部門主管而設。我們的 AI 訪談員 <roald>Roald</roald> 會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。你揀一個。",
-      "factsLabel": "訪談",
-      "facts": {
-        "chat": "文字對話",
-        "length": "30 至 45 分鐘",
-        "language": "英文或中文",
-        "resume": "可暫停，稍後繼續"
-      }
+      "intro": "為香港的老闆和部門主管而設。我們的 AI 訪談員 <roald>Roald</roald> 會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。你揀一個。"
     },
     "steps": {
       "title": "由訪談到正式運作",
@@ -80,16 +73,17 @@
       "invalid": "請輸入有效的電郵地址。",
       "error": "出現問題。請再試一次，或直接電郵給我們。",
       "joinedTitle": "你已加入候補名單。",
-      "joinedBody": "輪到你時，我們會以電郵寄出邀請。",
-      "detailsTitle": "讓 Roald 先認識你的業務",
-      "detailsBody": "全部選填。資料只會用於聯絡你和準備你的訪談。",
+      "joinedBody": "我們很快會聯絡你。",
+      "detailsTitle": "讓我們更了解你的業務",
+      "detailsBody": "全部選填。提供多一點資料有助我們為接下來的交流做好準備。",
       "name": "你的姓名",
       "phone": "電話號碼",
       "website": "業務網站",
       "websiteHint": "例如 example.com.hk",
       "save": "儲存資料",
       "saving": "儲存中…",
-      "savedBody": "多謝，我們已收到你的資料。輪到你時，我們會以電郵寄出邀請。"
+      "savedBody": "多謝，我們已儲存你的資料。我們很快會聯絡你。",
+      "backHome": "返回首頁"
     },
     "contact": {
       "title": "與真人聯絡",
@@ -307,6 +301,13 @@
       "body": "Roald 已把你的訪談整理成三個我們可以為你建立的項目，每個都附範圍和價格。",
       "action": "查看你的方案",
       "ignore": "你收到此電郵，是因為你完成了 Roald 的訪談。"
+    },
+    "waitlistJoined": {
+      "subject": "你已加入 Roald 候補名單",
+      "preview": "我們很快會聯絡你。",
+      "heading": "你已加入候補名單",
+      "body": "感謝你對 Roald 的興趣。我們很快會聯絡你並交代下一步。",
+      "ignore": "如你沒有加入候補名單，請忽略此電郵。"
     }
   },
   "errors": {

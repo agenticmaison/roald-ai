@@ -12,6 +12,30 @@ export const INVITE_DAYS = 7;
 const PREFIX = "reset-password:";
 
 /**
+ * An unexpired invitation token already issued for this user (with at least a
+ * day left), or null. Lets automatic initial delivery retries send the exact
+ * same link and HTML under a stable provider idempotency key.
+ */
+export const findActiveInviteToken = async (
+  db: Queryable,
+  userId: string
+): Promise<string | null> => {
+  const { rows } = await db.query<{ token: string }>(
+    `SELECT split_part(v."identifier", ':', 2) AS token
+       FROM "verification" v
+       JOIN "user" u ON u."id" = v."value"
+      WHERE v."value" = $1
+        AND NOT u."emailVerified"
+        AND v."identifier" LIKE '${PREFIX}%'
+        AND v."expiresAt" > now() + interval '1 day'
+      ORDER BY v."createdAt" DESC
+      LIMIT 1`,
+    [userId]
+  );
+  return rows[0]?.token ?? null;
+};
+
+/**
  * A new link token for the user, or null once they have set a password. Links
  * sent before it keep working until then, so an email that fails to send
  * doesn't cost them the one they have.

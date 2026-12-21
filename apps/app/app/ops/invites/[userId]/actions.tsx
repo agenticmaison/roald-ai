@@ -86,6 +86,34 @@ export const FailedActions = ({
   );
 };
 
+/** Send or resend an already-prepared invite without editing its text. */
+export const SendActions = ({
+  expired,
+  sent,
+  userId,
+}: {
+  readonly expired: boolean;
+  readonly sent: boolean;
+  readonly userId: string;
+}) => {
+  const { busy, message, run } = useAction();
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        disabled={busy}
+        onClick={() => run(() => sendInvite(userId))}
+        type="button"
+        variant={sent && !expired ? "outline" : "default"}
+      >
+        {sent ? "Resend invite" : "Send invite"}
+      </Button>
+      <p aria-live="polite" className="text-sm">
+        {message}
+      </p>
+    </div>
+  );
+};
+
 /** Looks for the result every few seconds while Roald prepares. */
 export const Waiting = ({
   stuck,
@@ -105,7 +133,7 @@ export const Waiting = ({
       <p aria-live="polite">
         {stuck
           ? "This is taking too long. Something went wrong."
-          : "Roald is reading the website and searching the web. This takes a minute or two, and you can leave this page."}
+          : "Roald is reading the website, preparing the interview, and will email the invite once ready. You can leave this page."}
       </p>
       {stuck ? (
         <Button

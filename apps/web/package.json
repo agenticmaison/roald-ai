@@ -14,6 +14,7 @@
     "@repo/design-system": "workspace:*",
     "@repo/email": "workspace:*",
     "@repo/internationalization": "workspace:*",
+    "@repo/jobs": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/seo": "workspace:*",
     "@t3-oss/env-nextjs": "0.13.11",

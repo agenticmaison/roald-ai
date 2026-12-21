@@ -1,9 +1,6 @@
-import { registerInterviewJobs } from "@repo/interview/server";
 import { handleCronRequest } from "@repo/jobs";
-import { registerSynthesisJobs } from "@repo/synthesis/server";
-
-registerInterviewJobs();
-registerSynthesisJobs();
+// Side-effect import: registers every background job kind once.
+import "@/lib/interview";
 
 // Vercel Cron calls this every minute (vercel.json) with
 // `Authorization: Bearer $CRON_SECRET`. There is no user session here: the

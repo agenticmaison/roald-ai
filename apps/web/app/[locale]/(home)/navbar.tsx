@@ -7,8 +7,8 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 
 const links = [
-  { href: "#steps", key: "steps" },
-  { href: "#contact", key: "contact" },
+  { href: "/#steps", key: "steps" },
+  { href: "/#contact", key: "contact" },
 ] as const;
 
 // The orange bar, always in reach: who this is, where to go on the page, the
@@ -30,12 +30,12 @@ export const Navbar = ({ signInUrl }: { readonly signInUrl: string }) => {
             <ul className="flex items-center gap-6">
               {links.map((link) => (
                 <li key={link.key}>
-                  <a
+                  <Link
                     className="inline-flex min-h-11 items-center font-medium underline-offset-4 hover:underline"
                     href={link.href}
                   >
                     {t(link.key)}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -15,13 +15,13 @@ export const opsStore = (): OpsStore => {
 const TRAILING_SLASH = /\/$/;
 
 /** Emails an invited person their link to set a password. */
-export const sendInvite = async ({
-  email,
-  locale,
-  token,
-}: InviteLink): Promise<void> => {
+export const sendInvite = async (
+  { email, locale, token }: InviteLink,
+  opts?: { idempotencyKey?: string }
+): Promise<void> => {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   await sendAuthEmail({
+    idempotencyKey: opts?.idempotencyKey,
     kind: "invite",
     locale,
     to: email,

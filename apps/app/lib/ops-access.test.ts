@@ -49,13 +49,11 @@ const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 // until it is added here (and so checked).
 const PAGES = [
   "app/ops/interviews/[id]/page.tsx",
-  "app/ops/interviews/page.tsx",
   "app/ops/invites/[userId]/page.tsx",
   "app/ops/invites/new/page.tsx",
-  "app/ops/invites/page.tsx",
   "app/ops/page.tsx",
   "app/ops/usage/page.tsx",
-  "app/ops/waitlist/page.tsx",
+  "app/ops/waitlist/[id]/page.tsx",
 ];
 const ROUTES = [
   "app/api/ops/choice/route.ts",

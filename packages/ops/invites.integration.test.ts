@@ -7,6 +7,7 @@ import {
   createPgPreparationStore,
   createPgStore,
   PREPARE_INVITE_JOB,
+  SEND_INVITE_JOB,
 } from "@repo/interview/store";
 import { Client, type Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -108,21 +109,35 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     expect(
       await store.createInvite(invite("owner@acme.hk"), "sean@example.com")
     ).toBeNull();
-    expect(await store.listInvites()).toMatchObject([
+    expect(await store.listPipeline()).toMatchObject([
       {
-        userId,
         email: "owner@acme.hk",
         businessName: "Acme",
-        role: null,
-        staffCount: null,
-        accepted: false,
-        sentAt: null,
+        status: "preparing",
+        href: `/ops/invites/${userId}`,
       },
     ]);
+    expect(await store.inviteDetail(userId as string)).toMatchObject({
+      userId,
+      email: "owner@acme.hk",
+      businessName: "Acme",
+      role: null,
+      staffCount: null,
+      accepted: false,
+      sentAt: null,
+    });
   });
 
+  const userIdOf = async (email: string) => {
+    const { rows } = await pool.query<{ id: string }>(
+      'SELECT id FROM "user" WHERE email = $1',
+      [email]
+    );
+    return rows[0]?.id as string;
+  };
+
   it("can't be sent or edited until Roald has prepared", async () => {
-    const userId = (await store.listInvites())[0]?.userId as string;
+    const userId = await userIdOf("owner@acme.hk");
     const preparations = createPgPreparationStore(pool);
     const jobs = await pool.query("SELECT payload FROM jobs WHERE kind = $1", [
       PREPARE_INVITE_JOB,
@@ -144,6 +159,31 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     await pool.query("UPDATE invites SET sent_at = NULL");
     expect(await store.prepareAgain(userId)).toBe(true);
     expect(await preparations.savePreparation(userId, PREPARED)).toBe(true);
+    // Saving preparation atomically enqueues automatic delivery and blocks manual overlap.
+    const sendJobs = await pool.query(
+      "SELECT payload FROM jobs WHERE kind = $1 AND status = 'queued'",
+      [SEND_INVITE_JOB]
+    );
+    expect(sendJobs.rows).toEqual([{ payload: { userId } }]);
+    expect(await store.listPipeline()).toMatchObject([
+      { email: "owner@acme.hk", status: "preparing" },
+    ]);
+    expect(await store.issueInviteLink(userId)).toBeNull();
+    const firstAuto = await store.issueInitialInviteLink(userId);
+    expect(firstAuto).toMatchObject({
+      email: "owner@acme.hk",
+      locale: "zh-Hant",
+    });
+    // A retry before sent_at is recorded reuses the exact same token so the
+    // provider idempotency key sees an identical email payload.
+    expect(await store.issueInitialInviteLink(userId)).toEqual(firstAuto);
+    // Once automatic delivery fails, manual send becomes available and status shows send_failed.
+    await pool.query("UPDATE jobs SET status = 'failed' WHERE kind = $1", [
+      SEND_INVITE_JOB,
+    ]);
+    expect(await store.listPipeline()).toMatchObject([
+      { email: "owner@acme.hk", status: "send_failed" },
+    ]);
     // A second run that finishes late changes nothing.
     expect(await preparations.savePreparation(userId, null)).toBe(false);
     expect(await store.savePreparation(userId, edits)).toBe(true);
@@ -152,13 +192,14 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
       ...edits,
       preparation: "ready",
       interviewId: null,
+      sending: false,
       stuck: false,
     });
     expect(await store.inviteDetail("nobody")).toBeNull();
   });
 
   it("sets the password once, and every link sent stops working", async () => {
-    const userId = (await store.listInvites())[0]?.userId as string;
+    const userId = await userIdOf("owner@acme.hk");
     const first = (await store.issueInviteLink(userId))?.token as string;
     const link = await store.issueInviteLink(userId);
     expect(link).toMatchObject({ email: "owner@acme.hk", locale: "zh-Hant" });
@@ -167,17 +208,16 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     expect(await inviteEmail(pool, first)).toBe("owner@acme.hk");
     expect(await inviteEmail(pool, second)).toBe("owner@acme.hk");
     await store.markInviteSent(userId);
-    expect(await store.listInvites()).toMatchObject([
-      { accepted: false, expired: false, sentAt: expect.any(Date) },
+    expect(await store.listPipeline()).toMatchObject([
+      { email: "owner@acme.hk", status: "invited" },
     ]);
     await expect(signIn("owner@acme.hk")).rejects.toThrow();
 
     await accept(second);
     expect((await signIn("owner@acme.hk")).user.email).toBe("owner@acme.hk");
-    expect(await store.dashboardInput()).toMatchObject({
-      invited: 1,
-      accepted: 1,
-    });
+    expect(await store.listPipeline()).toMatchObject([
+      { email: "owner@acme.hk", status: "interviewing" },
+    ]);
     for (const used of [first, second]) {
       await expect(accept(used)).rejects.toThrow();
       expect(await inviteEmail(pool, used)).toBeNull();
@@ -187,6 +227,9 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
 
   it("closes the invitation when they get in through “Forgot your password?”", async () => {
     const userId = await prepared("forgot@acme.hk");
+    await pool.query("UPDATE jobs SET status = 'failed' WHERE kind = $1", [
+      SEND_INVITE_JOB,
+    ]);
     const forgot = () =>
       auth.api.requestPasswordReset({ body: { email: "forgot@acme.hk" } });
     // No way in before the invitation goes out.
@@ -217,18 +260,23 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
 
   it("refuses an expired link", async () => {
     const userId = await prepared("late@acme.hk");
+    await pool.query("UPDATE jobs SET status = 'failed' WHERE kind = $1", [
+      SEND_INVITE_JOB,
+    ]);
     const link = await store.issueInviteLink(userId);
     await store.markInviteSent(userId);
     await pool.query(`UPDATE "verification" SET "expiresAt" = now()`);
     await pool.query("UPDATE invites SET sent_at = now() - interval '8 days'");
     expect(await inviteEmail(pool, link?.token as string)).toBeNull();
-    expect((await store.listInvites())[0]).toMatchObject({ expired: true });
+    expect(await store.inviteDetail(userId)).toMatchObject({ expired: true });
   });
 
   it("starts the interview from what was prepared, and then locks it", async () => {
-    const userId = (await store.listInvites()).find(
-      (i) => i.email === "owner@acme.hk"
-    )?.userId as string;
+    const { rows: ownerRows } = await pool.query<{ id: string }>(
+      'SELECT id FROM "user" WHERE email = $1',
+      ["owner@acme.hk"]
+    );
+    const userId = ownerRows[0]?.id as string;
     const interviews = createPgStore(pool);
     const { rows } = await pool.query<{ id: string }>(
       "SELECT id FROM businesses WHERE owner_user_id = $1",
@@ -292,24 +340,31 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     ).rejects.toThrow();
   });
 
-  it("shows who on the waitlist is invited and who came in", async () => {
-    await pool.query(
+  it("combines waitlist, invites and interviews into one pipeline", async () => {
+    const { rows: inserted } = await pool.query<{ id: string; email: string }>(
       `INSERT INTO waitlist (email, locale) VALUES
-         ('owner@acme.hk', 'en'), ('late@acme.hk', 'en'), ('new@acme.hk', 'en')`
+         ('owner@acme.hk', 'en'), ('late@acme.hk', 'en'), ('new@acme.hk', 'en')
+       RETURNING id, email`
     );
-    const entries = await store.listWaitlist();
-    expect(await store.waitlistEntry(entries[0]?.id as string)).toMatchObject({
-      email: entries[0]?.email,
+    const newId = inserted.find((r) => r.email === "new@acme.hk")?.id as string;
+    expect(await store.waitlistDetail(newId)).toMatchObject({
+      email: "new@acme.hk",
       name: null,
+      userId: null,
     });
-    expect(await store.waitlistEntry("not-an-id")).toBeNull();
-    expect(entries.every((e) => e.inviteToSend === null)).toBe(true);
+    expect(await store.waitlistDetail("not-an-id")).toBeNull();
+
+    const pipeline = await store.listPipeline();
     expect(
-      Object.fromEntries(entries.map((e) => [e.email, [e.invited, e.accepted]]))
-    ).toEqual({
-      "owner@acme.hk": [true, true],
-      "late@acme.hk": [true, false],
-      "new@acme.hk": [false, false],
+      Object.fromEntries(pipeline.map((row) => [row.email, row.status]))
+    ).toMatchObject({
+      "owner@acme.hk": "interviewing",
+      "late@acme.hk": "invited",
+      "new@acme.hk": "requested",
     });
+    // Waitlist entries that already have an account are deduplicated into one row.
+    expect(
+      pipeline.filter((row) => row.email === "owner@acme.hk")
+    ).toHaveLength(1);
   });
 });

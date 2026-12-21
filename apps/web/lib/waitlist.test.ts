@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDetails, parseEntry } from "./waitlist";
+import { parseDetails, parseEntry, parseWaitlistId } from "./waitlist";
 
 const form = (fields: Record<string, string>) => {
   const data = new FormData();
@@ -31,12 +31,21 @@ describe("parseEntry", () => {
   });
 });
 
+describe("parseWaitlistId", () => {
+  it("accepts only UUIDs", () => {
+    expect(parseWaitlistId("6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e")).toBe(
+      "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e"
+    );
+    expect(parseWaitlistId("owner@example.com")).toBeNull();
+    expect(parseWaitlistId(undefined)).toBeNull();
+  });
+});
+
 describe("parseDetails", () => {
-  const blank = { email: "a@b.co", name: "", phone: " ", website: "" };
+  const blank = { name: "", phone: " ", website: "" };
 
   it("reads blanks as null, because every detail is optional", () => {
     expect(parseDetails(form(blank))).toEqual({
-      email: "a@b.co",
       name: null,
       phone: null,
       website: null,
@@ -46,8 +55,7 @@ describe("parseDetails", () => {
     );
   });
 
-  it("rejects a bad email or a detail that's too long for the table", () => {
-    expect(parseDetails(form({ ...blank, email: "nope" }))).toBeNull();
+  it("rejects a detail that's too long for the table", () => {
     expect(parseDetails(form({ ...blank, phone: "1".repeat(51) }))).toBeNull();
   });
 });

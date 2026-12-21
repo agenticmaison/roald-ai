@@ -101,7 +101,7 @@ export const InviteForm = ({
       <FormField
         defaultValue={website}
         error={errorOf("website")}
-        hint="Roald reads it and searches the web before you send the invite."
+        hint="Roald reads it, prepares the interview, and emails the invite automatically."
         inputMode="url"
         label="Business website"
         name="website"
@@ -150,7 +150,7 @@ export const InviteForm = ({
         />
       ) : null}
       <Button className="self-start" disabled={busy} type="submit">
-        {busy ? "Starting…" : "Prepare"}
+        {busy ? "Inviting…" : "Invite"}
       </Button>
     </form>
   );

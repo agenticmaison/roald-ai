@@ -47,8 +47,6 @@ const steps = [
   "live",
 ] as const;
 
-const facts = ["chat", "length", "language", "resume"] as const;
-
 const Section = ({
   id,
   title,
@@ -103,18 +101,6 @@ const Home = async ({ params }: HomeProps) => {
             })}
           </p>
           <WaitlistForm />
-          <div className="flex flex-col gap-2">
-            <h2 className="label-caps text-muted-foreground">
-              {t("hero.factsLabel")}
-            </h2>
-            <ul className="flex flex-wrap gap-x-6 gap-y-1">
-              {facts.map((fact) => (
-                <li className="label-caps" key={fact}>
-                  {t(`hero.facts.${fact}`)}
-                </li>
-              ))}
-            </ul>
-          </div>
         </section>
 
         <Section id="steps" title={t("steps.title")}>

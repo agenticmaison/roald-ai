@@ -98,3 +98,50 @@ describe("sendNoticeEmail without RESEND_TOKEN", () => {
     expect(line).not.toContain("owner@example.com");
   });
 });
+
+describe("sendWaitlistEmail", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("logs a dev notice without the address when RESEND_TOKEN is unset", async () => {
+    vi.stubEnv("RESEND_TOKEN", "");
+    vi.stubEnv("NODE_ENV", "development");
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const { sendWaitlistEmail } = await import("./send");
+
+    await sendWaitlistEmail({ locale: "en", to: "owner@example.com" });
+
+    const line = info.mock.calls[0]?.[0] as string;
+    expect(JSON.parse(line)).toEqual({
+      level: "info",
+      msg: "email.dev_notice",
+      kind: "waitlist_joined",
+      locale: "en",
+    });
+    expect(line).not.toContain("owner@example.com");
+  });
+
+  it("sends a linkless confirmation email through Resend", async () => {
+    vi.stubEnv("RESEND_TOKEN", "re_test_token");
+    vi.stubEnv("RESEND_FROM", "roald@example.com");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "email_2" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    const { sendWaitlistEmail } = await import("./send");
+
+    await sendWaitlistEmail({ locale: "en", to: "owner@example.com" });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as {
+      html: string;
+      subject: string;
+    };
+    expect(body.subject).toBe("You've joined the Roald waitlist");
+    expect(body.html).toContain("You&#x27;ve joined the waitlist");
+  });
+});

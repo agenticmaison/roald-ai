@@ -47,10 +47,18 @@ export const registerInterviewJobs = (): void => {
           signal: ctx.signal,
           lastAttempt: ctx.job.attempts >= ctx.job.maxAttempts,
         },
-        { complete, search, store: createPgPreparationStore(getPool()) }
+        {
+          complete,
+          search,
+          store: createPgPreparationStore(getPool()),
+        }
       )
     );
   }
 };
 
-export { SYNTHESIS_JOB, WEBSITE_READ_JOB } from "./store";
+export {
+  SEND_INVITE_JOB,
+  SYNTHESIS_JOB,
+  WEBSITE_READ_JOB,
+} from "./store";

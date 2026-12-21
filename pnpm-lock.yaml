@@ -330,6 +330,9 @@ importers:
       '@repo/internationalization':
         specifier: workspace:*
         version: link:../../packages/internationalization
+      '@repo/jobs':
+        specifier: workspace:*
+        version: link:../../packages/jobs
       '@repo/next-config':
         specifier: workspace:*
         version: link:../../packages/next-config

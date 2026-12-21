@@ -23,14 +23,7 @@
     },
     "hero": {
       "title": "Software built around how your business runs",
-      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you. You pick one.",
-      "factsLabel": "The interview",
-      "facts": {
-        "chat": "Typed chat",
-        "length": "30–45 minutes",
-        "language": "English or Chinese",
-        "resume": "Stop and pick up later"
-      }
+      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you. You pick one."
     },
     "steps": {
       "title": "From interview to running build",
@@ -79,17 +72,18 @@
       "privacy": "We use your email only to contact you about Roald.",
       "invalid": "Enter a valid email address.",
       "error": "Something went wrong. Try again, or email us.",
-      "joinedTitle": "You're on the waitlist.",
-      "joinedBody": "We'll email you an invitation when it's your turn.",
-      "detailsTitle": "Help Roald get to know your business",
-      "detailsBody": "All optional. We use these only to contact you and to prepare your interview.",
+      "joinedTitle": "You've joined the waitlist.",
+      "joinedBody": "We'll contact you soon.",
+      "detailsTitle": "Help us learn more about your business",
+      "detailsBody": "All optional. Sharing a few details helps us prepare for our conversation with you.",
       "name": "Your name",
       "phone": "Phone number",
       "website": "Business website",
       "websiteHint": "For example example.com.hk",
       "save": "Save details",
       "saving": "Saving…",
-      "savedBody": "Thanks, we have your details too. We'll email you an invitation when it's your turn."
+      "savedBody": "Thanks, we've saved your details. We'll contact you soon.",
+      "backHome": "Back to home"
     },
     "contact": {
       "title": "Talk to a person",
@@ -307,6 +301,13 @@
       "body": "Roald has turned your interview into three things we could build for you, each with its scope and price.",
       "action": "See your options",
       "ignore": "You're getting this email because you finished an interview with Roald."
+    },
+    "waitlistJoined": {
+      "subject": "You've joined the Roald waitlist",
+      "preview": "We'll contact you soon.",
+      "heading": "You've joined the waitlist",
+      "body": "Thanks for your interest in Roald. We'll contact you soon with next steps.",
+      "ignore": "If you didn't join the waitlist, you can ignore this email."
     }
   },
   "errors": {

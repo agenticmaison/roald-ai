@@ -16,11 +16,11 @@ const NewInvitePage = async ({ searchParams }: NewInviteProperties) => {
   const operator = await requireOperator();
   logOps(operator, "view", { page: "new_invite" });
   const { from } = await searchParams;
-  const entry = from ? await opsStore().waitlistEntry(from) : null;
+  const entry = from ? await opsStore().waitlistDetail(from) : null;
 
   return (
     <OpsShell
-      current="/ops/invites"
+      current="/ops"
       label={entry ? "From the waitlist, as typed there" : undefined}
       title="Invite someone"
     >

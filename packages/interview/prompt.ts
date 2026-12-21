@@ -100,8 +100,8 @@ const COVERAGE_LABEL: Record<keyof Coverage, string> = {
 
 /** What the opening message says, whoever is asked for it. */
 export const OPENING_BRIEF = [
-  "Say in two to four plain sentences what you understood about the business from its website and the known facts, so the user can correct you. If the website could not be read, say so plainly and that you will ask instead.",
-  "Then ask your first question about the mandate: why they came to Roald and where they think the biggest pain or opportunity is. One question only.",
+  "Speak directly and naturally to the user in two to three concise sentences summarizing what their business appears to do from its website (if the website could not be read, simply note you couldn't access it), inviting them to correct anything off. Never explain your reasoning or mention what you were given, what the site doesn't say, 'so I'll ask rather than assume', or label your question (no 'First question:').",
+  "End with one plain, direct question about why they came to Roald and where they see the biggest bottleneck or opportunity in how the business runs today. One question only.",
 ].join("\n");
 
 const TASK_TEXT: Record<TurnTask, string> = {

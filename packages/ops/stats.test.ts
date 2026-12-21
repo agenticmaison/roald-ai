@@ -3,12 +3,12 @@ import {
   ABANDONED_AFTER_DAYS,
   activeMinutes,
   type ChoiceFacts,
-  gateOf,
   type InterviewFacts,
-  median,
+  isPaid,
+  PIPELINE_STATUS_ORDER,
+  PIPELINE_STATUSES,
+  pipelineStatusOf,
   progressOf,
-  stopPointOf,
-  summarize,
 } from "./stats";
 
 const NOW = new Date("2026-12-17T12:00:00Z");
@@ -78,131 +78,106 @@ describe("the abandoned rule", () => {
   });
 });
 
-describe("median", () => {
-  it("is null for nothing", () => {
-    expect(median([])).toBeNull();
-  });
-
-  it("is the middle value of an odd count, in any order", () => {
-    expect(median([30, 10, 20])).toBe(20);
-  });
-
-  it("is the mean of the middle two of an even count", () => {
-    expect(median([40, 10, 20, 30])).toBe(25);
-  });
-
-  it("minutes have one decimal place", () => {
+describe("activeMinutes and isPaid", () => {
+  it("formats minutes to one decimal place", () => {
     expect(activeMinutes(0)).toBe(0);
     expect(activeMinutes(1530)).toBe(25.5);
     expect(activeMinutes(100)).toBe(1.7);
   });
-});
 
-describe("the gate", () => {
   it("counts only choices invoiced and paid", () => {
-    const gate = gateOf([
-      choice(),
-      choice({ status: "invoiced", invoicedAt: NOW }),
-      choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW }),
-      // Paid without an invoice can't happen in the database; never counted.
-      choice({ status: "chosen", paidAt: NOW }),
-    ]);
-    expect(gate).toEqual({ paid: 1, invited: 10, target: 3, met: false });
-  });
-
-  it("is met at 3 of 10", () => {
-    const paid = choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW });
-    expect(gateOf([paid, paid]).met).toBe(false);
-    expect(gateOf([paid, paid, paid])).toEqual({
-      paid: 3,
-      invited: 10,
-      target: 3,
-      met: true,
-    });
+    expect(isPaid(choice())).toBe(false);
+    expect(isPaid(choice({ status: "invoiced", invoicedAt: NOW }))).toBe(false);
+    expect(isPaid(choice({ status: "chosen", paidAt: NOW }))).toBe(false);
+    expect(
+      isPaid(choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW }))
+    ).toBe(true);
   });
 });
 
-describe("summarize", () => {
-  it("counts the funnel, medians and where users stop", () => {
-    const interviews = [
-      interview({
-        status: "complete",
-        activeSeconds: 1800,
-        coveredCount: 5,
-        optionRounds: 2,
-        needsWhatsappOrWechat: true,
-      }),
-      interview({ status: "complete", activeSeconds: 2400, optionRounds: 1 }),
-      interview({ activeSeconds: 300 }),
-      interview({
-        lastActiveAt: daysAgo(10),
-        activeSeconds: 120,
-        coveredCount: 3,
-        messageCount: 14,
-        lastLeft: { coveredCount: 1, messageCount: 5 },
-        needsWhatsappOrWechat: true,
-      }),
-      interview({
-        lastActiveAt: daysAgo(8),
-        activeSeconds: 60,
-        coveredCount: 0,
-        messageCount: 1,
-      }),
-    ];
-    const dashboard = summarize(
-      {
-        waitlist: 12,
-        invited: 7,
-        accepted: 6,
-        interviews,
-        choices: [
-          choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW }),
-          choice(),
-        ],
-      },
-      NOW
-    );
-    expect(dashboard).toMatchObject({
-      waitlist: 12,
-      invited: 7,
-      accepted: 6,
-      started: 5,
-      finished: 2,
-      abandoned: 2,
-      inProgress: 1,
-      medianActiveMinutesFinished: 35,
-      medianActiveMinutesStarted: 5,
-      // The last `left` event wins over the current state.
-      stopsByCoverage: [1, 1, 0, 0, 0, 0],
-      stopMessageCounts: [1, 5],
-      optionsShown: 2,
-      optionRoundsShown: 3,
-      choicesMade: 2,
-      choicesInvoiced: 1,
-      whatsappOrWechat: 2,
-      gate: { paid: 1, invited: 10, target: 3, met: false },
-    });
-  });
-
-  it("has no medians with no interviews", () => {
-    const dashboard = summarize(
-      {
-        waitlist: 0,
-        invited: 0,
-        accepted: 0,
-        interviews: [],
-        choices: [],
-      },
-      NOW
-    );
-    expect(dashboard.medianActiveMinutesFinished).toBeNull();
-    expect(dashboard.medianActiveMinutesStarted).toBeNull();
-    expect(dashboard.gate.paid).toBe(0);
-  });
-
-  it("a stop with no left event uses the current state", () => {
+describe("pipelineStatusOf", () => {
+  it("maps every funnel stage and error state in order", () => {
+    expect(pipelineStatusOf({})).toBe("requested");
     expect(
-      stopPointOf(interview({ coveredCount: 4, messageCount: 20 }))
-    ).toEqual({ coveredCount: 4, messageCount: 20 });
+      pipelineStatusOf({
+        invite: { accepted: false, preparation: "preparing", sentAt: null },
+      })
+    ).toBe("preparing");
+    expect(
+      pipelineStatusOf({
+        invite: { accepted: false, preparation: "failed", sentAt: null },
+      })
+    ).toBe("prep_failed");
+    expect(
+      pipelineStatusOf({
+        invite: {
+          accepted: false,
+          preparation: "ready",
+          sending: true,
+          sentAt: null,
+        },
+      })
+    ).toBe("preparing");
+    expect(
+      pipelineStatusOf({
+        invite: {
+          accepted: false,
+          preparation: "ready",
+          sending: false,
+          sentAt: null,
+        },
+      })
+    ).toBe("send_failed");
+    expect(
+      pipelineStatusOf({
+        invite: { accepted: false, preparation: "ready", sentAt: NOW },
+      })
+    ).toBe("invited");
+    expect(
+      pipelineStatusOf({
+        invite: { accepted: true, preparation: "ready", sentAt: NOW },
+      })
+    ).toBe("interviewing");
+    expect(
+      pipelineStatusOf({
+        interview: { status: "in_progress", latestSynthesisStatus: null },
+      })
+    ).toBe("interviewing");
+    expect(
+      pipelineStatusOf({
+        interview: { status: "complete", latestSynthesisStatus: "running" },
+      })
+    ).toBe("synthesizing");
+    expect(
+      pipelineStatusOf({
+        interview: { status: "complete", latestSynthesisStatus: "failed" },
+      })
+    ).toBe("synthesis_failed");
+    expect(
+      pipelineStatusOf({
+        interview: { status: "complete", latestSynthesisStatus: "complete" },
+      })
+    ).toBe("scoping");
+    expect(
+      pipelineStatusOf({
+        interview: { status: "complete", latestSynthesisStatus: "complete" },
+        choice: choice(),
+      })
+    ).toBe("for_review");
+    expect(
+      pipelineStatusOf({
+        choice: choice({ status: "invoiced", invoicedAt: NOW }),
+      })
+    ).toBe("invoiced");
+    expect(
+      pipelineStatusOf({
+        choice: choice({ status: "invoiced", invoicedAt: NOW, paidAt: NOW }),
+      })
+    ).toBe("paid");
+  });
+
+  it("orders statuses monotonically through the funnel", () => {
+    const indices = PIPELINE_STATUSES.map((s) => PIPELINE_STATUS_ORDER[s]);
+    expect(indices).toEqual(PIPELINE_STATUSES.map((_, i) => i));
   });
 });

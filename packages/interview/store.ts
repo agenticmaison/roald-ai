@@ -16,6 +16,7 @@ import type {
 // the integration test can point it at a throwaway database.
 
 export const PREPARE_INVITE_JOB = "prepare_invite";
+export const SEND_INVITE_JOB = "send_invite";
 export const WEBSITE_READ_JOB = "website_read";
 export const SYNTHESIS_JOB = "synthesis";
 
@@ -133,23 +134,30 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
     return { business, locale };
   },
 
-  savePreparation: async (userId, preparation) => {
-    const { rowCount } = await pool.query(
-      `UPDATE invites
-          SET preparation = $2, website_summary = $3, findings = $4::jsonb,
-              question_bank = $5, opening = $6
-        WHERE user_id = $1 AND preparation = 'preparing'`,
-      [
-        userId,
-        preparation ? "ready" : "failed",
-        preparation?.websiteSummary ?? null,
-        JSON.stringify(preparation?.findings ?? []),
-        preparation?.questionBank ?? null,
-        preparation?.opening ?? null,
-      ]
-    );
-    return rowCount === 1;
-  },
+  savePreparation: (userId, preparation) =>
+    withTransaction(pool, async (tx) => {
+      const { rowCount } = await tx.query(
+        `UPDATE invites
+            SET preparation = $2, website_summary = $3, findings = $4::jsonb,
+                question_bank = $5, opening = $6
+          WHERE user_id = $1 AND preparation = 'preparing'`,
+        [
+          userId,
+          preparation ? "ready" : "failed",
+          preparation?.websiteSummary ?? null,
+          JSON.stringify(preparation?.findings ?? []),
+          preparation?.questionBank ?? null,
+          preparation?.opening ?? null,
+        ]
+      );
+      if (rowCount !== 1) {
+        return false;
+      }
+      if (preparation) {
+        await enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
+      }
+      return true;
+    }),
 });
 
 export const createPgStore = (pool: Pool): InterviewStore => {
