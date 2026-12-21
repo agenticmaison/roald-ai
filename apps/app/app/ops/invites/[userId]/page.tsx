@@ -68,37 +68,12 @@ const InvitePage = async ({
             Open the interview
           </Link>
         </p>
-      ) : null}
-      {invite.preparation === "preparing" ||
-      (invite.preparation === "ready" && !sent && invite.sending) ? (
-        <Waiting stuck={invite.stuck} userId={userId} />
-      ) : null}
-      {invite.preparation === "failed" && !invite.interviewId ? (
-        <div className="flex max-w-2xl flex-col items-start gap-4">
-          <p>
-            {sent
-              ? "Roald couldn't prepare, and the invite was sent without it. He reads the website when they start, and asks without a question bank."
-              : "Roald couldn't prepare. Retry preparation, or send the invite anyway (he will read the website when they start)."}
-          </p>
-          <FailedActions
-            accepted={invite.accepted}
-            sent={sent}
-            userId={userId}
-          />
-        </div>
-      ) : null}
-      {invite.preparation === "ready" && !invite.accepted && !invite.sending ? (
-        <div className="flex max-w-2xl flex-col items-start gap-3">
-          {sent ? null : (
-            <p className="text-accent">
-              Preparation finished, but the invite email didn't send. Try
-              sending it now.
-            </p>
-          )}
-          <SendActions expired={invite.expired} sent={sent} userId={userId} />
-        </div>
-      ) : null}
-      {invite.opening && invite.questionBank ? (
+      ) : (
+        <InviteStatusActions invite={invite} sent={sent} userId={userId} />
+      )}
+      {invite.preparation === "ready" &&
+      invite.opening &&
+      invite.questionBank ? (
         <PreparedDetails
           accepted={invite.accepted}
           findings={invite.findings}
@@ -111,6 +86,60 @@ const InvitePage = async ({
         />
       ) : null}
     </OpsShell>
+  );
+};
+
+const InviteStatusActions = ({
+  invite,
+  sent,
+  userId,
+}: {
+  readonly invite: {
+    readonly accepted: boolean;
+    readonly expired: boolean;
+    readonly preparation: "preparing" | "ready" | "failed";
+    readonly sending: boolean;
+    readonly stuck: boolean;
+  };
+  readonly sent: boolean;
+  readonly userId: string;
+}) => {
+  if (
+    invite.preparation === "preparing" ||
+    (invite.preparation === "ready" && !sent && invite.sending)
+  ) {
+    return <Waiting sent={sent} stuck={invite.stuck} userId={userId} />;
+  }
+  if (invite.sending) {
+    return null;
+  }
+  if (invite.preparation === "failed") {
+    return (
+      <div className="flex max-w-2xl flex-col items-start gap-4">
+        <p>
+          {sent
+            ? "Roald couldn't prepare, and the invite was sent without it. Retry preparation before they start, or he will read the website when they start without a question bank."
+            : "Roald couldn't prepare. Retry preparation, or send the invite anyway (he will read the website when they start)."}
+        </p>
+        <FailedActions accepted={invite.accepted} sent={sent} userId={userId} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex max-w-2xl flex-col items-start gap-3">
+      {sent || invite.accepted ? null : (
+        <p className="text-accent">
+          Preparation finished, but the invite email didn't send. Try sending it
+          now.
+        </p>
+      )}
+      <SendActions
+        accepted={invite.accepted}
+        expired={invite.expired}
+        sent={sent}
+        userId={userId}
+      />
+    </div>
   );
 };
 

@@ -267,8 +267,9 @@ export interface OpsStore {
   ): Promise<MarkResult>;
   markInviteSent(userId: string): Promise<void>;
   /**
-   * Queues the preparation again. False unless it failed or got stuck, and
-   * once the invitation has gone out: they could start from text nobody read.
+   * Queues the preparation again for any unstarted invite (ready, failed, or
+   * stuck) when no automatic initial delivery is pending. Leaves sent_at intact
+   * so an already-sent invite is not emailed again when preparation finishes.
    */
   prepareAgain(userId: string): Promise<boolean>;
   /**
@@ -746,13 +747,19 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
 
     prepareAgain: (userId) =>
       withTransaction(pool, async (tx) => {
+        // The lock startInterview takes, in a statement of its own: the update
+        // then sees an interview that started while this waited.
+        await tx.query("SELECT 1 FROM invites WHERE user_id = $1 FOR UPDATE", [
+          userId,
+        ]);
         const { rowCount } = await tx.query(
           `UPDATE invites i
               SET preparation = 'preparing', preparation_started_at = now()
             WHERE i.user_id = $1
-              AND (i.preparation = 'failed'
+              AND (i.preparation IN ('ready', 'failed')
                    OR (i.preparation = 'preparing' AND ${STUCK}))
-              AND i.sent_at IS NULL`,
+              AND NOT ${AUTO_SEND_PENDING}
+              AND NOT EXISTS (SELECT 1 FROM interviews WHERE user_id = $1)`,
           [userId]
         );
         if (rowCount !== 1) {

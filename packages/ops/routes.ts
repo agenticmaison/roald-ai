@@ -193,7 +193,10 @@ export const handleInvite = async (
 
 const inviteIdSchema = z.object({ userId: z.string().min(1).max(100) });
 
-/** POST /api/ops/invites/prepare: prepare again after it failed or got stuck. */
+/**
+ * POST /api/ops/invites/prepare: prepare again for an unstarted invite (ready,
+ * failed, or stuck) without resending an already-sent email.
+ */
 export const handlePrepareAgain = async (
   request: Request,
   deps: OpsRouteDeps

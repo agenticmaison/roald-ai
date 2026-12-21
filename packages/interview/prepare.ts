@@ -13,7 +13,7 @@ import {
   type InterviewLocale,
   LANGUAGE_RULE,
   NO_GUESSED_NUMBERS,
-  OPENING_BRIEF,
+  openingBrief,
   WHAT_ROALD_COVERS,
 } from "./prompt";
 import type { PreparationStore } from "./types";
@@ -31,7 +31,7 @@ import {
 // starts from them.
 
 const TOPICS = {
-  mandate: "Why they came",
+  mandate: "The mandate",
   number: "The number",
   workflows: "How the work runs",
   decisions: "Decisions",
@@ -92,12 +92,12 @@ export const buildPreparationMessages = (input: {
   {
     role: "system",
     content: [
-      "You are Roald, an interviewer for Roald.ai. You interview the owner or a department head of a business in Hong Kong about how the business runs, in a typed chat of 30 to 45 minutes. This is your preparation before you invite them.",
+      "You are Roald, an interviewer for Roald.ai. You interview the owner, a department head, or another team member of a business in Hong Kong about how the business runs, in a typed chat of 30 to 45 minutes. This is your preparation before you invite them.",
       `## What you cover, in order\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
       `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
       [
         "## What to write",
-        `opening: your opening message, as the user will read it. ${OPENING_BRIEF} Use only the website and the known facts here, not the search results: they may be about another business. Plain text, no headings, no lists, no emoji. ${LANGUAGE_RULE[input.locale]}`,
+        `opening: your opening message, as the user will read it. ${openingBrief(input.business)} Use only the website and the known facts here, not the search results: they may be about another business. Any "The website doesn't say:" lines in the website summary are only for writing questions — never mention them in opening. Plain text, no headings, no lists, no emoji. ${LANGUAGE_RULE[input.locale]}`,
         "questions: 12 to 18 questions for this business, in English, in the order you would ask them. Make them specific to what it does and to how businesses like it run; leave out any you could ask anyone. why: in one short sentence, what the answer tells you.",
         "findings: up to 8 facts from the search results that are useful for this interview, in English, each with the url of the result it comes from. Leave out anything that may be about a different business with a similar name. None is a fine answer.",
       ].join("\n"),

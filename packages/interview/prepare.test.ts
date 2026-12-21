@@ -2,7 +2,12 @@ import { setLogWriter } from "@repo/log";
 import type { CallInput } from "@repo/model/client";
 import type { SearchRequest } from "@repo/search/types";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { type PrepareDeps, runPrepareInvite } from "./prepare";
+import {
+  buildPreparationMessages,
+  type PrepareDeps,
+  runPrepareInvite,
+} from "./prepare";
+import { type BusinessFacts, openingBrief } from "./prompt";
 import type { Preparation } from "./types";
 
 let restore: ReturnType<typeof setLogWriter>;
@@ -114,7 +119,7 @@ describe("prepare_invite job", () => {
         opening: "你好，我係 Roald。",
         // Grouped in the order Roald covers them.
         questionBank:
-          "Why they came\n- What would ## a win be?\n  Why: Goal.\n\nSystems and data\n- Where are orders kept?\n  Why: Data.",
+          "The mandate\n- What would ## a win be?\n  Why: Goal.\n\nSystems and data\n- Where are orders kept?\n  Why: Data.",
         websiteSummary: "Acme sells kitchen tools to restaurants.",
         // Only sources the search returned.
         findings: [written.findings[0]],
@@ -173,5 +178,46 @@ describe("prepare_invite job", () => {
       await runPrepareInvite({ userId: "u1" }, ctx, { ...deps, read })
     ).toEqual({ status: "skipped" });
     expect(read).not.toHaveBeenCalled();
+  });
+});
+
+describe("buildPreparationMessages", () => {
+  const baseBusiness: BusinessFacts = {
+    name: "Acme Trading",
+    website: "https://acme.hk",
+    staffCount: "6-20",
+    role: "owner",
+    roleOther: null,
+  };
+
+  it("passes role-tailored opening instructions and keeps website gaps out of the opening", () => {
+    const cases: BusinessFacts[] = [
+      baseBusiness,
+      { ...baseBusiness, role: "department_head" },
+      { ...baseBusiness, role: "other", roleOther: "Store Manager" },
+      { ...baseBusiness, role: null },
+    ];
+
+    for (const business of cases) {
+      const messages = buildPreparationMessages({
+        business,
+        locale: "en",
+        results: [],
+        websiteSummary:
+          "Acme sells kitchen tools.\nThe website doesn't say: team size",
+      });
+      const system = messages[0]?.content ?? "";
+      expect(system).toContain(
+        "the owner, a department head, or another team member"
+      );
+      expect(system).toContain(openingBrief(business));
+      expect(system).toContain(
+        'Any "The website doesn\'t say:" lines in the website summary are only for writing questions'
+      );
+      const lower = system.toLowerCase();
+      expect(lower).not.toContain("why they came");
+      expect(lower).not.toContain("why did you come");
+      expect(lower).not.toContain("why the user came");
+    }
   });
 });

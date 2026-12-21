@@ -1,6 +1,5 @@
 import "./styles.css";
 import { DesignSystemProvider } from "@repo/design-system";
-import { ThemeToggle } from "@repo/design-system/components/theme-toggle";
 import { fonts } from "@repo/design-system/lib/fonts";
 import { THEME_INIT_SCRIPT } from "@repo/design-system/lib/theme";
 import { cn } from "@repo/design-system/lib/utils";
@@ -8,7 +7,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
 import { LogoLink } from "@/components/logo-link";
-import { NavbarSignOut } from "@/components/navbar-sign-out";
+import { NavbarActions } from "@/components/navbar-actions";
 import { PAGE_WIDTH } from "@/components/page";
 import { env } from "@/env";
 
@@ -38,10 +37,7 @@ const RootLayout = async ({ children }: RootLayoutProperties) => {
                 )}
               >
                 <LogoLink siteUrl={env.NEXT_PUBLIC_WEB_URL} />
-                <div className="flex items-center gap-1">
-                  <ThemeToggle />
-                  <NavbarSignOut />
-                </div>
+                <NavbarActions />
               </div>
             </header>
             {children}

@@ -53,12 +53,12 @@ const decision = z.strictObject({
 
 export const interviewRecordSchema = z.strictObject({
   mandate: z.strictObject({
-    // Why they came, the pain or opportunity, what a win looks like: in the
-    // user's own words.
+    // The biggest bottleneck, pain or opportunity, and what a win looks like: in
+    // the user's own words.
     in_their_words: text.nullable(),
     biggest_pain_or_opportunity: text.nullable(),
     what_a_win_looks_like: text.nullable(),
-    // Department heads only: what they believe the owner wants, and the gap.
+    // Non-owners only: what they believe the owner wants, and the gap.
     owner_view: text.nullable(),
     gap_between_views: text.nullable(),
     // What the user offered as evidence when the diagnosis was tested.

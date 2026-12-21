@@ -9,6 +9,7 @@ import {
   LANGUAGE_RULE,
   MIRROR_RULE,
   NO_GUESSED_NUMBERS,
+  openingBrief,
   type PromptInput,
   QUESTION_BANK_RULE,
   TRANSCRIPT_END,
@@ -34,7 +35,10 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   recordCurrent: true,
   task: "reply",
   transcript: [
-    { role: "roald", content: "Why did you come to Roald?" },
+    {
+      role: "roald",
+      content: "Where is the biggest bottleneck in how Acme runs today?",
+    },
     { role: "user", content: "Orders get lost." },
   ],
   websiteSummary: "Acme sells kitchen tools to restaurants.",
@@ -95,9 +99,11 @@ describe("Roald's system prompt", () => {
     const prompt = buildSystemPrompt(
       input({ business: { ...business, role: null, staffCount: null } })
     );
-    expect(prompt).toContain("The user's role is not known.");
+    expect(prompt).toContain(
+      "The user's role is not known. Ask early in the interview what their role is and what part of the business they look after."
+    );
     expect(prompt).toContain("Staff: not known.");
-    expect(prompt).toContain("if the user turns out to be a department head");
+    expect(prompt).toContain("if the user turns out not to be the owner");
     expect(buildSystemPrompt(input())).not.toContain("Two views");
   });
 
@@ -178,15 +184,86 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("TASK: opening");
   });
 
-  it("asks a department head for both views of the mandate", () => {
+  it("asks non-owners (and unknown roles) for both views of the mandate, never owners", () => {
     const owner = buildSystemPrompt(input());
     expect(owner).not.toContain("Two views of the mandate");
-    const head = buildSystemPrompt(
-      input({ business: { ...business, role: "department_head" } })
+
+    for (const role of ["department_head", "other", null] as const) {
+      const prompt = buildSystemPrompt(
+        input({
+          business: {
+            ...business,
+            role,
+            roleOther: role === "other" ? "Operations lead" : null,
+          },
+        })
+      );
+      expect(prompt).toContain("Two views of the mandate");
+      expect(prompt).toContain("what they believe the owner cares most about");
+      expect(prompt).toContain("note that without pushing");
+      expect(prompt).toContain("before you move on to the number");
+    }
+  });
+
+  it("tailors the opening brief to the user's role and never asks why they came", () => {
+    const owner = buildSystemPrompt(
+      input({ task: "opening", transcript: [], business })
     );
-    expect(head).toContain("Two views of the mandate");
-    expect(head).toContain("what they believe the owner wants");
-    expect(head).toContain("before you move on to the number");
+    expect(owner).toContain(openingBrief(business));
+    expect(owner).toContain(
+      "where the biggest bottleneck, pain, or opportunity sits in how the business runs today"
+    );
+    expect(owner).toContain("Strictly one question only");
+    expect(owner).toContain(
+      "brand name naturally without pointing out the mismatch"
+    );
+
+    const headBusiness: BusinessFacts = {
+      ...business,
+      role: "department_head",
+    };
+    const head = buildSystemPrompt(
+      input({ task: "opening", transcript: [], business: headBusiness })
+    );
+    expect(head).toContain(openingBrief(headBusiness));
+    expect(head).toContain("part of the business they handle");
+    expect(head).toContain("Do not assume they run the whole business.");
+
+    const otherBusiness: BusinessFacts = {
+      ...business,
+      role: "other",
+      roleOther: "Operations Coordinator",
+    };
+    const other = buildSystemPrompt(
+      input({ task: "opening", transcript: [], business: otherBusiness })
+    );
+    expect(other).toContain(openingBrief(otherBusiness));
+    expect(other).toContain("Operations Coordinator");
+    expect(other).toContain("part of the business they handle");
+    expect(other).toContain("Do not assume they run the whole business.");
+
+    const otherUnnamed = openingBrief({
+      ...business,
+      role: "other",
+      roleOther: null,
+    });
+    expect(otherUnnamed).toContain("part of the business they handle");
+    expect(otherUnnamed).not.toContain("referencing their role as");
+
+    const unknownBusiness: BusinessFacts = { ...business, role: null };
+    const unknown = buildSystemPrompt(
+      input({ task: "opening", transcript: [], business: unknownBusiness })
+    );
+    expect(unknown).toContain(openingBrief(unknownBusiness));
+    expect(unknown).toContain("what their role is in the business");
+    expect(unknown).toContain("Do not assume they own or run the business.");
+
+    for (const text of [owner, head, other, unknown]) {
+      const lower = text.toLowerCase();
+      expect(lower).not.toContain("why they came");
+      expect(lower).not.toContain("why did you come");
+      expect(lower).not.toContain("why the user came");
+    }
   });
 });
 
@@ -236,6 +313,9 @@ describe("record messages", () => {
     );
     expect(JSON.parse(raw)).toEqual(transcript);
     expect(messages[0]?.content).toContain("Never guess");
+    expect(messages[0]?.content).toContain(
+      "If the user is not the owner (a department head or another team member)"
+    );
     expect(messages[0]?.content).toContain(
       "Set confirm_pass back to false when the user corrects"
     );

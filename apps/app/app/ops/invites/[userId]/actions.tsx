@@ -60,15 +60,13 @@ export const FailedActions = ({
   const { busy, message, run } = useAction();
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {sent || accepted ? null : (
-        <Button
-          disabled={busy}
-          onClick={() => run(() => prepareAgain(userId))}
-          type="button"
-        >
-          Prepare again
-        </Button>
-      )}
+      <Button
+        disabled={busy}
+        onClick={() => run(() => prepareAgain(userId))}
+        type="button"
+      >
+        Prepare again
+      </Button>
       {accepted ? null : (
         <Button
           disabled={busy}
@@ -86,12 +84,14 @@ export const FailedActions = ({
   );
 };
 
-/** Send or resend an already-prepared invite without editing its text. */
+/** Actions for a prepared, unstarted invite: send/resend and prepare again. */
 export const SendActions = ({
+  accepted,
   expired,
   sent,
   userId,
 }: {
+  readonly accepted: boolean;
   readonly expired: boolean;
   readonly sent: boolean;
   readonly userId: string;
@@ -99,13 +99,23 @@ export const SendActions = ({
   const { busy, message, run } = useAction();
   return (
     <div className="flex flex-wrap items-center gap-3">
+      {accepted ? null : (
+        <Button
+          disabled={busy}
+          onClick={() => run(() => sendInvite(userId))}
+          type="button"
+          variant={sent && !expired ? "outline" : "default"}
+        >
+          {sent ? "Resend invite" : "Send invite"}
+        </Button>
+      )}
       <Button
         disabled={busy}
-        onClick={() => run(() => sendInvite(userId))}
+        onClick={() => run(() => prepareAgain(userId))}
         type="button"
-        variant={sent && !expired ? "outline" : "default"}
+        variant="outline"
       >
-        {sent ? "Resend invite" : "Send invite"}
+        Prepare again
       </Button>
       <p aria-live="polite" className="text-sm">
         {message}
@@ -116,9 +126,11 @@ export const SendActions = ({
 
 /** Looks for the result every few seconds while Roald prepares. */
 export const Waiting = ({
+  sent,
   stuck,
   userId,
 }: {
+  readonly sent: boolean;
   readonly stuck: boolean;
   readonly userId: string;
 }) => {
@@ -128,13 +140,17 @@ export const Waiting = ({
     const timer = setInterval(() => router.refresh(), POLL_MS);
     return () => clearInterval(timer);
   }, [router]);
+  let statusText =
+    "Roald is reading the website, preparing the interview, and will email the invite once ready. You can leave this page.";
+  if (stuck) {
+    statusText = "This is taking too long. Something went wrong.";
+  } else if (sent) {
+    statusText =
+      "Roald is reading the website and refreshing the interview preparation. You can leave this page.";
+  }
   return (
     <div className="flex flex-col items-start gap-4">
-      <p aria-live="polite">
-        {stuck
-          ? "This is taking too long. Something went wrong."
-          : "Roald is reading the website, preparing the interview, and will email the invite once ready. You can leave this page."}
-      </p>
+      <p aria-live="polite">{statusText}</p>
       {stuck ? (
         <Button
           disabled={busy}

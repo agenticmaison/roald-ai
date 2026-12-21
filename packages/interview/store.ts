@@ -136,11 +136,12 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
 
   savePreparation: (userId, preparation) =>
     withTransaction(pool, async (tx) => {
-      const { rowCount } = await tx.query(
+      const { rows } = await tx.query<{ sent_at: Date | null }>(
         `UPDATE invites
             SET preparation = $2, website_summary = $3, findings = $4::jsonb,
                 question_bank = $5, opening = $6
-          WHERE user_id = $1 AND preparation = 'preparing'`,
+          WHERE user_id = $1 AND preparation = 'preparing'
+          RETURNING sent_at`,
         [
           userId,
           preparation ? "ready" : "failed",
@@ -150,10 +151,10 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
           preparation?.opening ?? null,
         ]
       );
-      if (rowCount !== 1) {
+      if (!rows[0]) {
         return false;
       }
-      if (preparation) {
+      if (preparation && rows[0].sent_at === null) {
         await enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
       }
       return true;

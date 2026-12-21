@@ -152,14 +152,41 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     expect(await store.savePreparation(userId, edits)).toBe(false);
     expect(await store.prepareAgain(userId)).toBe(false);
 
-    // It failed, so it can run again, until the invitation has gone out.
+    // It failed, so it can run again even if already sent — without queuing
+    // another auto-send email when it finishes.
     await preparations.savePreparation(userId, null);
     await store.markInviteSent(userId);
+    expect(await store.prepareAgain(userId)).toBe(true);
     expect(await store.prepareAgain(userId)).toBe(false);
-    await pool.query("UPDATE invites SET sent_at = NULL");
+    expect(await preparations.savePreparation(userId, PREPARED)).toBe(true);
+    expect(
+      (
+        await pool.query(
+          "SELECT payload FROM jobs WHERE kind = $1 AND status = 'queued'",
+          [SEND_INVITE_JOB]
+        )
+      ).rows
+    ).toEqual([]);
+
+    // Re-preparing a ready, already-sent invite also refreshes without auto-sending.
     expect(await store.prepareAgain(userId)).toBe(true);
     expect(await preparations.savePreparation(userId, PREPARED)).toBe(true);
-    // Saving preparation atomically enqueues automatic delivery and blocks manual overlap.
+    expect(
+      (
+        await pool.query(
+          "SELECT payload FROM jobs WHERE kind = $1 AND status = 'queued'",
+          [SEND_INVITE_JOB]
+        )
+      ).rows
+    ).toEqual([]);
+
+    // Before an invite has been sent, finishing preparation atomically enqueues
+    // automatic delivery and blocks both manual send and prepareAgain while pending.
+    await pool.query("UPDATE invites SET sent_at = NULL WHERE user_id = $1", [
+      userId,
+    ]);
+    expect(await store.prepareAgain(userId)).toBe(true);
+    expect(await preparations.savePreparation(userId, PREPARED)).toBe(true);
     const sendJobs = await pool.query(
       "SELECT payload FROM jobs WHERE kind = $1 AND status = 'queued'",
       [SEND_INVITE_JOB]
@@ -169,6 +196,7 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
       { email: "owner@acme.hk", status: "preparing" },
     ]);
     expect(await store.issueInviteLink(userId)).toBeNull();
+    expect(await store.prepareAgain(userId)).toBe(false);
     const firstAuto = await store.issueInitialInviteLink(userId);
     expect(firstAuto).toMatchObject({
       email: "owner@acme.hk",
@@ -327,6 +355,7 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
     expect(
       await store.savePreparation(userId, { opening: "x", questionBank: "x" })
     ).toBe(false);
+    expect(await store.prepareAgain(userId)).toBe(false);
     expect(await store.inviteDetail(userId)).toMatchObject({
       interviewId: id,
     });
