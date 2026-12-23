@@ -6,7 +6,7 @@ export const keys = () =>
     emptyStringAsUndefined: true,
     skipValidation: process.env.SKIP_ENV_VALIDATION === "true",
     server: {
-      // Required: Vercel Cron sends it as a bearer token to /api/jobs/run.
+      // Required: the Jobs GitHub workflow sends it as a bearer token to /api/jobs/run.
       CRON_SECRET: z.string().min(32),
     },
     runtimeEnv: {

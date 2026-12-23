@@ -1,0 +1,26 @@
+name: Jobs
+
+# The safety net for background jobs: every 30 minutes, run whatever is due
+# (retries after a failure, jobs whose function died). Normal work starts
+# right after the action that queued it (after(kickJobs)), not here.
+# Needs the CRON_SECRET repository secret, the same value as in Vercel.
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Run due jobs
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: >-
+          curl --fail-with-body --silent --show-error --max-time 320
+          -H "Authorization: Bearer $CRON_SECRET"
+          https://app.roald.ai/api/jobs/run

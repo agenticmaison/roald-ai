@@ -195,7 +195,7 @@ Prices are computed purely in code from `pricingInputs` (NFKC-normalised, dedupl
 - **Stack:** Next.js App Router, Turborepo, `pnpm` (exact versions, ≥14-day release age enforced in `pnpm-workspace.yaml`, install scripts denied by default), Biome/Ultracite, Vitest, Playwright E2E.
 - **Hosting & data:** Vercel + Neon Postgres (`pg` driver, plain SQL migrations with SHA-256 checksums in `schema_migrations`, no ORM).
 - **Auth & email:** Better Auth (email + password, no cookie cache, DB-checked on every page/route) + Resend (React Email templates in user's locale; dev logs links as `email.dev_link` JSON).
-- **Background jobs:** Postgres `jobs` table (`FOR UPDATE SKIP LOCKED`, leases, exponential backoff), triggered via Vercel Cron (`/api/jobs/run` every minute with `CRON_SECRET`) and `after(kickJobs)`.
+- **Background jobs:** Postgres `jobs` table (`FOR UPDATE SKIP LOCKED`, leases, exponential backoff), triggered by a GitHub Actions schedule (`/api/jobs/run` every 30 minutes with `CRON_SECRET`, a safety net for retries) and `after(kickJobs)`.
 - **AI models (`@repo/model`):** Direct `fetch` to OpenRouter (`allow_fallbacks: false`, `data_collection: "deny"`), no agent framework for interviews.
   - **Hong Kong compliance rule:** Models from **OpenAI, Anthropic, and Google** (`openai/`, `anthropic/`, `google/`) are refused at startup and on every call because their terms do not permit users in Hong Kong.
   - Six purposes configured via `MODEL_<PURPOSE>*` env vars: `website_read`, `interview`, `interview_record`, `synthesis`, `research`, `review_objections` (including optional `_PROVIDERS`, `_PRICE`, and `_REASONING` effort).
@@ -240,7 +240,7 @@ Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–
 - [ ] **Copy & design review:** Replace any rough placeholder copy on `apps/web` and `apps/app` (EN and zh-Hant) needed for the first 10 invitees.
 - [ ] **Production infrastructure (ask Sean before creating paid/external accounts):**
   - Neon Postgres database + run `pnpm db:migrate`
-  - Vercel projects for `apps/web` (`roald.ai`) and `apps/app` (`app.roald.ai`), Vercel Cron active for `/api/jobs/run`
+  - Vercel projects for `apps/web` (`roald.ai`) and `apps/app` (`app.roald.ai`), the Jobs workflow calling `/api/jobs/run`
   - Resend domain verification + `RESEND_FROM` / `RESEND_TOKEN`
   - OpenRouter API key + `MODEL_*` slugs/providers/reasoning settings
   - Parallel Search API key (`PARALLEL_API_KEY`)

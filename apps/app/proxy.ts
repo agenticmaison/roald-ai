@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { LOCALE_COOKIE } from "@/lib/locale-cookie";
 
 // Paths a request without a session cookie may reach. /api/jobs/run is
-// called by Vercel Cron, which has no session: the route checks CRON_SECRET
+// called by the Jobs workflow, which has no session: the route checks CRON_SECRET
 // itself.
 export const PUBLIC_PATHS = [
   "/sign-in",
@@ -46,6 +46,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|opengraph-image.png).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png|opengraph-image.png|robots.txt).*)",
   ],
 };

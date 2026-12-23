@@ -2,7 +2,7 @@ import { handleCronRequest } from "@repo/jobs";
 // Side-effect import: registers every background job kind once.
 import "@/lib/interview";
 
-// Vercel Cron calls this every minute (vercel.json) with
+// The Jobs workflow (.github/workflows/jobs.yml) calls this every 30 minutes with
 // `Authorization: Bearer $CRON_SECRET`. There is no user session here: the
 // secret, compared in constant time, is the access check.
 

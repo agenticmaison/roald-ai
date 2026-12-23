@@ -6,7 +6,7 @@ const visit = (path: string) =>
   proxy(new NextRequest(new URL(path, "http://localhost:3000")));
 
 describe("proxy", () => {
-  it("lets Vercel Cron reach the jobs route without a session", () => {
+  it("lets the jobs cron reach the jobs route without a session", () => {
     // The route checks CRON_SECRET itself; a redirect here meant no job ever ran.
     const response = visit("/api/jobs/run");
     expect(response.headers.get("location")).toBeNull();

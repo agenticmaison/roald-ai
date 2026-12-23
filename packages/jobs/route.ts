@@ -21,7 +21,7 @@ export const hasCronSecret = (
 };
 
 /**
- * The body of `GET /api/jobs/run`, which Vercel Cron calls with the
+ * The body of `GET /api/jobs/run`, which the Jobs GitHub workflow calls with the
  * CRON_SECRET bearer token. This route has no user session: the secret is
  * its access check.
  */
