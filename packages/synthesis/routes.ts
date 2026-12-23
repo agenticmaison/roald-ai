@@ -418,8 +418,9 @@ export const handleOptionsChat = async (
   ) {
     return notFound();
   }
-  const canRegenerate =
-    roundsView(feedback).canAsk && choice?.status !== "invoiced";
+  const rounds = roundsView(feedback);
+  const roundsLeft = Math.max(0, rounds.free - rounds.used);
+  const canRegenerate = rounds.canAsk && choice?.status !== "invoiced";
   const launchOffer = launchOfferOpen();
   try {
     const webSearchResults = await maybeSearchForChat({
@@ -435,6 +436,7 @@ export const handleOptionsChat = async (
       signal: request.signal,
       messages: optionsChatMessages({
         canRegenerate,
+        roundsLeft,
         locale: interview.locale,
         selectedOptionId: body.data.selectedOptionId,
         message: body.data.message,

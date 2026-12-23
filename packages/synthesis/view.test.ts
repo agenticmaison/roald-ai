@@ -69,6 +69,33 @@ describe("the options page data", () => {
     );
     expect(data.options[0]?.scope.checks.length).toBeGreaterThanOrEqual(5);
     expect(data.options.filter((o) => o.isPick)).toHaveLength(1);
+    expect(data.pendingSynthesis).toBeNull();
+  });
+
+  it("includes pendingSynthesis metadata when a newer round is in progress", async () => {
+    const t = await finished();
+    const pending = {
+      ...t.synthesis,
+      id: "pending-id",
+      round: 2,
+      status: "running" as const,
+      currentStep: "research" as const,
+    };
+    const data = optionsPageData({
+      synthesis: t.synthesis,
+      pendingSynthesis: pending,
+      options: await t.store.listOptions(t.synthesis.id),
+      choice: await t.store.getChoice(t.interview.id),
+      feedback: await t.store.listFeedback(t.interview.id),
+      launchOffer: true,
+      contactEmail: "hello@roald.ai",
+    });
+    expect(data.pendingSynthesis).toEqual({
+      id: "pending-id",
+      round: 2,
+      status: "running",
+      step: "research",
+    });
   });
 
   it("shows the price stored at creation, even after the pricing config changes", async () => {
@@ -153,18 +180,17 @@ describe("rounds", () => {
       answeredAt: i < answered ? new Date() : null,
     }));
 
-  it("counts answered rounds against the free three", () => {
-    expect(FREE_ROUNDS).toBe(3);
-    expect(roundsView([])).toEqual({ used: 0, free: 3, canAsk: true });
+  it("counts answered rounds against the free two", () => {
+    expect(FREE_ROUNDS).toBe(2);
+    expect(roundsView([])).toEqual({ used: 0, free: 2, canAsk: true });
     expect(roundsView(feedback(1, 1))).toEqual({
       used: 1,
-      free: 3,
+      free: 2,
       canAsk: true,
     });
-    expect(roundsView(feedback(2))).toMatchObject({ canAsk: true });
-    expect(roundsView(feedback(3))).toEqual({
-      used: 3,
-      free: 3,
+    expect(roundsView(feedback(2))).toEqual({
+      used: 2,
+      free: 2,
       canAsk: false,
     });
   });

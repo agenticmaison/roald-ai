@@ -30,9 +30,19 @@ const ProposalsPage = async () => {
     redirect("/interview");
   }
   const store = synthesisStore();
-  const synthesis = await store.latestSynthesis(interview.id);
-  if (synthesis?.status !== "complete") {
-    // Still working (or failed): the waiting page says which.
+  const latest = await store.latestSynthesis(interview.id);
+  let synthesis = latest?.status === "complete" ? latest : null;
+  const pendingSynthesis =
+    latest && (latest.status === "queued" || latest.status === "running")
+      ? latest
+      : null;
+  if (!synthesis && pendingSynthesis) {
+    // Keep the previous completed round visible while a revision runs.
+    const all = await store.listSyntheses(interview.id);
+    synthesis = [...all].reverse().find((s) => s.status === "complete") ?? null;
+  }
+  if (!synthesis) {
+    // No completed round yet (or failed): the waiting page says which.
     redirect("/interview/done");
   }
   const [options, choice, feedback] = await Promise.all([
@@ -42,6 +52,7 @@ const ProposalsPage = async () => {
   ]);
   const data = optionsPageData({
     synthesis,
+    pendingSynthesis,
     options,
     choice,
     feedback,

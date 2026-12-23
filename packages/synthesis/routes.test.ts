@@ -239,9 +239,9 @@ describe("Not right? Tell Roald", () => {
     expect(early.status).toBe(409);
   });
 
-  it("allows three free rounds, then refuses", async () => {
+  it("allows two free rounds, then refuses", async () => {
     const t = await routeSetup();
-    for (let round = 1; round <= 3; round++) {
+    for (let round = 1; round <= 2; round++) {
       const asked = await handleFeedback(
         post("/api/options/feedback", { whatIsWrong: `Round ${round}` }),
         t.deps
@@ -254,13 +254,13 @@ describe("Not right? Tell Roald", () => {
       const latest = await t.store.latestSynthesis(t.interview.id);
       await runSynthesis(latest?.id as string, t.runDeps);
     }
-    expect((await t.store.latestSynthesis(t.interview.id))?.round).toBe(4);
-    const fourth = await handleFeedback(
+    expect((await t.store.latestSynthesis(t.interview.id))?.round).toBe(3);
+    const third = await handleFeedback(
       post("/api/options/feedback", { whatIsWrong: "Still no." }),
       t.deps
     );
-    expect(fourth.status).toBe(409);
-    expect(await fourth.json()).toEqual({ error: "no_rounds_left" });
+    expect(third.status).toBe(409);
+    expect(await third.json()).toEqual({ error: "no_rounds_left" });
   });
 
   it("rejects empty feedback", async () => {
@@ -467,6 +467,43 @@ describe("options page chat and auto-regenerate", () => {
       regenerating: false,
       synthesisId: null,
     });
+  });
+
+  it("passes roundsLeft into optionsChatMessages so the final revision reminds the user", async () => {
+    const t = await routeSetup("user-a");
+    await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: "none",
+        message: "Tell me more about option 1.",
+      }),
+      t.deps
+    );
+    expect(t.followUps.at(-1)?.messages[0]?.content).not.toContain(
+      "final automated revision"
+    );
+
+    // Use 1 of the 2 free rounds.
+    await handleFeedback(
+      post("/api/options/feedback", { whatIsWrong: "Round 1 feedback" }),
+      t.deps
+    );
+    await handleFeedbackAnswer(
+      post("/api/options/feedback/answer", { answer: "Quotes." }),
+      t.deps
+    );
+    const round2 = await t.store.latestSynthesis(t.interview.id);
+    await runSynthesis(round2?.id as string, t.runDeps);
+
+    await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: "none",
+        message: "Can we change option 1?",
+      }),
+      t.deps
+    );
+    expect(t.followUps.at(-1)?.messages[0]?.content).toContain(
+      "final automated revision"
+    );
   });
 
   it("passes customer-applicable pricing terms to options chat, hiding launch discounts when closed", async () => {

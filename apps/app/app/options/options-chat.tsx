@@ -3,7 +3,6 @@
 import { Button } from "@repo/design-system/components/ui/button";
 import { Textarea } from "@repo/design-system/components/ui/textarea";
 import { ChevronDown, PanelRightClose } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   type KeyboardEvent,
@@ -28,7 +27,6 @@ export interface ChatTurn {
 
 const MAX_CHARS = 4000;
 const MAX_HISTORY_TURNS = 30;
-const REDIRECT_DELAY_MS = 1200;
 const DEFAULT_DESKTOP_WIDTH = 420;
 const MIN_DESKTOP_WIDTH = 320;
 const MAX_DESKTOP_WIDTH = 680;
@@ -60,6 +58,7 @@ const ChatPanelBody = ({
   placeholder,
   scrollRef,
   selectedName,
+  showFinalRoundNotice,
   turns,
 }: {
   readonly busy: boolean;
@@ -76,6 +75,7 @@ const ChatPanelBody = ({
   readonly placeholder: string;
   readonly scrollRef: RefObject<HTMLDivElement | null>;
   readonly selectedName: string;
+  readonly showFinalRoundNotice: boolean;
   readonly turns: ChatTurn[];
 }) => {
   const t = useTranslations("app.options");
@@ -178,6 +178,14 @@ const ChatPanelBody = ({
         <label className="sr-only" htmlFor={inputId}>
           {t("chatTitle")}
         </label>
+        {showFinalRoundNotice ? (
+          <p
+            className="text-muted-foreground text-xs"
+            data-testid="chat-final-round-notice"
+          >
+            {t("finalRoundNotice")}
+          </p>
+        ) : null}
         <div className="flex items-end gap-2">
           <Textarea
             className="max-h-32 min-h-11 flex-1 resize-none"
@@ -209,28 +217,37 @@ const ChatPanelBody = ({
 };
 
 export const OptionsChatPanel = ({
+  canRegenerate,
   onAddTurn,
   onClose,
+  onRegenerating,
   onRemoveTurn,
   open,
+  regenerating,
+  roundsLeft,
   selectedId,
   selectedName,
   turns,
 }: {
+  readonly canRegenerate: boolean;
   readonly onAddTurn: (key: string, turn: ChatTurn) => void;
   readonly onClose: () => void;
+  readonly onRegenerating: (info: {
+    synthesisId: string;
+    targetOptionId: string;
+  }) => void;
   readonly onRemoveTurn: (key: string, turnId: string) => void;
   readonly open: boolean;
+  readonly regenerating: boolean;
+  readonly roundsLeft: number;
   readonly selectedId: string;
   readonly selectedName: string;
   readonly turns: ChatTurn[];
 }) => {
   const t = useTranslations("app.options");
-  const router = useRouter();
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
-  const [regenerating, setRegenerating] = useState(false);
   const [desktopWidth, setDesktopWidth] = useState(DEFAULT_DESKTOP_WIDTH);
   const [mobileHeight, setMobileHeight] = useState(DEFAULT_MOBILE_HEIGHT);
   const desktopScrollRef = useRef<HTMLDivElement>(null);
@@ -337,6 +354,7 @@ export const OptionsChatPanel = ({
         const body = (await response.json()) as {
           regenerating?: boolean;
           reply: string;
+          synthesisId?: string | null;
         };
         onAddTurn(targetKey, {
           id: crypto.randomUUID(),
@@ -344,11 +362,11 @@ export const OptionsChatPanel = ({
           content: body.reply,
         });
         setBusyKey(null);
-        if (body.regenerating) {
-          setRegenerating(true);
-          window.setTimeout(() => {
-            router.push("/interview/done");
-          }, REDIRECT_DELAY_MS);
+        if (body.regenerating && body.synthesisId) {
+          onRegenerating({
+            synthesisId: body.synthesisId,
+            targetOptionId: targetKey,
+          });
         }
         return;
       }
@@ -363,9 +381,9 @@ export const OptionsChatPanel = ({
     busyKey,
     input,
     onAddTurn,
+    onRegenerating,
     onRemoveTurn,
     regenerating,
-    router,
     selectedId,
     turns,
   ]);
@@ -382,6 +400,8 @@ export const OptionsChatPanel = ({
   }
 
   const disabled = busyKey !== null || regenerating;
+  const showFinalRoundNotice =
+    canRegenerate && !regenerating && roundsLeft === 1;
 
   return (
     <>
@@ -426,6 +446,7 @@ export const OptionsChatPanel = ({
           placeholder={placeholder}
           scrollRef={desktopScrollRef}
           selectedName={selectedName}
+          showFinalRoundNotice={showFinalRoundNotice}
           turns={turns}
         />
       </aside>
@@ -459,6 +480,7 @@ export const OptionsChatPanel = ({
           placeholder={placeholder}
           scrollRef={mobileScrollRef}
           selectedName={selectedName}
+          showFinalRoundNotice={showFinalRoundNotice}
           turns={turns}
         />
       </aside>

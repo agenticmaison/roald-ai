@@ -78,5 +78,23 @@ describe("synthesis prompts", () => {
     expect(messages[0]?.content).toContain("WEB_SEARCH_RESULTS");
     expect(messages[1]?.content).toContain("WEB_SEARCH_RESULTS_JSON:");
     expect(messages[1]?.content).toContain("Free mini-app hosting.");
+    expect(messages[0]?.content).toContain(
+      "previous proposals won't stay available afterward"
+    );
+    expect(messages[0]?.content).not.toContain("final automated revision");
+  });
+
+  it("reminds the user on their final automated revision in optionsChatMessages", () => {
+    const messages = optionsChatMessages({
+      canRegenerate: true,
+      roundsLeft: 1,
+      history: [],
+      locale: "en",
+      message: "Can you change option 1?",
+      options: [],
+      record: null,
+      selectedOptionId: "none",
+    });
+    expect(messages[0]?.content).toContain("final automated revision");
   });
 });

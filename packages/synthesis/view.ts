@@ -18,7 +18,7 @@ import type {
 // types and rejected candidates never leave the server.
 
 /** "Not right? Tell Roald" rounds that cost nothing. */
-export const FREE_ROUNDS = 3;
+export const FREE_ROUNDS = 2;
 
 export interface OptionView {
   /** Carried over unchanged from the round before. */
@@ -117,12 +117,21 @@ export interface RescopeView {
   unfilled: number;
 }
 
+export interface PendingSynthesisView {
+  id: string;
+  round: number;
+  status: SynthesisStatus;
+  step: Step;
+}
+
 export interface OptionsPageData {
   choice: { optionId: string; locked: boolean } | null;
   contactEmail: string;
   depositHkd: number;
   launchOffer: boolean;
   options: OptionView[];
+  /** Non-null when a newer rescoping round is still queued or running. */
+  pendingSynthesis: PendingSynthesisView | null;
   /** Null for round 1. */
   rescope: RescopeView | null;
   round: number;
@@ -141,6 +150,7 @@ export const optionsPageData = (input: {
   feedback: FeedbackRecord[];
   launchOffer: boolean;
   options: OptionRecord[];
+  pendingSynthesis?: SynthesisRecord | null;
   synthesis: SynthesisRecord;
 }): OptionsPageData => {
   const options = input.options
@@ -167,6 +177,14 @@ export const optionsPageData = (input: {
     round: input.synthesis.round,
     options,
     choice,
+    pendingSynthesis: input.pendingSynthesis
+      ? {
+          id: input.pendingSynthesis.id,
+          round: input.pendingSynthesis.round,
+          status: input.pendingSynthesis.status,
+          step: input.pendingSynthesis.currentStep,
+        }
+      : null,
     rescope: rescope
       ? {
           fromRound: rescope.fromRound,

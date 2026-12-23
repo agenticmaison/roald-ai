@@ -13,10 +13,15 @@ import {
 } from "@repo/design-system/components/ui/radio-group";
 import { cn } from "@repo/design-system/lib/utils";
 import { type FormatLocale, formatHkd } from "@repo/scope/format";
-import type { OptionsPageData, OptionView } from "@repo/synthesis/view";
+import type {
+  OptionsPageData,
+  OptionView,
+  StatusView,
+} from "@repo/synthesis/view";
 import { Info, MessageSquare, PanelRightClose, ThumbsUp } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PAGE_WIDTH } from "@/components/page";
 import { type ChatTurn, OptionsChatPanel } from "./options-chat";
 
@@ -26,6 +31,15 @@ import { type ChatTurn, OptionsChatPanel } from "./options-chat";
 // state independently when switching options.
 
 const NONE_OPTION_ID = "none";
+const POLL_MS = 2000;
+
+interface ActiveRegeneration {
+  id: string;
+  round: number;
+  status: StatusView["status"];
+  step: StatusView["step"];
+  targetOptionId: string;
+}
 
 interface OptionsViewProperties {
   readonly data: OptionsPageData;
@@ -271,6 +285,7 @@ const OptionActions = ({
   choice,
   contactEmail,
   depositHkd,
+  disabled,
   onChosen,
   onToggleChat,
   option,
@@ -280,6 +295,7 @@ const OptionActions = ({
   readonly choice: OptionsPageData["choice"];
   readonly contactEmail: string;
   readonly depositHkd: number;
+  readonly disabled: boolean;
   readonly onChosen: (optionId: string) => void;
   readonly onToggleChat: () => void;
   readonly option: OptionView;
@@ -354,7 +370,12 @@ const OptionActions = ({
   return (
     <section className="flex flex-col gap-3 border-accent border-l-4 pl-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button disabled={saving} onClick={choose} size="lg" type="button">
+        <Button
+          disabled={saving || disabled}
+          onClick={choose}
+          size="lg"
+          type="button"
+        >
           {saving ? t("choosing") : t(choice ? "chooseInstead" : "choose")}
         </Button>
         {chatButton}
@@ -398,12 +419,18 @@ const NoneOfTheAbovePanel = ({
         </section>
       );
     }
+    const roundsLeft = Math.max(0, rounds.free - rounds.used);
     return (
       <>
         <p className="text-foreground leading-relaxed">{t("noneBody")}</p>
-        <p className="text-muted-foreground text-sm">
-          {t("roundsLeft", { left: rounds.free - rounds.used })}
-        </p>
+        {roundsLeft === 1 ? (
+          <p
+            className="border-border border-l-2 pl-3 text-muted-foreground text-sm"
+            data-testid="final-round-notice"
+          >
+            {t("finalRoundNotice")}
+          </p>
+        ) : null}
         {chatOpen ? null : (
           <div className="flex">
             <ChatToggleButton
@@ -437,34 +464,23 @@ const NoneOfTheAbovePanel = ({
 const Rescope = ({ data }: { readonly data: OptionsPageData }) => {
   const t = useTranslations("app.options");
   const { rescope } = data;
-  if (!rescope) {
+  if (!rescope || rescope.unfilled <= 0) {
     return null;
   }
   return (
     <div className="flex flex-col gap-4" data-testid="rescope-summary">
-      {rescope.kept > 0 ? (
-        <p className="max-w-prose">
-          {t("rescopeIntro", {
-            kept: rescope.kept,
-            round: rescope.fromRound,
-            replaced: rescope.replaced,
-          })}
-        </p>
-      ) : null}
-      {rescope.unfilled > 0 ? (
-        <section
-          className="flex max-w-prose flex-col gap-2 border-2 border-foreground p-4"
-          data-testid="rescope-note"
-        >
-          <p className="font-medium">{t("notFoundTitle")}</p>
-          {rescope.note ? <p>{rescope.note}</p> : null}
-          {data.options.length < 3 ? (
-            <p className="text-muted-foreground">
-              {t("fewer", { count: data.options.length })}
-            </p>
-          ) : null}
-        </section>
-      ) : null}
+      <section
+        className="flex max-w-prose flex-col gap-2 border-2 border-foreground p-4"
+        data-testid="rescope-note"
+      >
+        <p className="font-medium">{t("notFoundTitle")}</p>
+        {rescope.note ? <p>{rescope.note}</p> : null}
+        {data.options.length < 3 ? (
+          <p className="text-muted-foreground">
+            {t("fewer", { count: data.options.length })}
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 };
@@ -475,12 +491,14 @@ const OptionListItem = ({
   isSelected,
   onSelect,
   option,
+  updating,
 }: {
   readonly chosen: boolean;
   readonly fromRound: number | null;
   readonly isSelected: boolean;
   readonly onSelect: () => void;
   readonly option: OptionView;
+  readonly updating: boolean;
 }) => {
   const t = useTranslations("app.options");
   return (
@@ -520,11 +538,29 @@ const OptionListItem = ({
               </span>
             ) : null}
           </span>
-          {chosen ? <span className="label-caps">{t("chosenTag")}</span> : null}
+          {chosen || updating ? (
+            <span className="flex shrink-0 items-center gap-2">
+              {chosen ? (
+                <span className="label-caps">{t("chosenTag")}</span>
+              ) : null}
+              {updating ? (
+                <span
+                  className="label-caps text-accent"
+                  data-testid="option-updating-tag"
+                >
+                  {t("updatingOption")}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
         </span>
         {fromRound === null ? null : (
           <span
-            className="label-caps text-muted-foreground"
+            className={
+              option.carried
+                ? "label-caps text-muted-foreground"
+                : "label-caps text-accent"
+            }
             data-testid="option-origin"
           >
             {option.carried ? t("keptTag", { round: fromRound }) : t("newTag")}
@@ -535,17 +571,270 @@ const OptionListItem = ({
   );
 };
 
+const RegeneratingBanner = ({
+  stepLabel,
+  title,
+}: {
+  readonly stepLabel: string;
+  readonly title: string;
+}) => {
+  const t = useTranslations("app.options");
+  return (
+    <section
+      aria-live="polite"
+      className="flex flex-col gap-1 border-accent border-l-4 bg-muted/60 px-4 py-3"
+      data-testid="regenerating-banner"
+    >
+      <p className="font-medium text-foreground text-sm">{title}</p>
+      <p className="text-muted-foreground text-sm">{stepLabel}</p>
+      <p className="text-muted-foreground text-xs">{t("updatingHint")}</p>
+    </section>
+  );
+};
+
+const RegenerateFailedBanner = ({
+  contactEmail,
+}: {
+  readonly contactEmail: string;
+}) => {
+  const t = useTranslations("app.options");
+  return (
+    <section
+      className="flex flex-col gap-3 border-2 border-foreground p-4"
+      data-testid="regenerating-failed"
+      role="alert"
+    >
+      <p className="font-medium">{t("regenerateFailedTitle")}</p>
+      <p className="text-muted-foreground text-sm">
+        {t("regenerateFailedBody", { email: contactEmail })}
+      </p>
+      <Button
+        className="self-start"
+        onClick={() => window.location.reload()}
+        type="button"
+        variant="outline"
+      >
+        {t("regenerateReload")}
+      </Button>
+    </section>
+  );
+};
+
+const regenMeta = (regen: ActiveRegeneration | null, options: OptionView[]) => {
+  const isRegenerating = regen !== null && regen.status !== "failed";
+  const isRegenFailed = regen !== null && regen.status === "failed";
+  const targetOptionId =
+    isRegenerating &&
+    regen.targetOptionId !== NONE_OPTION_ID &&
+    options.some((o) => o.id === regen.targetOptionId)
+      ? regen.targetOptionId
+      : null;
+  return {
+    isRegenerating,
+    isRegenFailed,
+    controlsLocked: isRegenerating || isRegenFailed,
+    targetOptionId,
+  };
+};
+
+const initialRegen = (
+  pending: OptionsPageData["pendingSynthesis"]
+): ActiveRegeneration | null =>
+  pending
+    ? {
+        id: pending.id,
+        round: pending.round,
+        status: pending.status,
+        step: pending.step,
+        targetOptionId: NONE_OPTION_ID,
+      }
+    : null;
+
+const pollSynthesisStatus = async (id: string): Promise<StatusView | null> => {
+  try {
+    const response = await fetch(
+      `/api/synthesis/status?id=${encodeURIComponent(id)}`,
+      { cache: "no-store" }
+    );
+    return response.ok ? ((await response.json()) as StatusView) : null;
+  } catch {
+    return null;
+  }
+};
+
+const useRegeneration = (data: OptionsPageData) => {
+  const router = useRouter();
+  const [regen, setRegen] = useState<ActiveRegeneration | null>(() =>
+    initialRegen(data.pendingSynthesis)
+  );
+
+  useEffect(() => {
+    if (!regen || regen.status === "failed") {
+      return;
+    }
+    if (regen.status === "complete") {
+      router.refresh();
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const next = await pollSynthesisStatus(regen.id);
+      if (cancelled) {
+        return;
+      }
+      setRegen((current) => {
+        if (!current || current.id !== regen.id) {
+          return current;
+        }
+        return next
+          ? {
+              ...current,
+              round: next.round,
+              status: next.status,
+              step: next.step,
+            }
+          : { ...current };
+      });
+    }, POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [regen, router]);
+
+  const startRegen = useCallback(
+    ({
+      synthesisId,
+      targetOptionId,
+    }: {
+      synthesisId: string;
+      targetOptionId: string;
+    }) => {
+      setRegen({
+        id: synthesisId,
+        round: data.round + 1,
+        status: "queued",
+        step: "record",
+        targetOptionId,
+      });
+    },
+    [data.round]
+  );
+
+  const clearRegen = useCallback(() => setRegen(null), []);
+
+  return { regen, startRegen, clearRegen };
+};
+
+const defaultOptionId = (options: OptionView[]): string =>
+  (options.find((o) => o.isPick) ?? options[0])?.id ?? NONE_OPTION_ID;
+
+const isChatOpenFor = (
+  activeKey: string,
+  canRegenerate: boolean,
+  openChats: Record<string, boolean>
+): boolean =>
+  activeKey === NONE_OPTION_ID
+    ? canRegenerate && (openChats[NONE_OPTION_ID] ?? true)
+    : (openChats[activeKey] ?? false);
+
+const OptionsDetailPane = ({
+  activeTurns,
+  chatOpen,
+  choice,
+  contactEmail,
+  controlsLocked,
+  depositHkd,
+  launchOffer,
+  onChosen,
+  onOpenNoneChat,
+  onToggleChat,
+  regenStepLabel,
+  rounds,
+  selected,
+  targetOptionId,
+}: {
+  readonly activeTurns: ChatTurn[];
+  readonly chatOpen: boolean;
+  readonly choice: OptionsPageData["choice"];
+  readonly contactEmail: string;
+  readonly controlsLocked: boolean;
+  readonly depositHkd: number;
+  readonly launchOffer: boolean;
+  readonly onChosen: (optionId: string) => void;
+  readonly onOpenNoneChat: () => void;
+  readonly onToggleChat: () => void;
+  readonly regenStepLabel: string;
+  readonly rounds: OptionsPageData["rounds"];
+  readonly selected: OptionView | null;
+  readonly targetOptionId: string | null;
+}) => {
+  const t = useTranslations("app.options");
+  if (!selected) {
+    return (
+      <NoneOfTheAbovePanel
+        chatOpen={chatOpen}
+        choiceLocked={choice?.locked ?? false}
+        contactEmail={contactEmail}
+        onOpenChat={onOpenNoneChat}
+        rounds={rounds}
+        turnCount={activeTurns.length}
+      />
+    );
+  }
+  return (
+    <>
+      {targetOptionId === selected.id ? (
+        <RegeneratingBanner
+          stepLabel={regenStepLabel}
+          title={t("updatingOption")}
+        />
+      ) : null}
+      <Scope launchOffer={launchOffer} option={selected} />
+      <OptionActions
+        chatOpen={chatOpen}
+        choice={choice}
+        contactEmail={contactEmail}
+        depositHkd={depositHkd}
+        disabled={controlsLocked}
+        onChosen={onChosen}
+        onToggleChat={onToggleChat}
+        option={selected}
+        turnCount={activeTurns.length}
+      />
+    </>
+  );
+};
+
 export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
   const t = useTranslations("app.options");
-  const pick = data.options.find((o) => o.isPick) ?? data.options[0];
-  const [selectedId, setSelectedId] = useState(pick?.id ?? NONE_OPTION_ID);
+  const tWaiting = useTranslations("app.waiting");
+  const [selectedId, setSelectedId] = useState(() =>
+    defaultOptionId(data.options)
+  );
   const [choice, setChoice] = useState(data.choice);
+  const { regen, startRegen, clearRegen } = useRegeneration(data);
+  const prevSynthesisId = useRef(data.synthesisId);
   // Retains open/hidden state and messages independently per option (and
   // defaults "None of the above" to open when selected).
   const [openChats, setOpenChats] = useState<Record<string, boolean>>({
     [NONE_OPTION_ID]: true,
   });
   const [threads, setThreads] = useState<Record<string, ChatTurn[]>>({});
+
+  useEffect(() => {
+    if (prevSynthesisId.current === data.synthesisId) {
+      return;
+    }
+    prevSynthesisId.current = data.synthesisId;
+    setChoice(data.choice);
+    clearRegen();
+    setSelectedId((current) =>
+      current === NONE_OPTION_ID || data.options.some((o) => o.id === current)
+        ? current
+        : defaultOptionId(data.options)
+    );
+  }, [clearRegen, data.choice, data.options, data.synthesisId]);
 
   const addTurn = useCallback((key: string, turn: ChatTurn) => {
     setThreads((current) => ({
@@ -561,19 +850,24 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
     }));
   }, []);
 
-  const isNoneSelected = selectedId === NONE_OPTION_ID;
-  const selected = isNoneSelected
-    ? null
-    : (data.options.find((o) => o.id === selectedId) ??
-      data.options[0] ??
-      null);
+  const selected =
+    selectedId === NONE_OPTION_ID
+      ? null
+      : (data.options.find((o) => o.id === selectedId) ??
+        data.options[0] ??
+        null);
   const activeKey = selected ? selected.id : NONE_OPTION_ID;
   const activeTurns = threads[activeKey] ?? [];
-  const canShowNoneDock = data.rounds.canAsk && !(choice?.locked ?? false);
-  const chatOpen =
-    activeKey === NONE_OPTION_ID
-      ? canShowNoneDock && (openChats[NONE_OPTION_ID] ?? true)
-      : (openChats[activeKey] ?? false);
+  const roundsLeft = Math.max(0, data.rounds.free - data.rounds.used);
+  const canRegenerate = data.rounds.canAsk && !(choice?.locked ?? false);
+  const { isRegenerating, isRegenFailed, controlsLocked, targetOptionId } =
+    regenMeta(regen, data.options);
+  const regenStepLabel =
+    regen && regen.step !== "done"
+      ? tWaiting(`steps.${regen.step}`)
+      : tWaiting("ready");
+  const showTopRegenBanner = isRegenerating && targetOptionId === null;
+  const chatOpen = isChatOpenFor(activeKey, canRegenerate, openChats);
 
   const toggleActiveChat = () => {
     setOpenChats((current) => ({
@@ -597,6 +891,15 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
       >
         <div className={cn(PAGE_WIDTH, "flex flex-col gap-8 pt-6")}>
           <DisplayHeading>{heading}</DisplayHeading>
+          {isRegenFailed ? (
+            <RegenerateFailedBanner contactEmail={data.contactEmail} />
+          ) : null}
+          {showTopRegenBanner ? (
+            <RegeneratingBanner
+              stepLabel={regenStepLabel}
+              title={t("updatingAll")}
+            />
+          ) : null}
           <Rescope data={data} />
           <div
             className={cn(
@@ -635,6 +938,7 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
                     key={option.id}
                     onSelect={() => setSelectedId(option.id)}
                     option={option}
+                    updating={targetOptionId === option.id}
                   />
                 ))}
                 <RadioGroupCard
@@ -665,41 +969,35 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
               </RadioGroup>
             </div>
             <div className="flex flex-col gap-6">
-              {selected ? (
-                <>
-                  <Scope launchOffer={data.launchOffer} option={selected} />
-                  <OptionActions
-                    chatOpen={chatOpen}
-                    choice={choice}
-                    contactEmail={data.contactEmail}
-                    depositHkd={data.depositHkd}
-                    onChosen={(optionId) =>
-                      setChoice({ optionId, locked: false })
-                    }
-                    onToggleChat={toggleActiveChat}
-                    option={selected}
-                    turnCount={activeTurns.length}
-                  />
-                </>
-              ) : (
-                <NoneOfTheAbovePanel
-                  chatOpen={chatOpen}
-                  choiceLocked={choice?.locked ?? false}
-                  contactEmail={data.contactEmail}
-                  onOpenChat={openNoneChat}
-                  rounds={data.rounds}
-                  turnCount={activeTurns.length}
-                />
-              )}
+              <OptionsDetailPane
+                activeTurns={activeTurns}
+                chatOpen={chatOpen}
+                choice={choice}
+                contactEmail={data.contactEmail}
+                controlsLocked={controlsLocked}
+                depositHkd={data.depositHkd}
+                launchOffer={data.launchOffer}
+                onChosen={(optionId) => setChoice({ optionId, locked: false })}
+                onOpenNoneChat={openNoneChat}
+                onToggleChat={toggleActiveChat}
+                regenStepLabel={regenStepLabel}
+                rounds={data.rounds}
+                selected={selected}
+                targetOptionId={targetOptionId}
+              />
             </div>
           </div>
         </div>
       </main>
       <OptionsChatPanel
+        canRegenerate={canRegenerate}
         onAddTurn={addTurn}
         onClose={closeActiveChat}
+        onRegenerating={startRegen}
         onRemoveTurn={removeTurn}
         open={chatOpen}
+        regenerating={controlsLocked}
+        roundsLeft={roundsLeft}
         selectedId={activeKey}
         selectedName={selected?.name ?? t("noneOption")}
         turns={activeTurns}

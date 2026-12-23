@@ -396,6 +396,7 @@ export const optionsChatMessages = (input: {
     scope: CustomerScope;
   }[];
   record: InterviewRecord | null;
+  roundsLeft?: number;
   selectedOptionId: string;
   webSearchResults?: {
     excerpts: string[];
@@ -417,9 +418,15 @@ export const optionsChatMessages = (input: {
       input.canRegenerate
         ? [
             "Never invent a new price or promise an unpriced change on the spot.",
+            'Revising a specific option replaces that option while keeping the other options unchanged; regenerating from "None of the above" replaces the full current set, and previous proposals won\'t stay available afterward.',
             "When the user is asking questions or exploring details, answer concisely and do NOT trigger regeneration.",
+            input.roundsLeft === 1
+              ? "This is the user's final automated revision with Roald. Before outputting [[REGENERATE:...]], gently remind them this is their last automated revision and check if there are any other key adjustments they want included together — wait for them to confirm before triggering regeneration."
+              : "",
             "When the user asks to modify an option, replace one or more options, or wants fresh options (including on 'none'): if you need one quick clarifying question to produce much better options, ask that single short question first. As soon as you have enough clarity on what they want changed or built instead, write a brief 1–2 sentence confirmation letting them know you are putting together updated options now, and append on the very last line: [[REGENERATE: <concise English summary of which options to keep or reject and what to build instead>]]. Never mention this tag to the user.",
-          ].join(" ")
+          ]
+            .filter(Boolean)
+            .join(" ")
         : "The user has no free rescoping rounds left (or their choice is locked), so answer questions helpfully and let them know they can reach out to the team by email for custom changes. Never output a [[REGENERATE:...]] tag.",
       DATA_RULE,
       `Write in ${LANGUAGE[input.locale]}, unless the user writes in another language: then mirror their language.`,
