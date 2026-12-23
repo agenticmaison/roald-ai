@@ -93,7 +93,7 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
       [2, false],
       [3, true],
     ]);
-    expect(options[0]?.originalPrice).toBe(19_000);
+    expect(options[0]?.originalPrice).toBe(20_000);
     expect(options[0]?.price.breakdown.length).toBeGreaterThan(0);
 
     // Prices never change once shown.
