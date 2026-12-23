@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { SCOPE_RULES, SCORING_RULES } from "./prompt";
+import {
+  candidatesMessages,
+  optionsChatMessages,
+  SCOPE_RULES,
+  SCORING_RULES,
+} from "./prompt";
+import { completeRecord } from "./test-helpers";
 
 // Rules added after the first run with a real model (internal test).
 describe("synthesis prompts", () => {
@@ -29,5 +35,48 @@ describe("synthesis prompts", () => {
 
   it("keeps reviewer notes out of the connection fields the user reads", () => {
     expect(SCOPE_RULES.join("\n")).toContain('"To be confirmed"');
+  });
+
+  it("enforces the vibe-coding bar and allows recommended commercial APIs", () => {
+    const candidateSystem =
+      candidatesMessages(
+        {
+          round: 1,
+          locale: "en",
+          business: { name: "Acme", staffCount: "2", role: "owner" },
+          record: completeRecord(),
+          check: { mandate: true, number: true, systems: [], gaps: [] },
+          websiteSummary: null,
+          feedback: [],
+          previousOptions: [],
+        },
+        { workflows: [] }
+      )[0]?.content ?? "";
+    expect(candidateSystem).toContain("Meta Muse Spaces");
+    expect(candidateSystem).toContain("documented commercial third-party APIs");
+    expect(SCORING_RULES.join("\n")).toContain("Meta Muse Spaces");
+    expect(SCOPE_RULES.join("\n")).toContain("max 60 characters");
+  });
+
+  it("includes web search results in optionsChatMessages when provided", () => {
+    const messages = optionsChatMessages({
+      canRegenerate: true,
+      history: [],
+      locale: "en",
+      message: "Why not use Meta Muse Spaces?",
+      options: [],
+      record: null,
+      selectedOptionId: "none",
+      webSearchResults: [
+        {
+          url: "https://example.com/muse",
+          title: "Meta Muse Spaces",
+          excerpts: ["Free mini-app hosting."],
+        },
+      ],
+    });
+    expect(messages[0]?.content).toContain("WEB_SEARCH_RESULTS");
+    expect(messages[1]?.content).toContain("WEB_SEARCH_RESULTS_JSON:");
+    expect(messages[1]?.content).toContain("Free mini-app hosting.");
   });
 });

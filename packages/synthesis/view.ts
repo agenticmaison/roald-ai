@@ -24,6 +24,8 @@ export interface OptionView {
   /** Carried over unchanged from the round before. */
   carried: boolean;
   id: string;
+  /** Initial monthly-fee months baked into the stored build price (0 for legacy offers). */
+  includedMonths: number;
   isPick: boolean;
   launchPrice: number;
   monthlyFeeIntroductory: number;
@@ -35,6 +37,14 @@ export interface OptionView {
   scope: CustomerScope;
 }
 
+const includedMonthsOf = (option: OptionRecord): number => {
+  const item = option.price.breakdown.find((b) => b.kind === "includedMonths");
+  if (!item || option.monthlyFeeStandard <= 0) {
+    return 0;
+  }
+  return Math.round(item.amount / option.monthlyFeeStandard);
+};
+
 export const toOptionView = (option: OptionRecord): OptionView => ({
   id: option.id,
   carried: option.carriedFrom !== null,
@@ -44,6 +54,7 @@ export const toOptionView = (option: OptionRecord): OptionView => ({
   name: option.scope.name,
   originalPrice: option.originalPrice,
   launchPrice: option.launchPrice,
+  includedMonths: includedMonthsOf(option),
   monthlyFeeIntroductory: option.monthlyFeeIntroductory,
   monthlyFeeStandard: option.monthlyFeeStandard,
   scope: customerView(option.scope),
@@ -132,7 +143,11 @@ export const optionsPageData = (input: {
   options: OptionRecord[];
   synthesis: SynthesisRecord;
 }): OptionsPageData => {
-  const options = input.options.map(toOptionView);
+  const options = input.options
+    .map(toOptionView)
+    .sort(
+      (a, b) => Number(b.isPick) - Number(a.isPick) || a.position - b.position
+    );
   // A choice follows the option it was made on into later rounds, where it
   // is carried over as a copy.
   const chosen = input.choice

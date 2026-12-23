@@ -499,7 +499,35 @@ const singleScope = (messages: Message[]) => {
     };
   }
   const chosen = jsonBlock<Chosen[]>(messages, "CHOSEN")?.[0];
-  return chosen ? scope(chosen, researchItems, date) : undefined;
+  if (chosen) {
+    return scope(chosen, researchItems, date);
+  }
+  return undefined;
+};
+
+const critique = (messages: Message[]) => {
+  const scopes = jsonBlock<{ index: number }[]>(messages, "SCOPES") ?? [];
+  return {
+    reviews: scopes.map((s) => ({
+      index: s.index,
+      pass: true,
+      revision_brief: null,
+    })),
+  };
+};
+
+const CHAT_SEARCH_TRIGGER = /meta muse|xero/i;
+
+const chatSearchPlan = (messages: Message[]) => {
+  const userMessage = jsonBlock<string>(messages, "USER_MESSAGE") ?? "";
+  if (CHAT_SEARCH_TRIGGER.test(userMessage)) {
+    return {
+      needs_search: true,
+      objective: "Verify current capabilities of the external tool mentioned.",
+      queries: [userMessage.slice(0, 60)],
+    };
+  }
+  return { needs_search: false, objective: null, queries: [] };
 };
 
 /**
@@ -551,6 +579,10 @@ export const synthesisReply = (
       return {
         reason: "It is the quickest to prove and the team will use it daily.",
       };
+    case "synthesis_critique":
+      return critique(messages);
+    case "options_chat_search":
+      return chatSearchPlan(messages);
     default:
       return;
   }

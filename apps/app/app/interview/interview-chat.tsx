@@ -17,7 +17,9 @@ import {
 // The interview chat: a plain editorial transcript, Roald's turns marked
 // with a small accent ROALD label, the user's set in a subtle bordered band.
 // Roald's reply streams in as plain text; the saved transcript is fetched
-// again when it ends, so what is shown is always what is stored.
+// again when it ends, so what is shown is always what is stored. Once all
+// five end conditions are covered and saved, synthesis starts automatically
+// and moves to the dedicated /interview/done -> /options pages.
 
 const HEARTBEAT_MS = 15_000;
 const IDLE_AFTER_MS = 60_000;
@@ -135,9 +137,12 @@ export const InterviewChat = ({
   recapDue,
 }: InterviewChatProperties) => {
   const t = useTranslations("app.interview");
+  const router = useRouter();
   const interviewId = initial.id;
 
   const [state, setState] = useState<InterviewState>(initial);
+  const [startingSynthesis, setStartingSynthesis] = useState(false);
+  const [synthesisStartError, setSynthesisStartError] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
   const [optimistic, setOptimistic] = useState<Pending | null>(null);
   const [input, setInput] = useState("");
@@ -146,9 +151,26 @@ export const InterviewChat = ({
   const pending = useRef<Pending | null>(null);
   const lastInteraction = useRef(Date.now());
   const started = useRef(false);
+  const autoCompleted = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const beginSynthesis = useCallback(async () => {
+    setStartingSynthesis(true);
+    setSynthesisStartError(false);
+    try {
+      const response = await post("/api/interview/complete", { interviewId });
+      if (response.ok) {
+        router.push("/interview/done");
+        return;
+      }
+    } catch {
+      // Shown below.
+    }
+    setStartingSynthesis(false);
+    setSynthesisStartError(true);
+  }, [interviewId, router]);
 
   const refresh = useCallback(async (): Promise<InterviewState | null> => {
     try {
@@ -241,7 +263,7 @@ export const InterviewChat = ({
 
   const send = useCallback(() => {
     const content = input.trim();
-    if (!content || phase !== "idle") {
+    if (!content || phase !== "idle" || startingSynthesis) {
       return;
     }
     const message = { content, clientMessageId: crypto.randomUUID() };
@@ -250,7 +272,7 @@ export const InterviewChat = ({
     setOptimistic(message);
     setInput("");
     requestTurn(message);
-  }, [input, phase, requestTurn]);
+  }, [input, phase, requestTurn, startingSynthesis]);
 
   const retry = useCallback(() => {
     const message = pending.current;
@@ -371,6 +393,21 @@ export const InterviewChat = ({
     };
   }, [event, interviewId]);
 
+  // Automatically complete the interview and advance to the dedicated
+  // synthesis / options flow once all five items are covered and saved.
+  useEffect(() => {
+    if (
+      state.ready &&
+      state.status === "in_progress" &&
+      phase === "idle" &&
+      !autoCompleted.current
+    ) {
+      autoCompleted.current = true;
+      stickToBottom.current = true;
+      beginSynthesis();
+    }
+  }, [beginSynthesis, phase, state.ready, state.status]);
+
   const handleScroll = useCallback(() => {
     lastInteraction.current = Date.now();
     const el = scrollRef.current;
@@ -389,16 +426,20 @@ export const InterviewChat = ({
     if (
       stickToBottom.current &&
       scrollRef.current &&
-      (messageCount > 0 || draft !== null || phase === "error" || ready)
+      (messageCount > 0 ||
+        draft !== null ||
+        phase === "error" ||
+        ready ||
+        startingSynthesis)
     ) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messageCount, draft, phase, ready]);
+  }, [messageCount, draft, phase, ready, startingSynthesis]);
   useEffect(() => {
-    if (phase === "idle") {
+    if (phase === "idle" && !startingSynthesis) {
       inputRef.current?.focus();
     }
-  }, [phase]);
+  }, [phase, startingSynthesis]);
 
   if (state.status === "reading_website") {
     return (
@@ -435,16 +476,38 @@ export const InterviewChat = ({
             <TurnError onRetry={retry} />
           </div>
         ) : null}
+        {startingSynthesis ? (
+          <div
+            aria-live="polite"
+            className="mt-6 flex flex-col gap-1.5"
+            data-testid="starting-synthesis"
+          >
+            <span className="label-caps text-accent">{t("roald")}</span>
+            <p className="text-muted-foreground">{t("startingSynthesis")}</p>
+          </div>
+        ) : null}
+        {synthesisStartError ? (
+          <div
+            className="mt-6 flex flex-col gap-3 border-2 border-foreground p-4"
+            role="alert"
+          >
+            <p>{t("synthesisError")}</p>
+            <Button
+              className="self-start"
+              onClick={beginSynthesis}
+              type="button"
+            >
+              {t("retrySynthesis")}
+            </Button>
+          </div>
+        ) : null}
       </div>
-      {state.ready && state.status === "in_progress" && phase !== "replying" ? (
-        <FinishPanel interviewId={interviewId} />
-      ) : null}
       <Composer
-        disabled={phase !== "idle"}
+        disabled={phase !== "idle" || startingSynthesis}
         inputRef={inputRef}
         onChange={setInput}
         onSend={send}
-        replying={phase === "replying"}
+        replying={phase === "replying" || startingSynthesis}
         value={input}
       />
     </div>
@@ -510,51 +573,6 @@ const TurnError = ({ onRetry }: { readonly onRetry: () => void }) => {
       >
         {t("retry")}
       </Button>
-    </div>
-  );
-};
-
-// What waits on the user: the accent marks it.
-const FinishPanel = ({ interviewId }: { readonly interviewId: string }) => {
-  const t = useTranslations("app.interview");
-  const router = useRouter();
-  const [finishing, setFinishing] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const finish = async () => {
-    setFinishing(true);
-    setFailed(false);
-    try {
-      const response = await post("/api/interview/complete", { interviewId });
-      if (response.ok) {
-        router.push("/interview/done");
-        return;
-      }
-    } catch {
-      // Shown below.
-    }
-    setFinishing(false);
-    setFailed(true);
-  };
-
-  return (
-    <div className="shrink-0 border-border border-t py-4">
-      <section
-        className="flex flex-col gap-3 border-accent border-l-4 pl-4"
-        data-testid="finish"
-      >
-        <p className="font-medium">{t("finishTitle")}</p>
-        <p className="text-muted-foreground">{t("finishBody")}</p>
-        <Button
-          className="self-start"
-          disabled={finishing}
-          onClick={finish}
-          type="button"
-        >
-          {finishing ? t("finishing") : t("finish")}
-        </Button>
-        {failed ? <p role="alert">{t("finishError")}</p> : null}
-      </section>
     </div>
   );
 };

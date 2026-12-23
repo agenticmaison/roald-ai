@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import type { Interview } from "@repo/interview/types";
 import { setLogWriter } from "@repo/log";
-import type { CallInput } from "@repo/model/client";
+import type { CallInput, CompleteResult, Structured } from "@repo/model/client";
+import type { SearchRequest } from "@repo/search/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   handleChoose,
   handleFeedback,
   handleFeedbackAnswer,
+  handleOptionsChat,
   handleStatus,
   type OptionsRouteDeps,
 } from "./routes";
@@ -47,7 +49,7 @@ const routeSetup = async (signedInAs: string | null = "user-a") => {
     },
     store: t.store,
     model: {
-      complete: (input) => {
+      complete: ((input: CallInput & { structured?: Structured<unknown> }) => {
         followUps.push(input);
         return Promise.resolve({
           data: undefined,
@@ -62,8 +64,8 @@ const routeSetup = async (signedInAs: string | null = "user-a") => {
           servedModel: "m/m",
           servedProvider: "p",
           usageId: null,
-        });
-      },
+        } as CompleteResult<never>);
+      }) as OptionsRouteDeps["model"]["complete"],
     },
     kick: () => {
       kicks++;
@@ -268,5 +270,247 @@ describe("Not right? Tell Roald", () => {
       t.deps
     );
     expect(response.status).toBe(400);
+  });
+});
+
+describe("options page chat and auto-regenerate", () => {
+  it("answers questions about a selected option or 'none' and rejects another user's option", async () => {
+    const t = await routeSetup("user-a");
+    const ok = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: t.options[0]?.id,
+        message: "Why WhatsApp instead of email?",
+      }),
+      t.deps
+    );
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({
+      reply: "Which part matters most?",
+      regenerating: false,
+      synthesisId: null,
+    });
+    expect(t.followUps).toHaveLength(1);
+
+    const none = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: "none",
+        message: "None of these address quoting.",
+      }),
+      t.deps
+    );
+    expect(none.status).toBe(200);
+    expect(await none.json()).toEqual({
+      reply: "Which part matters most?",
+      regenerating: false,
+      synthesisId: null,
+    });
+
+    const foreign = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: t.otherOptions[0]?.id,
+        message: "Tell me more",
+      }),
+      t.deps
+    );
+    expect(foreign.status).toBe(404);
+  });
+
+  it("auto-regenerates a new synthesis round when Roald emits [[REGENERATE:...]]", async () => {
+    const t = await routeSetup("user-a");
+    t.deps.model.complete = (() =>
+      Promise.resolve({
+        data: undefined,
+        text: "Got it — putting together updated options focused on email quoting.\n[[REGENERATE: Replace WhatsApp options with an email-based quoting workspace.]]",
+        completionTokens: 1,
+        promptTokens: 1,
+        costUsd: 0,
+        finishReason: "stop",
+        latencyMs: 1,
+        mismatch: false,
+        requestedModel: "m/m",
+        servedModel: "m/m",
+        servedProvider: "p",
+        usageId: null,
+      } as CompleteResult<never>)) as OptionsRouteDeps["model"]["complete"];
+    const response = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: "none",
+        message: "Focus on email quoting instead of WhatsApp.",
+      }),
+      t.deps
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      regenerating: boolean;
+      reply: string;
+      synthesisId: string | null;
+    };
+    expect(body.reply).toBe(
+      "Got it — putting together updated options focused on email quoting."
+    );
+    expect(body.regenerating).toBe(true);
+    expect(body.synthesisId).toBeTruthy();
+    const latest = await t.store.latestSynthesis(t.interview.id);
+    expect(latest?.round).toBe(2);
+    expect(t.kicks()).toBe(1);
+  });
+
+  it("runs Parallel pre-search when chat mentions an external tool and degrades gracefully on search errors", async () => {
+    const t = await routeSetup("user-a");
+    const searched: SearchRequest[] = [];
+    t.deps.search = {
+      search: (request) => {
+        searched.push(request);
+        return Promise.resolve({
+          provider: "fake",
+          searchId: null,
+          costUsd: 0,
+          results: [
+            {
+              url: "https://example.com/meta-muse-spaces",
+              title: "Meta Muse Spaces",
+              publishDate: null,
+              excerpts: ["Meta Muse Spaces hosts interactive mini-apps free."],
+            },
+          ],
+        });
+      },
+    };
+    t.deps.model.complete = ((
+      input: CallInput & { structured?: Structured<unknown> }
+    ) => {
+      t.followUps.push(input);
+      if (input.structured?.name === "options_chat_search") {
+        const mentionsMuse =
+          input.messages.at(-1)?.content.includes("Meta Muse") ?? false;
+        const data = mentionsMuse
+          ? {
+              needs_search: true,
+              objective: "Check Meta Muse Spaces hosting and multi-user access",
+              queries: ["Meta Muse Spaces hosting"],
+            }
+          : { needs_search: false, objective: null, queries: [] };
+        return Promise.resolve({
+          data,
+          text: JSON.stringify(data),
+          completionTokens: 1,
+          promptTokens: 1,
+          costUsd: 0,
+          finishReason: "stop",
+          latencyMs: 1,
+          mismatch: false,
+          requestedModel: "m/m",
+          servedModel: "m/m",
+          servedProvider: "p",
+          usageId: null,
+        } as CompleteResult<never>);
+      }
+      return Promise.resolve({
+        data: undefined,
+        text: "Good catch on Meta Muse Spaces.",
+        completionTokens: 1,
+        promptTokens: 1,
+        costUsd: 0,
+        finishReason: "stop",
+        latencyMs: 1,
+        mismatch: false,
+        requestedModel: "m/m",
+        servedModel: "m/m",
+        servedProvider: "p",
+        usageId: null,
+      } as CompleteResult<never>);
+    }) as OptionsRouteDeps["model"]["complete"];
+
+    // External tool mention triggers search and injects excerpts into chat prompt.
+    const withSearch = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: t.options[0]?.id,
+        message: "Why pay when Meta Muse Spaces hosts this for free?",
+      }),
+      t.deps
+    );
+    expect(withSearch.status).toBe(200);
+    expect(searched).toHaveLength(1);
+    expect(searched[0]?.purpose).toBe("options_chat");
+    const chatCall = t.followUps.at(-1);
+    expect(
+      chatCall?.messages.some((m) =>
+        m.content.includes("Meta Muse Spaces hosts interactive mini-apps free.")
+      )
+    ).toBe(true);
+
+    // Ordinary question skips search.
+    const withoutSearch = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: t.options[0]?.id,
+        message: "How long is the trial?",
+      }),
+      t.deps
+    );
+    expect(withoutSearch.status).toBe(200);
+    expect(searched).toHaveLength(1);
+
+    // Search failure does not break the chat reply.
+    t.deps.search = {
+      search: () => Promise.reject(new Error("search down")),
+    };
+    const degraded = await handleOptionsChat(
+      post("/api/options/chat", {
+        selectedOptionId: t.options[0]?.id,
+        message: "What about Meta Muse Spaces?",
+      }),
+      t.deps
+    );
+    expect(degraded.status).toBe(200);
+    expect(await degraded.json()).toEqual({
+      reply: "Good catch on Meta Muse Spaces.",
+      regenerating: false,
+      synthesisId: null,
+    });
+  });
+
+  it("passes customer-applicable pricing terms to options chat, hiding launch discounts when closed", async () => {
+    const t = await routeSetup("user-a");
+    const previous = process.env.LAUNCH_OFFER_CLOSED;
+    try {
+      process.env.LAUNCH_OFFER_CLOSED = "1";
+      const closed = await handleOptionsChat(
+        post("/api/options/chat", {
+          selectedOptionId: t.options[0]?.id,
+          message: "What will I pay?",
+        }),
+        t.deps
+      );
+      expect(closed.status).toBe(200);
+      const closedPrompt = t.followUps.at(-1)?.messages[1]?.content ?? "";
+      expect(closedPrompt).toContain(
+        `"buildPriceHkd":${t.options[0]?.originalPrice}`
+      );
+      expect(closedPrompt).toContain('"includedFreeMonths":2');
+      expect(closedPrompt).not.toContain("originalPriceHkd");
+
+      process.env.LAUNCH_OFFER_CLOSED = "0";
+      const open = await handleOptionsChat(
+        post("/api/options/chat", {
+          selectedOptionId: t.options[0]?.id,
+          message: "What will I pay?",
+        }),
+        t.deps
+      );
+      expect(open.status).toBe(200);
+      const openPrompt = t.followUps.at(-1)?.messages[1]?.content ?? "";
+      expect(openPrompt).toContain(
+        `"buildPriceHkd":${t.options[0]?.launchPrice}`
+      );
+      expect(openPrompt).toContain(
+        `"originalPriceHkd":${t.options[0]?.originalPrice}`
+      );
+    } finally {
+      if (previous === undefined) {
+        Reflect.deleteProperty(process.env, "LAUNCH_OFFER_CLOSED");
+      } else {
+        process.env.LAUNCH_OFFER_CLOSED = previous;
+      }
+    }
   });
 });

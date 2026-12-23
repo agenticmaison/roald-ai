@@ -127,12 +127,12 @@ describe("a rescoping round", () => {
       carriedFrom: chaser.id,
     });
     expect(after[1]?.carriedFrom).toBeNull();
-    // The pick stays where it was, with its reason.
+    // With impact weighted in pickStrength, the higher-impact new option wins the pick.
     expect(after.filter((o) => o.isPick).map((o) => o.scope.name)).toEqual([
-      "Payment chaser",
+      "Reorder alert",
     ]);
-    expect(after[2]?.pickReason).toBe(chaser.pickReason);
-    expect(done?.result?.pick?.option).toBe(3);
+    expect(after[1]?.pickReason).toBeTruthy();
+    expect(done?.result?.pick?.option).toBe(2);
     expect(done?.rescope).toEqual({
       fromRound: 1,
       objected: [
@@ -159,7 +159,7 @@ describe("a rescoping round", () => {
     expect(names).not.toContain("synthesis_map");
     expect(names).not.toContain("synthesis_research");
     expect(names).not.toContain("synthesis_rescope_note");
-    expect(names).not.toContain("synthesis_pick");
+    expect(names).toContain("synthesis_pick");
     expect(t.searchUsage.length).toBe(searchesBefore);
     const candidatesPrompt = t.calls
       .slice(callsBefore)

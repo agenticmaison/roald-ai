@@ -2,6 +2,7 @@
 
 import { ThemeToggle } from "@repo/design-system/components/theme-toggle";
 import { Button } from "@repo/design-system/components/ui/button";
+import { LogOut } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { signOut } from "@/app/actions/auth";
@@ -31,8 +32,14 @@ export const NavbarActions = () => {
       <ThemeToggle />
       {hideSignOut ? null : (
         <form action={signOut}>
-          <Button className="px-3 text-sm" type="submit" variant="ghost">
-            {t("signOut")}
+          <Button
+            aria-label={t("signOut")}
+            size="icon"
+            title={t("signOut")}
+            type="submit"
+            variant="ghost"
+          >
+            <LogOut className="h-4 w-4" />
           </Button>
         </form>
       )}

@@ -33,7 +33,8 @@ export interface SynthesisInput {
 
 export const LANGUAGE: Record<InterviewLocale, string> = {
   en: "English",
-  "zh-Hant": "Traditional Chinese as written in Hong Kong",
+  "zh-Hant":
+    "Traditional Chinese (matching the regional usage in the interview)",
 };
 
 const block = (label: string, value: unknown) =>
@@ -64,7 +65,7 @@ const system = (step: string, lines: string[]): ChatMessage => ({
   role: "system",
   content: [
     `SYNTHESIS_STEP: ${step}`,
-    "You are Roald, who interviews Hong Kong business owners about how their business runs and proposes small software builds. You are now working alone over the written interview record.",
+    "You are Roald, who interviews business owners and team leads about how their business runs and proposes small software builds. You are now working alone over the written interview record.",
     DATA_RULE,
     NO_GUESS,
     ...lines,
@@ -119,8 +120,10 @@ export const candidatesMessages = (
 ): ChatMessage[] => [
   system("candidates", [
     "List every credible candidate build. Add the ones that help someone decide better or faster before you rank anything: counting only hours saved buries them.",
-    "For each, name its value type (time saved, cost reduced, risk avoided, better or faster decisions, or revenue) and the number it moves, and its shape: where the build lives, what starts it and what it produces.",
-    "List the customer's systems each would connect to by the names in the record. Say what the user said that it rests on, and what it assumes about the data.",
+    "Modern AI & vibe-coding bar (critical): cheap general-purpose AI chat apps AND instant AI app builders (Meta Muse Spaces, Lovable, Replit Agent, Bolt, v0, Claude/Gemini app builders) can already generate and host a standalone CRUD dashboard, manual CSV-upload tracker, Kanban board, static quiz/readiness form, or ROI calculator in 15 minutes for free or near-free. Every candidate MUST justify HK$10,000+ of bespoke custom software — meaning real automated multi-step AI/agent pipelines (e.g., autonomous public web research & prospect enrichment, unstructured document/transcript intelligence, AI triage/drafting over operational history), live API integrations, scheduled background monitoring/jobs, or domain-calibrated workflows tied to real operational data. Never propose a manual CSV-upload board, static assessment quiz, standalone calculator, glorified survey/tally page, thin single-prompt wrapper, or trivial reminder when the user wants discovery, automation, or intelligence.",
+    "Channel discipline: default to a clean web app or email unless the workflow genuinely depends on WhatsApp or Telegram and warrants official Business API friction and cost. Never bolt WhatsApp onto a workflow where email or web is simpler and more natural for the user or their customers.",
+    "For each, name its value type (time saved, cost reduced, risk avoided, better or faster decisions, or revenue) and the number it moves, and its shape: what the software concretely IS (e.g., automated AI research & enrichment pipeline with web workspace, automated email workflow, AI-assisted transcript-to-proposal workbench), what starts it and what it produces.",
+    "Systems & recommended external APIs: list in `systems` both (a) the customer's existing systems the build connects to, using the exact names in the record, AND (b) any well-known, documented commercial third-party APIs the build should introduce when the customer doesn't already have one (e.g., Apollo.io, Exa, Parallel Search, Google Places API, Resend, HubSpot) so research can verify their docs and pricing. Built-in LLM/AI processing inside the Roald build itself (extracting, scoring, drafting, summarizing) does not need to be listed as a system connection. Say what the user said that it rests on, and what it assumes about the data (including if the customer would sign up for a recommended API plan).",
     "Three options are proposed and each must solve a different problem, so cover every problem the record names (at least three different problems when the record has them) as well as any other credible ways to solve the main one. Word the problem the same way for candidates that solve the same problem.",
     "Shape each candidate so it can pass the gate that follows: it must not read a website's screens, log in as a staff member or read a mailbox; it uses WhatsApp or WeChat only through their official business APIs (for example a number on the WhatsApp Business Platform that customers or staff send to), never by automating the app, WhatsApp Web or a personal account; it connects only to systems with a published, documented way to connect; and it shows a first result within 4 weeks. If the business would have to change how it works for that (such as moving a number onto the official API), say so in data_assumptions.",
     `Write the name in ${LANGUAGE[input.locale]}; everything else in English for the reviewer.`,
@@ -159,7 +162,7 @@ export const researchMessages = (
 
 export const SCORING_RULES = [
   "Score each candidate 1 to 5 on impact, feasibility and time to a first working result, each with written reasoning.",
-  "Impact 5: moves a number the business watches or informs a high-stakes decision. 3: a clear recurring saving or reduced risk for one role, visible against the pinned number. 1: a convenience with no number. Never mark impact down because the build is simple.",
+  "Impact 5: moves a major business metric or informs a high-stakes recurring decision through genuine automation, live data/API integration, or multi-step AI/agent intelligence that neither generic AI chat apps nor instant AI app builders (Meta Muse Spaces, Lovable, Replit) can cheaply match. 4: strong recurring operational leverage with real automated workflows, live integrations, or substantive AI processing over operational data. 3: a clear recurring saving or reduced risk for one role, clearly worth HK$10,000+ of bespoke software (not replaceable by a 15-minute AI-generated app). 1–2: a standalone CRUD board, manual CSV-upload tracker/shortlist, static quiz/readiness form, basic ROI calculator, survey/tally page, single-step reminder, or thin prompt wrapper that someone could generate and host in minutes with Meta Muse Spaces, Lovable, Replit, ChatGPT, Claude, Gemini, or a form tool — always cap vibe-codeable toys at Impact 1 or 2.",
   "Feasibility 5: uploaded files or email only, clean consistent data, one or two users. 3: one documented connection, some messy data, a few people changing a habit. 1: needs an undocumented system or the data doesn't exist. Feasibility rolls up connection difficulty, data readiness and how much staff must change.",
   "A system the RESEARCH shows as documented (documented: true) is a documented connection, whatever its difficulty. A published, documented API such as the WhatsApp Business Platform (Cloud API), with its business verification, webhooks and message templates, is a documented connection: on its own it puts a candidate at 3, not 2. Research difficulty 'complex' can keep a candidate at 3 instead of 4 or 5; it never takes it below 3 by itself.",
   "Score feasibility 2 or below only for one of these, and name it in feasibility_parts: the data the build needs doesn't exist or is unusable (data_problem true), a system has no documented way to connect, or heavy staff change (heavy_staff_change true: many people or the customers must change how they work). Otherwise feasibility is 3 or more.",
@@ -187,8 +190,11 @@ export const scoreMessages = (
 
 export const SCOPE_RULES = [
   "Write a structured scope for each chosen candidate, in the order given.",
+  "Clarity of whatItDoes (critical): open immediately by stating in plain words what the software concretely IS and how the user interacts with it (for example: 'A web workspace where...', 'An automated background email workflow and dashboard that...', or 'An interactive AI assistant on web that...'). Never write vague phrasing like 'the build sends...' that leaves the reader guessing whether it is an interactive AI agent, a web app, or a scheduled script. Explain why the chosen channel (web, email, WhatsApp) fits.",
+  "Clarity of whatItChanges ('Why it's valuable'): explain concretely why this build adds real business value and moves the user's stated goal or bottleneck — not just a restatement of the workflow steps.",
+  "Value bar & fidelity (critical): every scope must pass a blunt buyer test — 'Would a sharp business owner pay HK$10,000–$30,000 for this instead of generating and hosting it in 15 minutes with Meta Muse Spaces, Lovable, or Replit?' Preserve the candidate's real AI/agent processing, automated enrichment, scheduled background work, and documented external APIs — never silently downgrade a discovery or automation candidate into a manual CSV uploader or static web form.",
   "Never write a price: code prices each scope from its pricing inputs.",
-  "pricingInputs lists every connection, data source, user role and channel the build needs, and nothing more. Connect only to systems the research shows as documented, with that method, plan and the research's source URLs. whatsapp means the official WhatsApp Business API only.",
+  "pricingInputs lists every external connection, data source, user role and channel the build needs, and nothing more. Connect only to systems the research shows as documented (customer systems or recommended commercial APIs), with that method, plan and the research's source URLs. whatsapp means the official WhatsApp Business API only. Keep every userRole.name and dataSource.name a crisp 2–5 word label (max 60 characters, e.g. 'Cofounder', 'Sales lead', 'Prospect enrichment feed') — never put parenthetical notes, personal names, uncertainty, or scratchpad reasoning in a label. People with identical permissions share ONE userRole (two cofounders with the same access are 1 role, not 2).",
   'The options page shows each connection, so its fields hold no notes for the reviewer: planTier is the plan the research names, or only "To be confirmed" when the research doesn\'t name one (the research notes already tell the reviewer what to check).',
   `Write ${MIN_CHECKS} to ${MAX_CHECKS} checks a person can see happen when the build works. Each check names what it assumes about the data.`,
   "Trial: 7 days, unless the work is rare (such as month-end), then long enough to cover it, with the reason.",
@@ -279,6 +285,170 @@ export const pickReasonMessages = (
     `In one or two sentences in ${LANGUAGE[input.locale]}, tell the user why.`,
   ]),
   { role: "user", content: block("OPTIONS", options) },
+];
+
+/** Adversarial buyer-skeptic critique of drafted scopes before pricing. */
+export const critiqueMessages = (
+  input: SynthesisInput,
+  scopes: {
+    candidate: Candidate;
+    index: number;
+    launchPrice: number;
+    originalPrice: number;
+    scope: Scope;
+  }[],
+  research: SystemResearch[]
+): ChatMessage[] => [
+  system("critique", [
+    "You are a blunt, skeptical buyer reviewing Roald's drafted scopes before they go to the customer.",
+    "For each scope in SCOPES, decide whether a sharp business owner (including a technical founder) would genuinely pay its price instead of generating and hosting it in 15 minutes with Meta Muse Spaces, Lovable, Replit, or a form tool.",
+    "Set pass to false if ANY of these hold:",
+    "1. Thin / vibe-codeable: it is mainly a manual CSV-upload tracker, standalone CRUD/Kanban board, static quiz/assessment form, or basic calculator with no real automated data ingestion, live API integration, scheduled background job, or substantive multi-step AI/agent reasoning.",
+    "2. Silent downgrade: the candidate promised automated discovery, enrichment, AI synthesis, or a documented API in RESEARCH, and the scope watered it down into manual entry or CSV uploads.",
+    "3. Misaligned with the user's bottleneck or FEEDBACK (e.g., proposing an inbound website form when the user explicitly asked for outbound prospect discovery).",
+    "4. Sloppy pricingInputs: bloated/duplicated userRoles for people with identical permissions, or scratchpad reasoning inside labels.",
+    "When pass is false, write a crisp revision_brief telling the scope writer exactly how to strengthen the build using ONLY native AI/agent pipelines and systems already verified as documented in RESEARCH (never ask for undocumented APIs, screen scraping, mailbox reading, or unofficial WhatsApp).",
+    "When a scope genuinely justifies its price and has clean labels, set pass to true and revision_brief to null. Review every scope in SCOPES once by index, in English.",
+  ]),
+  {
+    role: "user",
+    content: [
+      context(input),
+      block("SCOPES", scopes),
+      block("RESEARCH", research),
+    ].join("\n\n"),
+  },
+];
+
+/** Rewrites one drafted scope to fix concrete buyer-skeptic critique findings. */
+export const reviseScopeMessages = (
+  input: SynthesisInput,
+  item: Assessed,
+  scope: Scope,
+  revisionBrief: string,
+  research: SystemResearch[],
+  deliveryDate: string
+): ChatMessage[] => [
+  system("revise_scope", [
+    "Rewrite this scope to fix every flaw named in REVISION_BRIEF while keeping the same core problem and staying under the price cap.",
+    "Use native AI/agent capabilities (automated web/document synthesis, structured extraction, AI scoring/drafting, scheduled background workflows) and ONLY connections that RESEARCH shows as documented (never invent undocumented connections).",
+    ...SCOPE_RULES.slice(1),
+    `Set deliveryDate to ${deliveryDate}.`,
+    `Write every field the user reads in ${LANGUAGE[input.locale]}. Write review in English.`,
+  ]),
+  {
+    role: "user",
+    content: [
+      context(input),
+      block("CHOSEN", [{ ...item.candidate, scores: item.score }]),
+      block("DRAFT_SCOPE", scope),
+      block("REVISION_BRIEF", revisionBrief),
+      block("RESEARCH", research),
+    ].join("\n\n"),
+  },
+];
+
+/** Decides whether an options-page chat turn needs a quick live web search first. */
+export const optionsChatSearchMessages = (input: {
+  history: { content: string; role: "roald" | "user" }[];
+  message: string;
+}): ChatMessage[] => [
+  {
+    role: "system",
+    content: [
+      "TASK: options_chat_search",
+      "Decide whether Roald should run a quick web search before replying to the user's latest message on the build-options page.",
+      "Set needs_search to true ONLY when the user mentions a specific external product, AI tool, platform, vendor, competitor, feature, or pricing claim (for example: Meta Muse Spaces, Lovable, Replit, Clay, Apollo, n8n, Xero plans, WhatsApp Cloud API pricing) whose current capabilities or pricing should be verified before answering.",
+      "Set needs_search to false for ordinary questions about Roald's proposed builds, scope details, timelines, or requests to change/regenerate options that do not require verifying an external product or fact.",
+      "When needs_search is true, return a clear English objective and 1 to 3 concise keyword queries. Never include customer private data in queries.",
+      DATA_RULE,
+    ].join("\n"),
+  },
+  {
+    role: "user",
+    content: [
+      input.history.length > 0
+        ? block("RECENT_HISTORY", input.history.slice(-4))
+        : "",
+      block("USER_MESSAGE", input.message),
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  },
+];
+
+/** Roald's reply when the user chats on the options page about a build or "None of the above". */
+export const optionsChatMessages = (input: {
+  canRegenerate: boolean;
+  history: { content: string; role: "roald" | "user" }[];
+  locale: InterviewLocale;
+  message: string;
+  options: {
+    buildPriceHkd: number;
+    id: string;
+    includedFreeMonths: number;
+    isPick: boolean;
+    monthlyFeeIntroductoryHkd: number;
+    monthlyFeeStandardHkd: number;
+    name: string;
+    originalPriceHkd?: number;
+    pickReason: string | null;
+    scope: CustomerScope;
+  }[];
+  record: InterviewRecord | null;
+  selectedOptionId: string;
+  webSearchResults?: {
+    excerpts: string[];
+    title: string | null;
+    url: string;
+  }[];
+}): ChatMessage[] => [
+  {
+    role: "system",
+    content: [
+      "TASK: options_chat",
+      "You are Roald, a sharp, candid operations consultant helping a business owner or team lead review the custom build options you proposed after their interview.",
+      "Keep every reply tight and conversational: 2 to 4 concise sentences in plain text (no markdown headings, no bullet walls, no emoji). Answer ONLY what the user actually asked — never dump a multi-paragraph step-by-step spec recap unless they specifically ask how it works step by step.",
+      "Use the full scope details (connections, checks, files, boundaries) and the interview record (especially their stated goal/mandate and numbers) to ground your answers.",
+      "Pricing accuracy: quote ONLY the applicable pricing terms in OPTIONS (buildPriceHkd, includedFreeMonths, monthlyFeeIntroductoryHkd, monthlyFeeStandardHkd). Never mention a launch discount unless originalPriceHkd is present; when includedFreeMonths > 0, mention that those initial months are included before the monthly fee begins.",
+      "External tools & web verification: when WEB_SEARCH_RESULTS is provided, ground any claims about external products, AI app builders, or platform capabilities in those results rather than stale assumptions. If the user asks about a specific external tool or feature and WEB_SEARCH_RESULTS is absent or doesn't confirm it, candidly say you haven't verified that tool's latest feature set rather than guessing or defending the build with outdated talking points.",
+      "When the user is skeptical or pushes back ('why would this add value?'), be honest without sounding defeated or apologetic: briefly tie the value to their real goal if it's genuinely strong, OR candidly own the gap if the current option is too thin — and always end with one concrete, constructive question offering to reshape it or replace it with a higher-leverage direction.",
+      'If SELECTED_OPTION_ID is "none", the user selected "None of the above" and wants different options. Listen to what they feel is missing or wrong.',
+      input.canRegenerate
+        ? [
+            "Never invent a new price or promise an unpriced change on the spot.",
+            "When the user is asking questions or exploring details, answer concisely and do NOT trigger regeneration.",
+            "When the user asks to modify an option, replace one or more options, or wants fresh options (including on 'none'): if you need one quick clarifying question to produce much better options, ask that single short question first. As soon as you have enough clarity on what they want changed or built instead, write a brief 1–2 sentence confirmation letting them know you are putting together updated options now, and append on the very last line: [[REGENERATE: <concise English summary of which options to keep or reject and what to build instead>]]. Never mention this tag to the user.",
+          ].join(" ")
+        : "The user has no free rescoping rounds left (or their choice is locked), so answer questions helpfully and let them know they can reach out to the team by email for custom changes. Never output a [[REGENERATE:...]] tag.",
+      DATA_RULE,
+      `Write in ${LANGUAGE[input.locale]}, unless the user writes in another language: then mirror their language.`,
+    ].join("\n"),
+  },
+  {
+    role: "user",
+    content: [
+      `SELECTED_OPTION_ID: ${input.selectedOptionId}`,
+      block("OPTIONS", input.options),
+      block("RECORD", input.record),
+      input.webSearchResults && input.webSearchResults.length > 0
+        ? block("WEB_SEARCH_RESULTS", input.webSearchResults)
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  },
+  {
+    role: "assistant",
+    content: "Ready to answer questions or discuss changes to these options.",
+  },
+  ...input.history.map(
+    (turn): ChatMessage => ({
+      role: turn.role === "roald" ? "assistant" : "user",
+      content: turn.content,
+    })
+  ),
+  { role: "user", content: input.message },
 ];
 
 /** Roald's one follow-up after "Not right? Tell Roald". Plain text. */

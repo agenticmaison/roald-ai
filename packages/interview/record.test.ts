@@ -11,7 +11,7 @@ import {
   readyToConfirm,
   type Workflow,
 } from "./record";
-import { fullRecord, workflow } from "./test-helpers";
+import { decision, fullRecord, workflow } from "./test-helpers";
 
 interface Node {
   additionalProperties?: boolean;
@@ -119,11 +119,8 @@ describe("coverage", () => {
     ["who_starts_it", "workflows"],
     ["stages", "workflows"],
     ["where_exceptions_go", "workflows"],
-    ["what_done_looks_like", "workflows"],
     ["systems_touched", "feasibility_facts"],
     ["data_location_and_form", "feasibility_facts"],
-    ["who_would_use_a_build", "feasibility_facts"],
-    ["channel", "feasibility_facts"],
     ["how_often", "feasibility_facts"],
   ];
 
@@ -137,15 +134,67 @@ describe("coverage", () => {
     expect(missingFacts(item, record)).toHaveLength(1);
   });
 
+  it("does not block completion on obvious or premature workflow fields", () => {
+    const record = fullRecord();
+    record.workflows = [
+      workflow({
+        what_done_looks_like: null,
+        who_would_use_a_build: null,
+        channel: null,
+      }),
+    ];
+    expect(missingFacts("workflows", record)).toEqual([]);
+    expect(missingFacts("feasibility_facts", record)).toEqual([]);
+    expect(isComplete(coverageOf(record))).toBe(true);
+  });
+
+  it("requires at least one substantive decision before workflows are covered", () => {
+    const record = fullRecord();
+    record.decisions = [];
+    expect(coverageOf(record).workflows).toBe(false);
+    expect(readyToConfirm(coverageOf(record))).toBe(false);
+    expect(isComplete(coverageOf(record))).toBe(false);
+    expect(missingFacts("workflows", record)).toEqual([
+      "key decisions and information gaps",
+    ]);
+
+    // A hollow decision with no information basis or blind spot does not count.
+    record.decisions = [
+      decision({
+        information_used: null,
+        decided_by_feel: null,
+        found_out_too_late: null,
+        information_lacking: " ",
+      }),
+    ];
+    expect(coverageOf(record).workflows).toBe(false);
+
+    // Any one basis or blind-spot detail is enough without forcing all four.
+    record.decisions = [
+      decision({
+        information_used: null,
+        decided_by_feel: "Prioritizes urgent orders by gut feel",
+        found_out_too_late: null,
+        information_lacking: null,
+      }),
+    ];
+    expect(coverageOf(record).workflows).toBe(true);
+    expect(isComplete(coverageOf(record))).toBe(true);
+  });
+
   it("needs the facts for every workflow, not only the first", () => {
     const record = fullRecord();
     record.workflows.push(
-      workflow({ name: "Payment chasing", channel: null, how_often: " " })
+      workflow({
+        name: "Payment chasing",
+        data_location_and_form: null,
+        how_often: " ",
+      })
     );
     expect(coverageOf(record).workflows).toBe(true);
     expect(coverageOf(record).feasibility_facts).toBe(false);
     expect(missingFacts("feasibility_facts", record)).toEqual([
-      '"Payment chasing": the channel, how often it happens',
+      '"Payment chasing": where the data lives and in what form, how often it happens',
     ]);
   });
 
@@ -188,14 +237,16 @@ describe("coverage", () => {
     expect(coverageOf(other).number).toBe(false);
   });
 
-  it("takes answered unknowns, even when the model's flag lags", () => {
+  it("takes answered unknowns, even when the model's workflow or feasibility flags lag", () => {
     const record = fullRecord();
     record.workflows = [
       workflow({
+        where_exceptions_go: "Unknown",
         systems_touched: ["None"],
         how_often: "The user doesn't know",
       }),
     ];
+    record.coverage.workflows = false;
     record.coverage.feasibility_facts = false;
     expect(isComplete(coverageOf(record))).toBe(true);
   });
@@ -209,7 +260,8 @@ describe("coverage", () => {
 
   it("counts the confirm pass only after the other four", () => {
     const record = fullRecord();
-    record.coverage.workflows = false;
+    record.decisions = [];
+    expect(coverageOf(record).workflows).toBe(false);
     expect(coverageOf(record).confirm_pass).toBe(false);
     expect(coveredCount(coverageOf(record))).toBe(3);
   });

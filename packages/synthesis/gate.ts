@@ -310,15 +310,16 @@ export const notChosenLines = (
 };
 
 /**
- * Roald's pick: the strongest first build, not always the biggest prize. A
- * clear measurable case (impact 3 or more), few connections, easy adoption
- * and fast proof. Ties go to the higher-ranked option. Returns an index.
+ * Roald's pick: the strongest first build — meaningfully high impact paired
+ * with clean feasibility, easy adoption and fast proof. Weighting impact by 2
+ * prevents trivial 0-connection toys from beating genuinely valuable builds.
+ * Ties go to the higher-ranked option. Returns an index.
  */
 export const pickStrength = ({ score }: Assessed): number =>
+  score.impact.score * 2 +
   score.feasibility.score +
   score.time.score +
-  score.adoption +
-  (score.impact.score >= 3 ? 2 : 0) -
+  score.adoption -
   Math.max(0, score.connections_count - 1);
 
 export const pickIndex = (chosen: Assessed[]): number => {

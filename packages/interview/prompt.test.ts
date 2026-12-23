@@ -61,6 +61,9 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("Never quote a price");
     expect(prompt).toContain("Never invent or estimate one");
     expect(prompt).toContain(NO_GUESSED_NUMBERS);
+    expect(prompt).toContain("Never ask a question whose answer is obvious");
+    expect(prompt).toContain("sharp analyst on tap");
+    expect(prompt).toContain("hypothesis to test");
   });
 
   it("gives Roald the question bank as a guide, only when there is one", () => {
@@ -78,7 +81,7 @@ describe("Roald's system prompt", () => {
     expect(en).toContain(MIRROR_RULE);
     const zh = buildSystemPrompt(input({ locale: "zh-Hant" }));
     expect(zh).toContain(LANGUAGE_RULE["zh-Hant"]);
-    expect(zh).toContain("Hong Kong");
+    expect(zh).toContain("Traditional Chinese");
     expect(zh).toContain(MIRROR_RULE);
     expect(zh).not.toContain(LANGUAGE_RULE.en);
   });
@@ -107,10 +110,10 @@ describe("Roald's system prompt", () => {
     expect(buildSystemPrompt(input())).not.toContain("Two views");
   });
 
-  it("tells Roald what is still missing, so he doesn't close early", () => {
+  it("tells Roald what is still missing as a compass, so he doesn't close early", () => {
     const record = emptyRecord();
     expect(buildSystemPrompt(input({ record }))).toContain(
-      "- the workflows in the areas they named: NOT covered yet (still missing: no workflow recorded yet)"
+      "- the workflows and decisions in the areas they named: NOT covered yet (still missing: no workflow recorded yet)"
     );
     record.workflows.push({
       name: "Night orders",
@@ -118,26 +121,35 @@ describe("Roald's system prompt", () => {
       who_starts_it: "Restaurants, on WhatsApp",
       stages: [],
       where_exceptions_go: null,
-      what_done_looks_like: "On the truck next morning",
+      what_done_looks_like: null,
       where_time_and_money_pile_up: null,
       systems_touched: ["Google Sheets"],
       data_location_and_form: null,
       who_would_use_a_build: null,
-      channel: "WhatsApp",
+      channel: null,
       how_often: "Nightly",
     });
     const prompt = buildSystemPrompt(input({ record, task: "reply" }));
-    expect(prompt).toContain(
-      '(still missing: "Night orders": the handoffs, where exceptions go)'
+    const coverageAndNow = prompt.slice(prompt.indexOf("## Coverage so far"));
+    expect(coverageAndNow).toContain(
+      '(still missing: "Night orders": the handoffs, where exceptions go; key decisions and information gaps)'
     );
-    expect(prompt).toContain(
-      '(still missing: "Night orders": where the data lives and in what form, who would use a build)'
+    expect(coverageAndNow).toContain(
+      '(still missing: "Night orders": where the data lives and in what form)'
     );
-    expect(prompt).toContain(
+    expect(coverageAndNow).not.toContain('what "done" looks like');
+    expect(coverageAndNow).not.toContain("who would use a build");
+    expect(coverageAndNow).not.toContain("the channel");
+    expect(coverageAndNow).toContain(
       "- the confirm pass (playback confirmed by the user): NOT covered yet (still missing: the user has not confirmed your playback)"
     );
-    expect(prompt).toContain("the user cannot finish yet");
-    expect(prompt).not.toContain(CLOSE_NOW);
+    expect(coverageAndNow).toContain(
+      "Still open (compass, not a rigid script):"
+    );
+    expect(coverageAndNow).toContain("notes can lag one turn behind");
+    expect(coverageAndNow).not.toContain("ask about the first of these now");
+    expect(coverageAndNow).toContain("The interview is NOT over");
+    expect(coverageAndNow).not.toContain(CLOSE_NOW);
   });
 
   it("names what a workflow is missing even when the flags say covered", () => {
@@ -145,21 +157,21 @@ describe("Roald's system prompt", () => {
     record.workflows.push(workflow({ name: "Night orders", stages: [] }));
     const prompt = buildSystemPrompt(input({ record }));
     expect(prompt).toContain('"Night orders": the handoffs');
-    expect(prompt).toContain("the user cannot finish yet");
+    expect(prompt).toContain("The interview is NOT over");
     expect(prompt).not.toContain(CLOSE_NOW);
   });
 
   it("lets Roald close only when all five are covered and saved", () => {
     const done = buildSystemPrompt(input({ record: fullRecord() }));
     expect(done).toContain(CLOSE_NOW);
-    expect(done).not.toContain("the user cannot finish yet");
+    expect(done).not.toContain("The interview is NOT over");
     expect(done).not.toContain("exactly one question");
 
     const behind = buildSystemPrompt(
       input({ record: fullRecord(), recordCurrent: false })
     );
     expect(behind).not.toContain(CLOSE_NOW);
-    expect(behind).toContain("the user cannot finish yet");
+    expect(behind).toContain("The interview is NOT over");
 
     const unconfirmed = fullRecord();
     unconfirmed.coverage.confirm_pass = false;
@@ -168,11 +180,11 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("ask them to confirm once more");
   });
 
-  it("always gives Roald something to ask about the workflows", () => {
+  it("always gives Roald something to ask when decisions are still missing", () => {
     const record = fullRecord();
-    record.coverage.workflows = false;
+    record.decisions = [];
     expect(buildSystemPrompt(input({ record }))).toContain(
-      "an area they named may have a workflow you have not asked about"
+      "key decisions and information gaps"
     );
   });
 
@@ -313,6 +325,10 @@ describe("record messages", () => {
     );
     expect(JSON.parse(raw)).toEqual(transcript);
     expect(messages[0]?.content).toContain("Never guess");
+    expect(messages[0]?.content).toContain(
+      "clearly implied or self-evident from what the user already said"
+    );
+    expect(messages[0]?.content).toContain("Record in decisions");
     expect(messages[0]?.content).toContain(
       "If the user is not the owner (a department head or another team member)"
     );

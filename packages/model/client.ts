@@ -300,7 +300,7 @@ export const createModelClient = (deps: ModelClientDeps) => {
   ): Record<string, unknown> => ({
     model: policy.model,
     messages: input.messages,
-    max_tokens: policy.maxTokens,
+    ...(policy.maxTokens !== undefined ? { max_tokens: policy.maxTokens } : {}),
     temperature: policy.temperature,
     provider: policy.provider,
     usage: { include: true },

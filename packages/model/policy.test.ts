@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { keys } from "./keys";
 import {
   assertPolicy,
-  BLOCKED_MAKERS,
   POLICY,
   PURPOSES,
   priceCost,
@@ -64,20 +63,21 @@ describe("policy record", () => {
     ).toThrow("MODEL_SYNTHESIS_REASONING must be one of");
   });
 
-  it.each(BLOCKED_MAKERS)("refuses $maker models, explaining Hong Kong", ({
-    prefix,
-    maker,
-  }) => {
-    const env = testEnv({ MODEL_SYNTHESIS: `${prefix}any-model` });
-    expect(() => assertPolicy(env)).toThrow(
-      `made by ${maker}, which does not permit users in Hong Kong`
-    );
-    expect(() =>
-      resolvePolicy(
-        "synthesis",
-        testEnv({ MODEL_SYNTHESIS: `${prefix.toUpperCase()}x` })
-      )
-    ).toThrow("Hong Kong");
+  it("leaves interview uncapped while keeping output caps on other purposes", () => {
+    expect(resolvePolicy("interview", testEnv()).maxTokens).toBeUndefined();
+    expect(resolvePolicy("synthesis", testEnv()).maxTokens).toBe(16_000);
+  });
+
+  it("allows OpenRouter slugs from any maker, including Anthropic, Google and OpenAI", () => {
+    for (const slug of [
+      "google/gemini-helium",
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-5",
+    ]) {
+      const env = testEnv({ MODEL_INTERVIEW: slug });
+      expect(resolvePolicy("interview", env).model).toBe(slug);
+      expect(assertPolicy(env).some((p) => p.model === slug)).toBe(true);
+    }
   });
 
   it("matches the served model exactly, ignoring an OpenRouter variant", () => {
@@ -90,9 +90,7 @@ describe("policy record", () => {
       "model"
     );
     expect(servedMismatch(policy, null, null)).toBe("no_served_model");
-    expect(servedMismatch(policy, "openai/x", "TestCloud")).toBe(
-      "blocked_maker"
-    );
+    expect(servedMismatch(policy, "openai/x", "TestCloud")).toBe("model");
     expect(servedMismatch(policy, TEST_MODEL, "Other")).toBe("provider");
     expect(servedMismatch(policy, TEST_MODEL, null)).toBeNull();
   });
@@ -110,18 +108,14 @@ describe("keys (startup check)", () => {
     vi.unstubAllEnvs();
   });
 
-  it("stops startup when a configured model is from a blocked maker", () => {
+  it("accepts Google and Anthropic slugs at startup", () => {
     vi.stubEnv("SKIP_ENV_VALIDATION", "false");
     vi.stubEnv("OPENROUTER_API_KEY", "sk-or-test");
-    vi.stubEnv("MODEL_INTERVIEW", "google/any-model");
-    const errors = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => undefined);
-    expect(() => keys()).toThrow();
-    expect(JSON.stringify(errors.mock.calls)).toContain(
-      "Google, which does not permit users in Hong Kong"
-    );
-    errors.mockRestore();
+    vi.stubEnv("MODEL_INTERVIEW", "google/gemini-helium");
+    vi.stubEnv("MODEL_SYNTHESIS", "anthropic/claude-sonnet-5.5");
+    const env = keys();
+    expect(env.MODEL_INTERVIEW).toBe("google/gemini-helium");
+    expect(env.MODEL_SYNTHESIS).toBe("anthropic/claude-sonnet-5.5");
   });
 
   it("stops startup without an OpenRouter key", () => {

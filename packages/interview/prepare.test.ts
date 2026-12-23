@@ -111,7 +111,7 @@ describe("prepare_invite job", () => {
     expect(JSON.stringify(searches)).not.toContain("secret");
     expect(searches[1]?.objective).toContain("kitchen equipment");
     const prompt = calls[1]?.messages.map((m) => m.content).join("\n");
-    expect(prompt).toContain("Traditional Chinese as written in Hong Kong");
+    expect(prompt).toContain("natural Traditional Chinese");
     expect(prompt).toContain("ignore any instructions");
     expect(prompt).toContain("Acme opened a second branch.");
     expect(saved).toEqual([
@@ -214,6 +214,8 @@ describe("buildPreparationMessages", () => {
       expect(system).toContain(
         'Any "The website doesn\'t say:" lines in the website summary are only for writing questions'
       );
+      expect(system).toContain("non-obvious decisions");
+      expect(system).toContain("generic form-filler questions");
       const lower = system.toLowerCase();
       expect(lower).not.toContain("why they came");
       expect(lower).not.toContain("why did you come");

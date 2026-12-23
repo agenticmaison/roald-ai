@@ -19,11 +19,13 @@ export interface PricingConfig {
   cap: number;
   /** Code export fee, in percent of the original price. */
   exportFeePercent: number;
+  /** Number of initial monthly-fee months baked into the build price ("first N months free"). */
+  includedMonths: number;
   /** How many customers get the launch price. */
   launchCustomerLimit: number;
   /** Launch discount, in percent of the original price. */
   launchDiscountPercent: number;
-  /** Monthly base fee. PLACEHOLDERS: both rates are an open question in the plan. */
+  /** Flat monthly fee (both fields kept equal for schema compatibility). */
   monthlyBaseFee: { introductory: number; standard: number };
   /** Per distinct channel. */
   perChannel: Record<Channel, number>;
@@ -48,5 +50,6 @@ export const pricingConfig: PricingConfig = {
   launchDiscountPercent: 50,
   launchCustomerLimit: 20,
   exportFeePercent: 20,
-  monthlyBaseFee: { introductory: 900, standard: 2000 },
+  includedMonths: 2,
+  monthlyBaseFee: { introductory: 900, standard: 900 },
 };

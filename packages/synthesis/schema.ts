@@ -68,7 +68,7 @@ export const candidateSchema = z.object({
   systems: z
     .array(z.string().min(1))
     .describe(
-      "The customer's software systems the build would connect to, by name as in the record. Not uploaded files or email."
+      "External software systems or third-party APIs the build would connect to: customer systems by their exact name in the record, plus any recommended commercial APIs/services the build would introduce (e.g. Apollo.io, Exa, Resend). Not uploaded files, plain email, or built-in LLM reasoning."
     ),
   grounding: text("What the user said that this rests on."),
   data_assumptions: text("What it assumes about the data."),
@@ -196,6 +196,49 @@ export const rescopeNoteSchema = z.object({
   ),
 });
 
+export const scopeCritiqueSchema = z.object({
+  reviews: z
+    .array(
+      z.object({
+        index: z.int().min(0).max(2).describe("0-based index into SCOPES."),
+        pass: z
+          .boolean()
+          .describe(
+            "False when the scope is too thin/vibe-codeable for its price, silently dropped real AI/API capability into a manual form/CSV tracker, fails the user's stated bottleneck/feedback, or has sloppy role/data labels."
+          ),
+        revision_brief: z
+          .string()
+          .nullable()
+          .describe(
+            "When pass is false, concise English instructions for how to strengthen this scope; null when pass is true."
+          ),
+      })
+    )
+    .min(1),
+});
+export type ScopeCritique = z.infer<typeof scopeCritiqueSchema>;
+
+export const chatSearchPlanSchema = z.object({
+  needs_search: z
+    .boolean()
+    .describe(
+      "True only when the user's message references a specific external product, AI tool, platform, vendor, pricing claim, or feature whose current capabilities should be verified on the web before answering."
+    ),
+  objective: z
+    .string()
+    .nullable()
+    .describe(
+      "A self-contained search goal in plain English when needs_search is true; null otherwise."
+    ),
+  queries: z
+    .array(z.string().min(1))
+    .max(3)
+    .describe(
+      "1 to 3 short keyword queries when needs_search is true; empty array otherwise."
+    ),
+});
+export type ChatSearchPlan = z.infer<typeof chatSearchPlanSchema>;
+
 type JsonSchema = Record<string, unknown>;
 
 export const strict: Record<
@@ -205,7 +248,9 @@ export const strict: Record<
   | "scores"
   | "pickReason"
   | "feedback"
-  | "rescopeNote",
+  | "rescopeNote"
+  | "scopeCritique"
+  | "chatSearchPlan",
   JsonSchema
 > = {
   map: toStrictJsonSchema(mapSchema),
@@ -215,4 +260,6 @@ export const strict: Record<
   pickReason: toStrictJsonSchema(pickReasonSchema),
   feedback: toStrictJsonSchema(feedbackClassSchema),
   rescopeNote: toStrictJsonSchema(rescopeNoteSchema),
+  scopeCritique: toStrictJsonSchema(scopeCritiqueSchema),
+  chatSearchPlan: toStrictJsonSchema(chatSearchPlanSchema),
 };

@@ -1,32 +1,12 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
-import {
-  blockedMaker,
-  blockedMakerMessage,
-  MODEL_SLUG,
-  PRICE,
-  REASONING_EFFORTS,
-} from "./policy";
+import { MODEL_SLUG, PRICE, REASONING_EFFORTS } from "./policy";
 
-// A model slug: optional (a purpose without one fails when it is first
-// used), but a slug from a blocked maker stops the app at startup.
+// A model slug: optional (a purpose without one fails when it is first used).
 const slug = z
   .string()
   .trim()
-  .superRefine((value, ctx) => {
-    const blocked = blockedMaker(value);
-    if (blocked) {
-      ctx.addIssue({
-        code: "custom",
-        message: blockedMakerMessage(value, blocked.maker),
-      });
-    } else if (!MODEL_SLUG.test(value)) {
-      ctx.addIssue({
-        code: "custom",
-        message: 'Use an OpenRouter model slug like "maker/model".',
-      });
-    }
-  })
+  .regex(MODEL_SLUG, 'Use an OpenRouter model slug like "maker/model".')
   .optional();
 
 // Comma-separated OpenRouter provider names allowed to serve the model.

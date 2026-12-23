@@ -65,10 +65,10 @@ describe("complete", () => {
     );
     expect(body).toMatchObject({
       model: TEST_MODEL,
-      max_tokens: 1200,
       usage: { include: true },
       provider: { allow_fallbacks: false, data_collection: "deny" },
     });
+    expect(body.max_tokens).toBeUndefined();
     expect(body.stream).toBeUndefined();
     expect(body.reasoning).toBeUndefined();
     expect(rows).toHaveLength(1);
@@ -374,18 +374,17 @@ describe("complete", () => {
     });
   });
 
-  it("refuses a model from a blocked maker before calling OpenRouter", async () => {
+  it("refuses a malformed model slug before calling OpenRouter", async () => {
     const { client, fetchMock, rows } = setup([], {
-      env: testEnv({ MODEL_INTERVIEW: "anthropic/some-model" }),
+      env: testEnv({ MODEL_INTERVIEW: "not-a-slug" }),
     });
     const error = await client
       .complete({ purpose: "interview", messages })
       .catch((e) => e);
     expect(error).toBeInstanceOf(ModelConfigError);
-    expect(error.code).toBe("blocked_maker");
-    expect(error.message).toContain("Hong Kong");
+    expect(error.code).toBe("config");
     expect(fetchMock).not.toHaveBeenCalled();
-    expect(rows[0]).toMatchObject({ ok: false, error: "blocked_maker" });
+    expect(rows[0]).toMatchObject({ ok: false, error: "config" });
   });
 
   it("refuses without an API key", async () => {

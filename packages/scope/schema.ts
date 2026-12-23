@@ -33,7 +33,7 @@ const text = (description: string) => z.string().min(1).describe(description);
 export const connectionSchema = z
   .object({
     system: text(
-      "The system the customer already uses, e.g. Xero. Must have a published, documented way to connect."
+      "The external system or third-party API the build connects to (either a system the customer already uses, e.g. Xero, or a recommended commercial API, e.g. Apollo.io). Must have a published, documented way to connect."
     ),
     purpose: text("What the build reads from or writes to this system."),
     method: text(
@@ -52,7 +52,7 @@ export const connectionSchema = z
         "standard: a well-documented REST API with ready auth. complex: unusual auth, rate limits, webhooks or heavy mapping."
       ),
   })
-  .describe("A link between the build and a system the customer already uses.");
+  .describe("A link between the build and an external system or API.");
 export type Connection = z.infer<typeof connectionSchema>;
 
 export const dataSourceSchema = z.object({

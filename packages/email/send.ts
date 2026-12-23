@@ -72,17 +72,18 @@ const sendEmail = async ({
   const messages = await loadMessages(locale);
   const text = messages.email[MESSAGE_GROUP[kind]];
   const action = "action" in text ? text.action : undefined;
+  const minimal = kind === "options_ready";
   const html = await render(
     AuthEmail({
       action,
-      body: text.body,
+      body: minimal ? undefined : text.body,
       fallback: url ? messages.email.fallback : undefined,
       heading: text.heading,
-      ignore: text.ignore,
+      ignore: minimal ? undefined : text.ignore,
       lang: locale,
       preview: text.preview,
       url,
-      wordmark: messages.common.wordmark,
+      wordmark: minimal ? undefined : messages.common.wordmark,
     })
   );
 

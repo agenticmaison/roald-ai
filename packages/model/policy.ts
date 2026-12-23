@@ -16,26 +16,6 @@ export const PURPOSES = [
 
 export type Purpose = (typeof PURPOSES)[number];
 
-/**
- * Makers whose terms do not permit users in Hong Kong. A slug that starts
- * with one of these prefixes is refused at startup and again on every call.
- */
-export const BLOCKED_MAKERS = [
-  { prefix: "openai/", maker: "OpenAI" },
-  { prefix: "anthropic/", maker: "Anthropic" },
-  { prefix: "google/", maker: "Google" },
-] as const;
-
-export const blockedMaker = (
-  slug: string
-): (typeof BLOCKED_MAKERS)[number] | undefined => {
-  const lower = slug.trim().toLowerCase();
-  return BLOCKED_MAKERS.find((blocked) => lower.startsWith(blocked.prefix));
-};
-
-export const blockedMakerMessage = (slug: string, maker: string): string =>
-  `"${slug}" is made by ${maker}, which does not permit users in Hong Kong, so Roald cannot use it. Choose a model from another maker.`;
-
 /** `maker/model`, optionally with an OpenRouter `:variant`. */
 export const MODEL_SLUG =
   /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*(:[a-z0-9-]+)?$/i;
@@ -77,8 +57,8 @@ export type MismatchAction = "throw" | "flag";
 interface PurposeSettings {
   /** Env var names for this purpose. */
   env: { model: string; providers: string; price: string; reasoning: string };
-  /** Upper bound on output tokens. */
-  maxTokens: number;
+  /** Upper bound on output tokens. Undefined leaves the reply uncapped. */
+  maxTokens?: number;
   onMismatch: MismatchAction;
   /**
    * Ask OpenRouter to route only to providers that support every parameter
@@ -107,10 +87,10 @@ export const POLICY: Record<Purpose, PurposeSettings> = {
     onMismatch: "throw",
     requireParameters: true,
   },
-  // Streamed interview replies the user reads.
+  // Streamed interview replies the user reads. Uncapped so reasoning tokens
+  // and confirm-pass playbacks never get truncated; prompt rules govern brevity.
   interview: {
     env: envNames("INTERVIEW"),
-    maxTokens: 1200,
     temperature: 0.7,
     timeoutMs: 90_000,
     onMismatch: "throw",
@@ -167,7 +147,7 @@ export interface ProviderRouting {
 }
 
 export interface ResolvedPolicy {
-  maxTokens: number;
+  maxTokens?: number;
   model: string;
   onMismatch: MismatchAction;
   /** USD per million tokens, used when OpenRouter does not return a cost. */
@@ -188,15 +168,8 @@ const splitList = (value: string | undefined): string[] =>
     .map((item) => item.trim())
     .filter(Boolean);
 
-/** Throws if `slug` is malformed or made by a blocked maker. */
+/** Throws if `slug` is malformed. */
 export const assertAllowedSlug = (slug: string, envName: string): void => {
-  const blocked = blockedMaker(slug);
-  if (blocked) {
-    throw new ModelConfigError(
-      `${envName}: ${blockedMakerMessage(slug, blocked.maker)}`,
-      "blocked_maker"
-    );
-  }
   if (!MODEL_SLUG.test(slug)) {
     throw new ModelConfigError(
       `${envName} must be an OpenRouter model slug like "maker/model".`
@@ -285,9 +258,6 @@ export const servedMismatch = (
 ): string | null => {
   if (!servedModel) {
     return "no_served_model";
-  }
-  if (blockedMaker(servedModel)) {
-    return "blocked_maker";
   }
   if (baseSlug(servedModel) !== baseSlug(policy.model)) {
     return "model";

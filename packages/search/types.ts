@@ -4,7 +4,10 @@
 // implementation (parallel.ts) and a canned fake for dev and tests (fake.ts).
 
 /** Why a search was made. Stored on the usage row; never the query text. */
-export type SearchPurpose = "business_background" | "system_connection_docs";
+export type SearchPurpose =
+  | "business_background"
+  | "options_chat"
+  | "system_connection_docs";
 
 export interface SearchRequest {
   /** Restrict results to these domains, e.g. a vendor's developer site. */

@@ -1,10 +1,16 @@
 import type { Interview, InterviewStore } from "@repo/interview/types";
 import { errorFields, log } from "@repo/log";
-import type { CallInput, CompleteResult } from "@repo/model/client";
+import type { CallInput, CompleteResult, Structured } from "@repo/model/client";
+import type { SearchClient } from "@repo/search/types";
 import { z } from "zod";
-import { followUpMessages } from "./prompt";
+import {
+  followUpMessages,
+  optionsChatMessages,
+  optionsChatSearchMessages,
+} from "./prompt";
+import { chatSearchPlanSchema, strict } from "./schema";
 import type { SynthesisStore } from "./types";
-import { roundsView, statusView } from "./view";
+import { launchOfferOpen, roundsView, statusView, toOptionView } from "./view";
 
 // The bodies of the synthesis and options route handlers. Each checks the
 // session (read from the database by `userId`), then that what it touches
@@ -17,7 +23,12 @@ export interface OptionsRouteDeps {
   kick: () => void;
   model: {
     complete(input: CallInput): Promise<CompleteResult<undefined>>;
+    complete<T>(
+      input: CallInput & { structured: Structured<T> }
+    ): Promise<CompleteResult<T>>;
   };
+  /** Optional web search for verifying external tools/platforms mentioned in options chat. */
+  search?: SearchClient;
   store: SynthesisStore;
   /** The signed-in, verified user's id from a database session check, or null. */
   userId: () => Promise<string | null>;
@@ -238,4 +249,259 @@ export const handleFeedbackAnswer = async (
   });
   deps.kick();
   return json({ ok: true, synthesisId: next.id });
+};
+
+const optionsChatSchema = z.object({
+  selectedOptionId: z.union([z.literal("none"), z.uuid()]),
+  message: z.string().trim().min(1).max(MAX_FEEDBACK_CHARS),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(["roald", "user"]),
+        content: z.string().max(MAX_FEEDBACK_CHARS),
+      })
+    )
+    .max(30)
+    .default([]),
+});
+
+const REGENERATE_TAG = /\[\[REGENERATE:\s*([\s\S]*?)\]\]\s*$/;
+
+const parseChatReply = (
+  raw: string
+): { regenerateSummary: string | null; reply: string } => {
+  const match = raw.match(REGENERATE_TAG);
+  if (!match) {
+    return { reply: raw.trim(), regenerateSummary: null };
+  }
+  const reply = raw.slice(0, match.index).trim();
+  const summary = (match[1] ?? "").trim();
+  return {
+    reply: reply || "Got it — putting together updated options for you now.",
+    regenerateSummary: summary || null,
+  };
+};
+
+const startRegeneration = async (input: {
+  answer: string;
+  deps: OptionsRouteDeps;
+  feedback: Awaited<ReturnType<SynthesisStore["listFeedback"]>>;
+  followUp: string;
+  interviewId: string;
+  round: number;
+  whatIsWrong: string;
+}): Promise<string | null> => {
+  const existing = input.feedback.find((f) => f.afterRound === input.round);
+  if (existing?.answer !== undefined && existing.answer !== null) {
+    return null;
+  }
+  const row =
+    existing ??
+    (await input.deps.store.insertFeedback(
+      input.interviewId,
+      input.round,
+      input.whatIsWrong.slice(0, MAX_FEEDBACK_CHARS)
+    ));
+  if (!row) {
+    return null;
+  }
+  if (!row.followUp) {
+    await input.deps.store.setFollowUp(
+      row.id,
+      input.followUp.slice(0, MAX_FEEDBACK_CHARS),
+      null
+    );
+  }
+  const next = await input.deps.store.answerFeedback(
+    row.id,
+    input.answer.slice(0, MAX_FEEDBACK_CHARS)
+  );
+  if (!next) {
+    return null;
+  }
+  log.info("options.round_started", {
+    interview_id: input.interviewId,
+    synthesis_id: next.id,
+    round: next.round,
+  });
+  input.deps.kick();
+  return next.id;
+};
+
+/**
+ * Runs a lightweight pre-search when the user references an external tool,
+ * platform, or capability. Non-fatal: chat proceeds cleanly if planning or
+ * search fails.
+ */
+const maybeSearchForChat = async (input: {
+  deps: OptionsRouteDeps;
+  history: { content: string; role: "roald" | "user" }[];
+  interviewId: string;
+  message: string;
+  signal: AbortSignal;
+}): Promise<{ excerpts: string[]; title: string | null; url: string }[]> => {
+  if (!input.deps.search) {
+    return [];
+  }
+  try {
+    const plan = await input.deps.model.complete({
+      purpose: "research",
+      subject: { type: "interview", id: input.interviewId },
+      signal: input.signal,
+      messages: optionsChatSearchMessages({
+        history: input.history,
+        message: input.message,
+      }),
+      structured: {
+        name: "options_chat_search",
+        schema: chatSearchPlanSchema,
+        jsonSchema: strict.chatSearchPlan,
+      },
+    });
+    if (!(plan.data.needs_search && plan.data.queries.length > 0)) {
+      return [];
+    }
+    const found = await input.deps.search.search({
+      purpose: "options_chat",
+      objective:
+        plan.data.objective?.trim() ||
+        "Verify current capabilities and pricing of the external tool mentioned.",
+      queries: plan.data.queries.slice(0, 3),
+      maxResults: 4,
+      subject: { type: "interview", id: input.interviewId },
+    });
+    return found.results.map(({ url, title, excerpts }) => ({
+      url,
+      title,
+      excerpts,
+    }));
+  } catch (error) {
+    log.warn("options.chat_search_failed", {
+      interview_id: input.interviewId,
+      ...errorFields(error),
+    });
+    return [];
+  }
+};
+
+/**
+ * POST /api/options/chat: lets the user chat with Roald on the options page
+ * about the selected build or "None of the above". Automatically starts a
+ * fresh synthesis round when Roald confirms the user's requested changes.
+ */
+export const handleOptionsChat = async (
+  request: Request,
+  deps: OptionsRouteDeps
+): Promise<Response> => {
+  const owned = await ownInterview(deps);
+  if (!owned.ok) {
+    return owned.response;
+  }
+  const body = optionsChatSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "bad_request" }, 400);
+  }
+  const { interview } = owned;
+  const latest = await deps.store.latestSynthesis(interview.id);
+  if (latest?.status !== "complete") {
+    return json({ error: "not_ready" }, 409);
+  }
+  const [rawOptions, feedback, choice] = await Promise.all([
+    deps.store.listOptions(latest.id),
+    deps.store.listFeedback(interview.id),
+    deps.store.getChoice(interview.id),
+  ]);
+  const options = rawOptions.map(toOptionView);
+  if (
+    body.data.selectedOptionId !== "none" &&
+    !options.some((option) => option.id === body.data.selectedOptionId)
+  ) {
+    return notFound();
+  }
+  const canRegenerate =
+    roundsView(feedback).canAsk && choice?.status !== "invoiced";
+  const launchOffer = launchOfferOpen();
+  try {
+    const webSearchResults = await maybeSearchForChat({
+      deps,
+      interviewId: interview.id,
+      history: body.data.history,
+      message: body.data.message,
+      signal: request.signal,
+    });
+    const result = await deps.model.complete({
+      purpose: "interview",
+      subject: { type: "interview", id: interview.id },
+      signal: request.signal,
+      messages: optionsChatMessages({
+        canRegenerate,
+        locale: interview.locale,
+        selectedOptionId: body.data.selectedOptionId,
+        message: body.data.message,
+        history: body.data.history,
+        record: interview.record,
+        webSearchResults,
+        options: options.map((option) => ({
+          id: option.id,
+          name: option.name,
+          isPick: option.isPick,
+          pickReason: option.pickReason,
+          buildPriceHkd: launchOffer
+            ? option.launchPrice
+            : option.originalPrice,
+          ...(launchOffer ? { originalPriceHkd: option.originalPrice } : {}),
+          includedFreeMonths: option.includedMonths,
+          monthlyFeeIntroductoryHkd: option.monthlyFeeIntroductory,
+          monthlyFeeStandardHkd: option.monthlyFeeStandard,
+          scope: option.scope,
+        })),
+      }),
+    });
+    const raw = result.text.trim();
+    if (!raw) {
+      throw new Error("Empty reply");
+    }
+    const { reply, regenerateSummary } = parseChatReply(raw);
+    let synthesisId: string | null = null;
+    if (regenerateSummary && canRegenerate) {
+      const selected = options.find((o) => o.id === body.data.selectedOptionId);
+      const contextLabel = selected
+        ? `While reviewing "${selected.name}"`
+        : 'Selected "None of the above"';
+      const transcript = [
+        ...body.data.history,
+        { role: "user" as const, content: body.data.message },
+      ]
+        .map(
+          (turn) =>
+            `${turn.role === "roald" ? "Roald" : "User"}: ${turn.content}`
+        )
+        .join("\n\n");
+      synthesisId = await startRegeneration({
+        deps,
+        feedback,
+        interviewId: interview.id,
+        round: latest.round,
+        whatIsWrong: `${contextLabel}: ${regenerateSummary}`,
+        followUp:
+          body.data.history.filter((t) => t.role === "roald").at(-1)?.content ??
+          "What changes or different options would you like Roald to prepare?",
+        answer: `${regenerateSummary}\n\n${transcript}`,
+      });
+    }
+    log.info("options.chat", {
+      interview_id: interview.id,
+      round: latest.round,
+      option_id: body.data.selectedOptionId,
+      regenerating: synthesisId !== null,
+      searched: webSearchResults.length > 0,
+    });
+    return json({ reply, regenerating: synthesisId !== null, synthesisId });
+  } catch (error) {
+    log.error("options.chat.failed", {
+      interview_id: interview.id,
+      ...errorFields(error),
+    });
+    return json({ error: "reply_failed" }, 502);
+  }
 };

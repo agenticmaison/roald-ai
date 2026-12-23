@@ -9,6 +9,7 @@ import { channels as channelOrder } from "./schema.ts";
 
 export type LineItem =
   | { kind: "base"; name: null; amount: number }
+  | { kind: "includedMonths"; name: null; amount: number }
   | {
       kind: "connection";
       name: string;
@@ -85,6 +86,15 @@ export const priceScope = (
 
   const breakdown: LineItem[] = [
     { kind: "base", name: null, amount: config.baseAmount },
+    ...(config.includedMonths > 0
+      ? [
+          {
+            kind: "includedMonths" as const,
+            name: null,
+            amount: config.includedMonths * config.monthlyBaseFee.standard,
+          },
+        ]
+      : []),
   ];
 
   for (const group of groupByName(

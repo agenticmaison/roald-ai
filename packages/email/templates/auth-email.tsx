@@ -24,14 +24,14 @@ const TEXT =
 
 export interface AuthEmailProperties {
   readonly action?: string;
-  readonly body: string;
+  readonly body?: string;
   readonly fallback?: string;
   readonly heading: string;
-  readonly ignore: string;
+  readonly ignore?: string;
   readonly lang: string;
   readonly preview: string;
   readonly url?: string;
-  readonly wordmark: string;
+  readonly wordmark?: string;
 }
 
 export const AuthEmail = ({
@@ -50,18 +50,24 @@ export const AuthEmail = ({
     <Preview>{preview}</Preview>
     <Body style={{ backgroundColor: PAPER, color: INK, fontFamily: TEXT }}>
       <Container style={{ maxWidth: 560, padding: "32px 24px" }}>
-        <Text
-          style={{
-            fontFamily: DISPLAY,
-            fontSize: 40,
-            lineHeight: "40px",
-            margin: 0,
-            textTransform: "uppercase",
-          }}
-        >
-          {wordmark}
-        </Text>
-        <Hr style={{ borderColor: INK, borderWidth: 2, margin: "24px 0" }} />
+        {wordmark ? (
+          <>
+            <Text
+              style={{
+                fontFamily: DISPLAY,
+                fontSize: 40,
+                lineHeight: "40px",
+                margin: 0,
+                textTransform: "uppercase",
+              }}
+            >
+              {wordmark}
+            </Text>
+            <Hr
+              style={{ borderColor: INK, borderWidth: 2, margin: "24px 0" }}
+            />
+          </>
+        ) : null}
         <Heading
           as="h1"
           style={{
@@ -69,15 +75,19 @@ export const AuthEmail = ({
             fontSize: 32,
             fontWeight: 400,
             lineHeight: "34px",
-            margin: "0 0 16px",
+            margin: body ? "0 0 16px" : "0 0 24px",
             textTransform: "uppercase",
           }}
         >
           {heading}
         </Heading>
-        <Text style={{ fontSize: 16, lineHeight: "24px", margin: "0 0 24px" }}>
-          {body}
-        </Text>
+        {body ? (
+          <Text
+            style={{ fontSize: 16, lineHeight: "24px", margin: "0 0 24px" }}
+          >
+            {body}
+          </Text>
+        ) : null}
         {url && action ? (
           <>
             <Section>
@@ -116,8 +126,16 @@ export const AuthEmail = ({
             </Text>
           </>
         ) : null}
-        <Hr style={{ borderColor: INK, borderWidth: 1, margin: "24px 0" }} />
-        <Text style={{ color: MUTED, fontSize: 14, margin: 0 }}>{ignore}</Text>
+        {ignore ? (
+          <>
+            <Hr
+              style={{ borderColor: INK, borderWidth: 1, margin: "24px 0" }}
+            />
+            <Text style={{ color: MUTED, fontSize: 14, margin: 0 }}>
+              {ignore}
+            </Text>
+          </>
+        ) : null}
       </Container>
     </Body>
   </Html>

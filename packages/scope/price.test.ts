@@ -12,14 +12,17 @@ const role = { name: "Owner", description: "Runs it." };
 const source = (name: string) => ({ name, description: "Data." });
 
 describe("priceScope", () => {
-  it("matches the plan's worked example", () => {
+  it("matches the plan's worked example (including 2 prepaid months)", () => {
     const result = priceScope(sampleScope, pricingConfig);
-    expect(result.originalPrice).toBe(28_000);
-    expect(result.launchPrice).toBe(14_000);
-    expect(result.exportFee).toBe(5600);
+    expect(result.originalPrice).toBe(29_000);
+    expect(result.launchPrice).toBe(14_500);
+    expect(result.exportFee).toBe(5800);
     expect(result.discountRate).toBe(0.5);
     expect(result.outOfBounds).toBe(false);
     expect(result.monthlyBaseFee).toEqual(pricingConfig.monthlyBaseFee);
+    expect(result.monthlyBaseFee.introductory).toBe(
+      result.monthlyBaseFee.standard
+    );
   });
 
   it("gives plausible prices for small builds", () => {
@@ -30,7 +33,7 @@ describe("priceScope", () => {
         userRoles: [role],
         channels: ["web"],
       }).originalPrice
-    ).toBe(19_000);
+    ).toBe(20_000);
     expect(
       price({
         connections: [
@@ -42,7 +45,7 @@ describe("priceScope", () => {
         userRoles: ["x", "y", "z"].map((name) => ({ ...role, name })),
         channels: ["web", "whatsapp"],
       }).originalPrice
-    ).toBe(48_000);
+    ).toBe(49_000);
   });
 
   it("is the same under reordering", () => {
@@ -128,13 +131,18 @@ describe("priceScope", () => {
   });
 
   it("rounds halves up to the nearest HK$1,000", () => {
-    // 8,000 + 1,500 + 1,000 = 10,500
-    const result = price({
-      connections: [],
-      dataSources: [],
-      userRoles: [role],
-      channels: ["web"],
-    });
+    // 8,000 + 1,500 + 1,000 = 10,500 (with includedMonths = 0)
+    const result = priceScope(
+      {
+        pricingInputs: {
+          connections: [],
+          dataSources: [],
+          userRoles: [role],
+          channels: ["web"],
+        },
+      },
+      { ...pricingConfig, includedMonths: 0 }
+    );
     expect(result.subtotal).toBe(10_500);
     expect(result.originalPrice).toBe(11_000);
   });
@@ -151,14 +159,14 @@ describe("priceScope", () => {
       userRoles: [role],
       channels: ["web"],
     });
-    expect(result.originalPrice).toBe(63_000);
+    expect(result.originalPrice).toBe(64_000);
     expect(result.outOfBounds).toBe(true);
-    expect(result.launchPrice).toBe(31_500);
-    expect(result.exportFee).toBe(12_600);
+    expect(result.launchPrice).toBe(32_000);
+    expect(result.exportFee).toBe(12_800);
   });
 
   it("allows exactly the cap", () => {
-    const result = priceScope(sampleScope, { ...pricingConfig, cap: 28_000 });
+    const result = priceScope(sampleScope, { ...pricingConfig, cap: 29_000 });
     expect(result.outOfBounds).toBe(false);
   });
 });

@@ -39,7 +39,7 @@ export const notifyOptionsReady = async (notice: Notice): Promise<void> => {
     kind: "options_ready",
     locale: notice.locale,
     to,
-    url: `${appUrl()}/options?locale=${notice.locale}`,
+    url: `${appUrl()}/proposals?locale=${notice.locale}`,
   });
   log.info("synthesis.notified", { synthesis_id: notice.synthesisId });
 };

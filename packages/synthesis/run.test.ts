@@ -415,6 +415,97 @@ describe("runSynthesis", () => {
     expect(t.calls.length).toBe(calls);
   });
 
+  it("retries when a drafted scope leaks scratchpad notes into userRoles", async () => {
+    let poisoned = true;
+    const t = setup({
+      override: (name, messages) => {
+        if (name !== "synthesis" || !poisoned) {
+          return;
+        }
+        poisoned = false;
+        const reply = synthesisReply(name, messages) as {
+          options: Scope[];
+          pick: { option: number; reason: string };
+          rejectedCandidates: { name: string; reason: string }[];
+        };
+        const first = reply.options[0] as Scope;
+        return {
+          ...reply,
+          options: [
+            {
+              ...first,
+              pricingInputs: {
+                ...first.pricingInputs,
+                userRoles: [
+                  {
+                    name: "Cofounder (Sean) and Vincent - wait, let's keep it clean: one role or two?",
+                    description: "Uses the workspace.",
+                  },
+                ],
+              },
+            },
+            ...reply.options.slice(1),
+          ],
+        };
+      },
+    });
+    const synthesis = await t.store.ensureFirstRound(t.interview.id);
+    await expect(runSynthesis(synthesis.id, t.deps)).resolves.toEqual({
+      status: "complete",
+    });
+    const synthCalls = t.calls.filter((c) => c.name === "synthesis");
+    expect(synthCalls).toHaveLength(2);
+    expect(synthCalls[1]?.messages.at(-1)?.content).toContain("userRole name");
+  });
+
+  it("revises a drafted scope once when the buyer-skeptic critique flags it", async () => {
+    const t = setup({
+      override: (name, messages) => {
+        if (name === "synthesis_critique") {
+          return {
+            reviews: [
+              { index: 0, pass: true, revision_brief: null },
+              { index: 1, pass: true, revision_brief: null },
+              {
+                index: 2,
+                pass: false,
+                revision_brief:
+                  "Replace manual payment chasing with automated overdue reminders and AI-drafted follow-ups.",
+              },
+            ],
+          };
+        }
+        if (
+          name === "scope" &&
+          messages.some((m) => m.content.includes("REVISION_BRIEF_JSON:"))
+        ) {
+          const base = synthesisReply(name, messages) as Scope;
+          return {
+            ...base,
+            whatItDoes:
+              "An automated AI payment-chasing workflow that tracks overdue invoices and drafts tailored follow-ups.",
+          };
+        }
+        return;
+      },
+    });
+    const synthesis = await t.store.ensureFirstRound(t.interview.id);
+    await expect(runSynthesis(synthesis.id, t.deps)).resolves.toEqual({
+      status: "complete",
+    });
+    const options = await t.store.listOptions(synthesis.id);
+    expect(options[2]?.scope.whatItDoes).toContain(
+      "automated AI payment-chasing workflow"
+    );
+    expect(
+      t.calls.some(
+        (c) =>
+          c.name === "scope" &&
+          c.messages.some((m) => m.content.includes("REVISION_BRIEF_JSON:"))
+      )
+    ).toBe(true);
+  });
+
   it("logs no interview content", () => {
     const text = logs.join("\n");
     expect(text).not.toContain("Orders get lost");

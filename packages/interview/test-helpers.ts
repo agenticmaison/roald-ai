@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { CallInput, CallResult, ModelStream } from "@repo/model/client";
 import {
   coveredCount,
+  type Decision,
   emptyRecord,
   type InterviewRecord,
   type Workflow,
@@ -33,6 +34,16 @@ export const workflow = (overrides: Partial<Workflow> = {}): Workflow => ({
   ...overrides,
 });
 
+export const decision = (overrides: Partial<Decision> = {}): Decision => ({
+  role: "Sales",
+  decision: "Whether stock is available to promise next-day delivery",
+  information_used: "Shared spreadsheet",
+  decided_by_feel: "Guesses when the sheet hasn't been updated",
+  found_out_too_late: "Stockouts discovered after promising the customer",
+  information_lacking: "Live warehouse stock counts",
+  ...overrides,
+});
+
 /** A record with all five end conditions covered. */
 export const fullRecord = (): InterviewRecord => {
   const record = emptyRecord();
@@ -43,6 +54,7 @@ export const fullRecord = (): InterviewRecord => {
     label: "orders per week",
   };
   record.workflows = [workflow()];
+  record.decisions = [decision()];
   record.coverage = {
     mandate: true,
     number: true,

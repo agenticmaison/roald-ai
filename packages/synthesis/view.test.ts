@@ -10,6 +10,7 @@ import {
   launchOfferOpen,
   optionsPageData,
   roundsView,
+  toOptionView,
 } from "./view";
 
 let restore: ReturnType<typeof setLogWriter>;
@@ -61,12 +62,11 @@ describe("the options page data", () => {
     ]) {
       expect(serialized).not.toContain(reviewOnly);
     }
-    // But it has what the page shows.
-    expect(data.options.map((o) => o.name)).toEqual([
-      "Order inbox",
-      "Stock check",
-      "Payment chaser",
-    ]);
+    // Roald's pick always comes first from the top.
+    expect(data.options[0]?.isPick).toBe(true);
+    expect(new Set(data.options.map((o) => o.name))).toEqual(
+      new Set(["Order inbox", "Stock check", "Payment chaser"])
+    );
     expect(data.options[0]?.scope.checks.length).toBeGreaterThanOrEqual(5);
     expect(data.options.filter((o) => o.isPick)).toHaveLength(1);
   });
@@ -99,10 +99,10 @@ describe("the options page data", () => {
     } finally {
       Object.assign(pricingConfig, {
         baseAmount: doubled.baseAmount / 2,
-        monthlyBaseFee: { introductory: 900, standard: 2000 },
+        monthlyBaseFee: { introductory: 900, standard: 900 },
       });
     }
-    expect(before[0]).toEqual([19_000, 9500, 900]);
+    expect(before[0]).toEqual([14_000, 7000, 900]);
   });
 
   it("shows a choice only when it is one of these options, and locks it once invoiced", async () => {
@@ -113,6 +113,31 @@ describe("the options page data", () => {
     expect((await pageData(t)).choice).toEqual({ optionId: id, locked: false });
     t.invoice(t.interview.id);
     expect((await pageData(t)).choice).toEqual({ optionId: id, locked: true });
+  });
+
+  it("derives includedMonths from the stored price breakdown so legacy offers keep their terms", async () => {
+    const t = await finished();
+    const stored = (await t.store.listOptions(t.synthesis.id))[0];
+    expect(stored).toBeDefined();
+    if (!stored) {
+      return;
+    }
+    expect(toOptionView(stored).includedMonths).toBe(2);
+    const legacy = {
+      ...stored,
+      monthlyFeeIntroductory: 900,
+      monthlyFeeStandard: 2000,
+      price: {
+        ...stored.price,
+        breakdown: stored.price.breakdown.filter(
+          (item) => item.kind !== "includedMonths"
+        ),
+      },
+    };
+    const legacyView = toOptionView(legacy);
+    expect(legacyView.includedMonths).toBe(0);
+    expect(legacyView.monthlyFeeIntroductory).toBe(900);
+    expect(legacyView.monthlyFeeStandard).toBe(2000);
   });
 });
 

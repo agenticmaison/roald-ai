@@ -272,6 +272,16 @@ const recordFill = (messages: Message[]) => {
     channel: n >= 6 ? "WhatsApp" : null,
     how_often: n >= 6 ? "Daily" : null,
   };
+  const decisions = [
+    {
+      role: "Sales",
+      decision: "Whether stock is available to fulfil an order",
+      information_used: "Shared spreadsheet",
+      decided_by_feel: "Estimates when the spreadsheet is behind",
+      found_out_too_late: "Stockouts discovered after promising delivery",
+      information_lacking: "Live stock levels",
+    },
+  ];
   return (path: string[]): unknown => {
     const key = path.join(".");
     switch (key) {
@@ -285,6 +295,8 @@ const recordFill = (messages: Message[]) => {
         return n >= 2 ? "as stated by the user" : null;
       case "workflows":
         return n >= 3 ? [workflow] : [];
+      case "decisions":
+        return n >= 4 ? decisions : [];
       case "coverage.mandate":
         return n >= 1;
       case "coverage.number":

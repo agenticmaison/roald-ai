@@ -4,7 +4,6 @@
 
 export type ModelErrorCode =
   | "config"
-  | "blocked_maker"
   | "http"
   | "timeout"
   | "aborted"
@@ -31,10 +30,10 @@ export class ModelError extends Error {
   }
 }
 
-/** A purpose has no model configured, or the configured one is not allowed. */
+/** A purpose has no model configured, or the configured one is invalid. */
 export class ModelConfigError extends ModelError {
-  constructor(message: string, code: "config" | "blocked_maker" = "config") {
-    super(code, message);
+  constructor(message: string) {
+    super("config", message);
     this.name = "ModelConfigError";
   }
 }

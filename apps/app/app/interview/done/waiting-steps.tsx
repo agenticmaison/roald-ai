@@ -50,7 +50,7 @@ export const WaitingSteps = ({
   useEffect(() => {
     if (status.status === "complete" || status.status === "failed") {
       if (status.status === "complete") {
-        router.push("/options");
+        router.push("/proposals");
       }
       return;
     }
@@ -98,9 +98,7 @@ export const WaitingSteps = ({
 
   return (
     <div className="flex flex-col gap-8">
-      <p className="max-w-prose text-lg">
-        {status.round > 1 ? t("bodyRescope") : t("body")}
-      </p>
+      <p className="max-w-prose text-lg">{t("body")}</p>
       <section aria-label={t("stepsLabel")} className="flex flex-col gap-2">
         <span className="label-caps">{t("stepsLabel")}</span>
         <ol aria-live="polite" className="flex flex-col" data-testid="steps">
@@ -140,12 +138,10 @@ export const WaitingSteps = ({
         <div aria-live="polite" className="flex flex-col gap-3">
           <p className="font-medium">{t("ready")}</p>
           <Button asChild className="self-start">
-            <Link href="/options">{t("seeOptions")}</Link>
+            <Link href="/proposals">{t("seeOptions")}</Link>
           </Button>
         </div>
-      ) : (
-        <p className="border-accent border-l-4 pl-4">{t("leave")}</p>
-      )}
+      ) : null}
     </div>
   );
 };

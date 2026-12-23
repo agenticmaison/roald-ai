@@ -51,6 +51,8 @@ const lineLabel = (item: LineItem): string => {
   switch (item.kind) {
     case "base":
       return "Base";
+    case "includedMonths":
+      return "First 2 months hosting included";
     case "connection":
       return `Connection: ${item.name} (${item.difficulty})`;
     case "dataSource":

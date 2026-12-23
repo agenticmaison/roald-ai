@@ -43,6 +43,7 @@ import {
 import { deliveryDate, priceOption, priceOptions } from "./pricing";
 import {
   candidatesMessages,
+  critiqueMessages,
   type Feedback,
   feedbackMessages,
   mapMessages,
@@ -52,6 +53,7 @@ import {
   researchMessages,
   researchObjective,
   researchQueries,
+  reviseScopeMessages,
   type SynthesisInput,
   scopeMessages,
   scopesMessages,
@@ -78,7 +80,9 @@ import {
   type Research,
   rescopeNoteSchema,
   researchSchema,
+  type ScopeCritique,
   type SystemResearch,
+  scopeCritiqueSchema,
   scoresSchema,
   strict,
 } from "./schema";
@@ -293,10 +297,74 @@ export const connectionProblems = (
         `${scope.name}: ${c.system} has no documented way to connect in the research; remove the connection or use a documented system.`
     );
 
+const MAX_LABEL_CHARS = 60;
+const SCRATCHPAD_LABEL = /\?|\b(?:wait,|let's|split\b|or two roles)/i;
+
+/** Checks for bloated or scratchpad-leaked userRole / dataSource names. */
+export const scopeQualityProblems = (scope: Scope): string[] => {
+  const problems: string[] = [];
+  for (const role of scope.pricingInputs.userRoles) {
+    const name = role.name.trim();
+    if (name.length > MAX_LABEL_CHARS || SCRATCHPAD_LABEL.test(name)) {
+      problems.push(
+        `${scope.name}: userRole name "${name.slice(0, 40)}" must be a crisp 2-5 word role label (max ${MAX_LABEL_CHARS} chars) with no notes, questions, or reasoning.`
+      );
+    }
+  }
+  for (const source of scope.pricingInputs.dataSources) {
+    const name = source.name.trim();
+    if (name.length > MAX_LABEL_CHARS || SCRATCHPAD_LABEL.test(name)) {
+      problems.push(
+        `${scope.name}: dataSource name "${name.slice(0, 40)}" must be a crisp 2-5 word label (max ${MAX_LABEL_CHARS} chars) with no notes, questions, or reasoning.`
+      );
+    }
+  }
+  return problems;
+};
+
+/** Every connection must be documented, and pricing labels must be clean. */
+export const scopeProblems = (
+  scope: Scope,
+  research: ResearchIndex
+): string[] => [
+  ...connectionProblems(scope, research),
+  ...scopeQualityProblems(scope),
+];
+
 export const validateDraft =
   (research: ResearchIndex) =>
   (data: Synthesis): string[] =>
-    data.options.flatMap((scope) => connectionProblems(scope, research));
+    data.options.flatMap((scope) => scopeProblems(scope, research));
+
+export const validateCritique =
+  (count: number) =>
+  (data: ScopeCritique): string[] => {
+    const problems: string[] = [];
+    const got = data.reviews.map((r) => r.index);
+    const seen = new Set<number>();
+    for (const review of data.reviews) {
+      if (review.index < 0 || review.index >= count) {
+        problems.push(`Unknown scope index: ${review.index}.`);
+      }
+      if (seen.has(review.index)) {
+        problems.push(
+          `Review each scope once; repeated index ${review.index}.`
+        );
+      }
+      seen.add(review.index);
+      if (!(review.pass || review.revision_brief?.trim())) {
+        problems.push(
+          `Scope ${review.index}: provide revision_brief when pass is false.`
+        );
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      if (!got.includes(i)) {
+        problems.push(`Review every scope; missing index ${i}.`);
+      }
+    }
+    return problems;
+  };
 
 // ------------------------------------------------------------- code-applied
 
@@ -654,8 +722,83 @@ const scopeCall =
       messages,
       subjectId: round.synthesisId,
       signal: round.signal,
-      validate: (scope) => connectionProblems(scope, researchIndex),
+      validate: (scope) => scopeProblems(scope, researchIndex),
     });
+
+/**
+ * Adversarial buyer-skeptic pass over drafted scopes before pricing. Any
+ * scope flagged as too thin/vibe-codeable, downgraded, misaligned, or sloppy
+ * gets one targeted rewrite against already-verified research.
+ */
+const critiqueAndReviseScopes = async (
+  round: Round,
+  items: Assessed[],
+  scopes: Scope[],
+  research: SystemResearch[],
+  researchIndex: ResearchIndex
+): Promise<Scope[]> => {
+  if (scopes.length === 0) {
+    return scopes;
+  }
+  const critique = await round.step<ScopeCritique>("critique", "scopes", () =>
+    callStep(round.deps.model, {
+      purpose: "synthesis",
+      name: "synthesis_critique",
+      schema: scopeCritiqueSchema,
+      jsonSchema: strict.scopeCritique,
+      messages: critiqueMessages(
+        round.input,
+        scopes.map((scope, index) => {
+          const priced = priceScope(scope, round.config);
+          return {
+            index,
+            candidate: (items[index] as Assessed).candidate,
+            scope,
+            originalPrice: priced.originalPrice,
+            launchPrice: priced.launchPrice,
+          };
+        }),
+        research
+      ),
+      subjectId: round.synthesisId,
+      signal: round.signal,
+      validate: validateCritique(scopes.length),
+    })
+  );
+  const byIndex = new Map(critique.reviews.map((r) => [r.index, r]));
+  const call = scopeCall(round, researchIndex);
+  const revised: Scope[] = [];
+  for (let i = 0; i < scopes.length; i++) {
+    const scope = scopes[i] as Scope;
+    const item = items[i] as Assessed;
+    const review = byIndex.get(i);
+    const brief = review?.pass === false ? review.revision_brief?.trim() : "";
+    if (!brief) {
+      revised.push(scope);
+      continue;
+    }
+    log.info("synthesis.revise_scope", {
+      synthesis_id: round.synthesisId,
+      slot: i + 1,
+    });
+    revised.push(
+      await round.step<Scope>(`revise/${item.candidate.id}`, "scopes", () =>
+        call(
+          reviseScopeMessages(
+            round.input,
+            item,
+            scope,
+            brief,
+            research,
+            round.date
+          ),
+          "scope"
+        )
+      )
+    );
+  }
+  return revised;
+};
 
 /** Prices the slots, shrinking or replacing over-cap ones; saved as it goes. */
 const priceSlots = async (
@@ -751,13 +894,22 @@ const firstRound = async (round: Round): Promise<Done> => {
     })
   );
 
+  // Buyer-skeptic critique: strengthen any thin or downgraded scope once.
+  const reviewed = await critiqueAndReviseScopes(
+    round,
+    firstChoice,
+    draft.options,
+    research,
+    researchIndex
+  );
+
   // Price each; shrink an over-cap scope, then replace the candidate.
   const { slots, overCap } = await priceSlots(
     round,
     () =>
       firstChoice.map((item, i) => ({
         candidateId: item.candidate.id,
-        scope: draft.options[i] as Scope,
+        scope: reviewed[i] as Scope,
         shrinks: 0,
       })),
     {
@@ -971,13 +1123,21 @@ const rescopeRound = async (
     );
   }
 
+  const reviewed = await critiqueAndReviseScopes(
+    round,
+    chosen,
+    drafted,
+    research,
+    researchIndex
+  );
+
   // 8. Price; over the cap, shrink, replace, or leave the slot empty.
   const { slots, overCap } = await priceSlots(
     round,
     () =>
       chosen.map((item, i) => ({
         candidateId: item.candidate.id,
-        scope: drafted[i] as Scope,
+        scope: reviewed[i] as Scope,
         shrinks: 0,
       })),
     {

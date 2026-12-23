@@ -324,23 +324,9 @@ test("an interview from invitation to a chosen build", async ({
   await expect(phoneBox).toHaveValue("Yes, that's right.");
   await expect(progress(phone)).toHaveText("4 of 5 covered");
   await answer(phone, "Yes, that's right.");
-  await expect(progress(phone)).toHaveText("5 of 5 covered");
-  await expect(phone.getByTestId("finish")).toBeVisible();
-  await phone.screenshot({
-    path: `${SHOTS}/ready-to-finish-phone.png`,
-    style: HIDE_DEV,
-  });
-  await page.reload();
-  await expect(page.getByTestId("finish")).toBeVisible();
-  await page.screenshot({
-    path: `${SHOTS}/ready-to-finish-desktop.png`,
-    fullPage: true,
-    style: HIDE_DEV,
-  });
-  await phone.getByRole("button", { name: "Finish the interview" }).click();
 
-  // The waiting page: Roald's steps with the current one marked. The user
-  // may leave; an email follows.
+  // Once all five items are covered and saved, synthesis starts automatically
+  // and moves to the waiting page: Roald's steps with the current one marked.
   await phone.waitForURL("**/interview/done");
   await expect(
     phone.getByRole("heading", { name: "Roald is working on your options" })

@@ -38,19 +38,16 @@ const WaitingPage = async () => {
     (await store.latestSynthesis(interview.id)) ??
     (await store.ensureFirstRound(interview.id));
   if (synthesis.status === "complete") {
-    redirect("/options");
+    redirect("/proposals");
   }
   const t = await getTranslations("app.waiting");
 
   return (
     <Page className="gap-8 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
-        <span className="label-caps text-accent">
-          {synthesis.round > 1
-            ? t("labelRound", { round: synthesis.round })
-            : t("label")}
-        </span>
-        <DisplayHeading>{t("title")}</DisplayHeading>
+        <DisplayHeading>
+          {synthesis.round > 1 ? t("titleRescope") : t("title")}
+        </DisplayHeading>
       </div>
       <WaitingSteps
         contactEmail={synthesisKeys().CONTACT_EMAIL}

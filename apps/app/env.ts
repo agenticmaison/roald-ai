@@ -10,7 +10,6 @@ import { keys as synthesis } from "@repo/synthesis/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 
 // A missing or malformed value stops the app at startup (engineering conventions).
-// That includes a model slug from a maker that does not permit users in Hong Kong.
 export const env = createEnv({
   emptyStringAsUndefined: true,
   extends: [

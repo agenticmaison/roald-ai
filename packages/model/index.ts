@@ -24,7 +24,6 @@ export type {
 export { assertNoDevOnlyEnvInProduction, isProduction } from "./dev-only";
 export * from "./errors";
 export {
-  BLOCKED_MAKERS,
   PURPOSES,
   type Purpose,
   type ResolvedPolicy,
