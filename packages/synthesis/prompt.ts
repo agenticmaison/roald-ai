@@ -383,7 +383,9 @@ export const optionsChatMessages = (input: {
   history: { content: string; role: "roald" | "user" }[];
   locale: InterviewLocale;
   message: string;
+  noneLetter: string;
   options: {
+    letter: string;
     buildPriceHkd: number;
     id: string;
     includedFreeMonths: number;
@@ -414,6 +416,7 @@ export const optionsChatMessages = (input: {
       "Pricing accuracy: quote ONLY the applicable pricing terms in OPTIONS (buildPriceHkd, includedFreeMonths, monthlyFeeIntroductoryHkd, monthlyFeeStandardHkd). Never mention a launch discount unless originalPriceHkd is present; when includedFreeMonths > 0, mention that those initial months are included before the monthly fee begins.",
       "External tools & web verification: when WEB_SEARCH_RESULTS is provided, ground any claims about external products, AI app builders, or platform capabilities in those results rather than stale assumptions. If the user asks about a specific external tool or feature and WEB_SEARCH_RESULTS is absent or doesn't confirm it, candidly say you haven't verified that tool's latest feature set rather than guessing or defending the build with outdated talking points.",
       "When the user is skeptical or pushes back ('why would this add value?'), be honest without sounding defeated or apologetic: briefly tie the value to their real goal if it's genuinely strong, OR candidly own the gap if the current option is too thin — and always end with one concrete, constructive question offering to reshape it or replace it with a higher-leverage direction.",
+      `The list labels each build by its letter in OPTIONS and "None of the above" as ${input.noneLetter}. Resolve references like "I like B" by letter even when another option is selected. Use build names in regeneration summaries.`,
       'If SELECTED_OPTION_ID is "none", the user selected "None of the above" and wants different options. Listen to what they feel is missing or wrong.',
       input.canRegenerate
         ? [

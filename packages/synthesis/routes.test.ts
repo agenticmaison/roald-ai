@@ -291,6 +291,14 @@ describe("options page chat and auto-regenerate", () => {
     });
     expect(t.followUps).toHaveLength(1);
 
+    const context = t.followUps[0]?.messages[1]?.content;
+    expect(context).toContain(
+      `"letter":"A","id":"${t.options.find((o) => o.isPick)?.id}"`
+    );
+    expect(t.followUps[0]?.messages[0]?.content).toContain(
+      '"None of the above" as D'
+    );
+
     const none = await handleOptionsChat(
       post("/api/options/chat", {
         selectedOptionId: "none",

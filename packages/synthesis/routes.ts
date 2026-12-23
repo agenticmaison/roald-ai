@@ -10,7 +10,7 @@ import {
 } from "./prompt";
 import { chatSearchPlanSchema, strict } from "./schema";
 import type { SynthesisStore } from "./types";
-import { launchOfferOpen, roundsView, statusView, toOptionView } from "./view";
+import { launchOfferOpen, proposalList, roundsView, statusView } from "./view";
 
 // The bodies of the synthesis and options route handlers. Each checks the
 // session (read from the database by `userId`), then that what it touches
@@ -411,7 +411,7 @@ export const handleOptionsChat = async (
     deps.store.listFeedback(interview.id),
     deps.store.getChoice(interview.id),
   ]);
-  const options = rawOptions.map(toOptionView);
+  const { options, noneLetter } = proposalList(rawOptions);
   if (
     body.data.selectedOptionId !== "none" &&
     !options.some((option) => option.id === body.data.selectedOptionId)
@@ -443,7 +443,9 @@ export const handleOptionsChat = async (
         history: body.data.history,
         record: interview.record,
         webSearchResults,
+        noneLetter,
         options: options.map((option) => ({
+          letter: option.letter,
           id: option.id,
           name: option.name,
           isPick: option.isPick,

@@ -9,6 +9,7 @@ import {
   FREE_ROUNDS,
   launchOfferOpen,
   optionsPageData,
+  proposalList,
   roundsView,
   toOptionView,
 } from "./view";
@@ -43,6 +44,22 @@ const pageData = async (t: Awaited<ReturnType<typeof finished>>) =>
   });
 
 describe("the options page data", () => {
+  it("letters a short round in display order, including none", async () => {
+    const t = await finished();
+    const records = await t.store.listOptions(t.synthesis.id);
+    const list = proposalList(
+      records.slice(0, 2).map((record, i) => ({
+        ...record,
+        isPick: i === 1,
+      }))
+    );
+    expect(list.options.map((o) => [o.letter, o.id])).toEqual([
+      ["A", records[1]?.id],
+      ["B", records[0]?.id],
+    ]);
+    expect(list.noneLetter).toBe("C");
+  });
+
   it("never carries reviewer-only fields", async () => {
     const t = await finished();
     const data = await pageData(t);

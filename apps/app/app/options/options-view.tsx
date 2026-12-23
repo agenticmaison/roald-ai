@@ -497,7 +497,7 @@ const OptionListItem = ({
   readonly fromRound: number | null;
   readonly isSelected: boolean;
   readonly onSelect: () => void;
-  readonly option: OptionView;
+  readonly option: OptionsPageData["options"][number];
   readonly updating: boolean;
 }) => {
   const t = useTranslations("app.options");
@@ -526,7 +526,7 @@ const OptionListItem = ({
               className="font-semibold text-base md:text-lg"
               id={`option-${option.id}-name`}
             >
-              {option.name}
+              {option.letter}. {option.name}
             </span>
             {option.isPick ? (
               <span
@@ -963,7 +963,7 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
                     className="font-semibold text-base text-muted-foreground md:text-lg"
                     id="option-none-name"
                   >
-                    {t("noneOption")}
+                    {data.noneLetter}. {t("noneOption")}
                   </span>
                 </RadioGroupCard>
               </RadioGroup>

@@ -124,12 +124,26 @@ export interface PendingSynthesisView {
   step: Step;
 }
 
+const optionLetter = (index: number) => String.fromCharCode(65 + index);
+
+// Assign letters after moving Roald’s pick first, in both the list and chat.
+export const proposalList = (records: OptionRecord[]) => {
+  const options = records
+    .map(toOptionView)
+    .sort(
+      (a, b) => Number(b.isPick) - Number(a.isPick) || a.position - b.position
+    )
+    .map((option, index) => ({ ...option, letter: optionLetter(index) }));
+  return { options, noneLetter: optionLetter(options.length) };
+};
+
 export interface OptionsPageData {
   choice: { optionId: string; locked: boolean } | null;
   contactEmail: string;
   depositHkd: number;
   launchOffer: boolean;
-  options: OptionView[];
+  noneLetter: string;
+  options: (OptionView & { letter: string })[];
   /** Non-null when a newer rescoping round is still queued or running. */
   pendingSynthesis: PendingSynthesisView | null;
   /** Null for round 1. */
@@ -153,11 +167,6 @@ export const optionsPageData = (input: {
   pendingSynthesis?: SynthesisRecord | null;
   synthesis: SynthesisRecord;
 }): OptionsPageData => {
-  const options = input.options
-    .map(toOptionView)
-    .sort(
-      (a, b) => Number(b.isPick) - Number(a.isPick) || a.position - b.position
-    );
   // A choice follows the option it was made on into later rounds, where it
   // is carried over as a copy.
   const chosen = input.choice
@@ -175,7 +184,7 @@ export const optionsPageData = (input: {
   return {
     synthesisId: input.synthesis.id,
     round: input.synthesis.round,
-    options,
+    ...proposalList(input.options),
     choice,
     pendingSynthesis: input.pendingSynthesis
       ? {
