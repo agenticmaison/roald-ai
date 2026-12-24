@@ -16,3 +16,9 @@ minimumReleaseAgeIgnoreMissingTime: false
 allowBuilds:
   "@parcel/watcher": false
   "@swc/core": false
+
+# html-to-text (through the email packages) still asks for domutils 3, which has
+# two high-severity advisories (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr).
+# Remove once html-to-text pulls in 4.1.0 or later by itself.
+overrides:
+  domutils: 4.1.0
