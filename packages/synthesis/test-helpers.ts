@@ -185,6 +185,10 @@ export const memorySynthesisStore = () => {
             .sort((a, b) => a.position - b.position)
         )
       ),
+    getOption: (optionId) => {
+      const found = options.find((o) => o.id === optionId);
+      return Promise.resolve(found ? clone(found) : null);
+    },
     getChoice: (interviewId) => {
       const found = choices.get(interviewId);
       if (!found) {
@@ -205,16 +209,37 @@ export const memorySynthesisStore = () => {
         return Promise.resolve("not_found" as const);
       }
       const existing = choices.get(interviewId);
-      if (existing && existing.status !== "chosen") {
+      if (
+        existing &&
+        (existing.status !== "chosen" || existing.depositReportedAt !== null)
+      ) {
         return Promise.resolve("locked" as const);
       }
       choices.set(interviewId, {
+        id: existing?.id ?? randomUUID(),
         interviewId,
         userId,
         optionId,
         status: "chosen",
         chosenAt: new Date(),
+        paidAt: null,
+        depositReportedAt: null,
+        depositPayerPhone: null,
+        depositReferenceNote: null,
       });
+      return Promise.resolve("ok" as const);
+    },
+    reportDeposit: (interviewId, input) => {
+      const found = choices.get(interviewId);
+      if (!found) {
+        return Promise.resolve("not_found" as const);
+      }
+      if (found.paidAt !== null) {
+        return Promise.resolve("already_paid" as const);
+      }
+      found.depositReportedAt = new Date();
+      found.depositPayerPhone = input.payerPhone;
+      found.depositReferenceNote = input.referenceNote;
       return Promise.resolve("ok" as const);
     },
     listFeedback: (interviewId) =>

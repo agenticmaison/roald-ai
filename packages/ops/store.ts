@@ -142,6 +142,9 @@ export interface ChoiceMark {
 
 export interface ChoiceDetail {
   chosenAt: Date;
+  depositPayerPhone: string | null;
+  depositReferenceNote: string | null;
+  depositReportedAt: Date | null;
   id: string;
   invoicedAt: Date | null;
   invoicedBy: string | null;
@@ -489,6 +492,9 @@ SELECT s.id::text FROM syntheses s WHERE s.interview_id::text = $1`;
 
 interface ChoiceRow {
   chosen_at: Date;
+  deposit_payer_phone: string | null;
+  deposit_reference_note: string | null;
+  deposit_reported_at: Date | null;
   id: string;
   invoiced_at: Date | null;
   invoiced_by: string | null;
@@ -909,6 +915,9 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
           optionId: choiceRow.option_id,
           status: choiceRow.status,
           chosenAt: choiceRow.chosen_at,
+          depositReportedAt: choiceRow.deposit_reported_at,
+          depositPayerPhone: choiceRow.deposit_payer_phone,
+          depositReferenceNote: choiceRow.deposit_reference_note,
           invoicedAt: choiceRow.invoiced_at,
           invoicedBy: choiceRow.invoiced_by,
           paidAt: choiceRow.paid_at,

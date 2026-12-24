@@ -5,15 +5,20 @@ import type { CallInput, CompleteResult, Structured } from "@repo/model/client";
 import type { SearchRequest } from "@repo/search/types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  type ChoiceNotification,
+  type DepositReportedNotification,
   handleChoose,
   handleFeedback,
   handleFeedbackAnswer,
   handleOptionsChat,
+  handleReportDeposit,
   handleStatus,
   type OptionsRouteDeps,
 } from "./routes";
 import { runSynthesis } from "./run";
 import { finishedInterview, setup } from "./test-helpers";
+
+const INVOICE_REF = /^RLD-[0-9A-F]{6}$/;
 
 let restore: ReturnType<typeof setLogWriter>;
 beforeAll(() => {
@@ -100,6 +105,10 @@ describe("session and ownership checks", () => {
         post("/api/options/choose", { optionId: t.options[0]?.id }),
         t.deps
       ),
+      handleReportDeposit(
+        post("/api/options/deposit", { payerPhone: "+852 9123 4567" }),
+        t.deps
+      ),
       handleFeedback(
         post("/api/options/feedback", { whatIsWrong: "No." }),
         t.deps
@@ -109,7 +118,7 @@ describe("session and ownership checks", () => {
         t.deps
       ),
     ]);
-    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401]);
+    expect(responses.map((r) => r.status)).toEqual([401, 401, 401, 401, 401]);
     for (const response of responses) {
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     }
@@ -173,9 +182,14 @@ describe("status", () => {
   });
 });
 
-describe("choosing a build", () => {
-  it("records the choice and lets the user change it until invoiced", async () => {
+describe("choosing a build and reporting deposit", () => {
+  it("records the choice, invokes onChosen, and lets the user switch until reported or invoiced", async () => {
     const t = await routeSetup();
+    const chosenEvents: ChoiceNotification[] = [];
+    t.deps.onChosen = (event) => {
+      chosenEvents.push(event);
+      return Promise.resolve();
+    };
     const first = t.options[0]?.id as string;
     const second = t.options[1]?.id as string;
     const one = await handleChoose(
@@ -183,12 +197,22 @@ describe("choosing a build", () => {
       t.deps
     );
     expect(one.status).toBe(200);
+    const oneBody = (await one.json()) as {
+      invoiceNumber: string;
+      ok: boolean;
+      optionId: string;
+    };
+    expect(oneBody.invoiceNumber).toMatch(INVOICE_REF);
+    expect(chosenEvents[0]?.isSwitch).toBe(false);
+
     const two = await handleChoose(
       post("/api/options/choose", { optionId: second }),
       t.deps
     );
     expect(two.status).toBe(200);
+    expect(chosenEvents[1]?.isSwitch).toBe(true);
     expect((await t.store.getChoice(t.interview.id))?.optionId).toBe(second);
+
     t.invoice(t.interview.id);
     const locked = await handleChoose(
       post("/api/options/choose", { optionId: first }),
@@ -196,6 +220,57 @@ describe("choosing a build", () => {
     );
     expect(locked.status).toBe(409);
     expect((await t.store.getChoice(t.interview.id))?.optionId).toBe(second);
+  });
+
+  it("records a deposit transfer report, notifies operators, and locks switching builds", async () => {
+    const t = await routeSetup();
+    const depositEvents: DepositReportedNotification[] = [];
+    t.deps.onDepositReported = (event) => {
+      depositEvents.push(event);
+      return Promise.resolve();
+    };
+
+    // No choice yet -> 404.
+    const beforeChoice = await handleReportDeposit(
+      post("/api/options/deposit", { payerPhone: "+852 9123 4567" }),
+      t.deps
+    );
+    expect(beforeChoice.status).toBe(404);
+
+    const first = t.options[0]?.id as string;
+    const second = t.options[1]?.id as string;
+    await handleChoose(
+      post("/api/options/choose", { optionId: first }),
+      t.deps
+    );
+
+    // Invalid phone -> 400.
+    const bad = await handleReportDeposit(
+      post("/api/options/deposit", { payerPhone: "12" }),
+      t.deps
+    );
+    expect(bad.status).toBe(400);
+
+    const ok = await handleReportDeposit(
+      post("/api/options/deposit", {
+        payerPhone: "+852 9123 4567",
+        referenceNote: "HSBC ref 8821",
+      }),
+      t.deps
+    );
+    expect(ok.status).toBe(200);
+    expect(depositEvents).toHaveLength(1);
+    expect(depositEvents[0]).toMatchObject({
+      payerPhone: "+852 9123 4567",
+      referenceNote: "HSBC ref 8821",
+    });
+
+    // Switching after reporting transfer is locked.
+    const switchAfter = await handleChoose(
+      post("/api/options/choose", { optionId: second }),
+      t.deps
+    );
+    expect(switchAfter.status).toBe(409);
   });
 });
 

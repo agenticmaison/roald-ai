@@ -286,11 +286,23 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
       return rows.map(toOption);
     },
 
+    getOption: async (optionId) => {
+      const { rows } = await pool.query<OptionRow>(
+        "SELECT * FROM options WHERE id = $1",
+        [optionId]
+      );
+      return rows[0] ? toOption(rows[0]) : null;
+    },
+
     getChoice: async (interviewId) => {
       const { rows } = await pool.query<ChoiceRecord>(
-        `SELECT c.interview_id AS "interviewId", c.option_id AS "optionId",
+        `SELECT c.id, c.interview_id AS "interviewId", c.option_id AS "optionId",
                 coalesce(o.carried_from, o.id) AS "rootOptionId",
-                c.status, c.chosen_at AS "chosenAt"
+                c.status, c.chosen_at AS "chosenAt",
+                c.paid_at AS "paidAt",
+                c.deposit_reported_at AS "depositReportedAt",
+                c.deposit_payer_phone AS "depositPayerPhone",
+                c.deposit_reference_note AS "depositReferenceNote"
            FROM choices c JOIN options o ON o.id = c.option_id
           WHERE c.interview_id = $1`,
         [interviewId]
@@ -314,10 +326,35 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
          ON CONFLICT (interview_id) DO UPDATE
            SET option_id = EXCLUDED.option_id, user_id = EXCLUDED.user_id,
                chosen_at = now(), updated_at = now()
-           WHERE choices.status = 'chosen'`,
+           WHERE choices.status = 'chosen'
+             AND choices.deposit_reported_at IS NULL`,
         [interviewId, userId, optionId]
       );
       return rowCount === 1 ? "ok" : "locked";
+    },
+
+    reportDeposit: async (interviewId, input) => {
+      const { rows } = await pool.query<{ paid_at: Date | null }>(
+        "SELECT paid_at FROM choices WHERE interview_id = $1",
+        [interviewId]
+      );
+      const existing = rows[0];
+      if (!existing) {
+        return "not_found";
+      }
+      if (existing.paid_at !== null) {
+        return "already_paid";
+      }
+      const { rowCount } = await pool.query(
+        `UPDATE choices
+            SET deposit_reported_at = now(),
+                deposit_payer_phone = $2,
+                deposit_reference_note = $3,
+                updated_at = now()
+          WHERE interview_id = $1 AND paid_at IS NULL`,
+        [interviewId, input.payerPhone, input.referenceNote]
+      );
+      return rowCount === 1 ? "ok" : "already_paid";
     },
 
     listFeedback: async (interviewId) => {

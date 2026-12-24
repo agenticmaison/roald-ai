@@ -1,37 +1,51 @@
 "use client";
 
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@repo/design-system/components/ui/alert-dialog";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@repo/design-system/components/ui/popover";
-import {
-  RadioGroup,
-  RadioGroupCard,
-} from "@repo/design-system/components/ui/radio-group";
 import { cn } from "@repo/design-system/lib/utils";
 import { type FormatLocale, formatHkd } from "@repo/scope/format";
 import type {
+  ChoiceView,
   OptionsPageData,
   OptionView,
   StatusView,
 } from "@repo/synthesis/view";
-import { Info, MessageSquare, PanelRightClose, ThumbsUp } from "lucide-react";
+import { Info, MessageSquare, PanelRightClose } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  type KeyboardEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { PAGE_WIDTH } from "@/components/page";
 import { type ChatTurn, OptionsChatPanel } from "./options-chat";
 
-// Options and scope share one page. On desktop, opening chat docks a resizable
-// side panel to the right edge so nothing behind it is ever blocked. Each
-// option (and "None of the above") keeps its own chat thread and open/minimized
-// state independently when switching options.
+// Proposals and scope share one page. A compact orientation strip above the
+// grid sets payment and revision expectations upfront. Selecting a proposal
+// opens a confirmation modal before generating the deposit invoice and
+// navigating to /proposals/deposit.
 
 const NONE_OPTION_ID = "none";
 const POLL_MS = 2000;
+const DESKTOP_MEDIA = "(min-width: 768px)";
 
 interface ActiveRegeneration {
   id: string;
@@ -51,7 +65,13 @@ const useMoney = () => {
   return (amount: number) => formatHkd(amount, locale);
 };
 
-const HoverInfoPopover = ({
+const formatDeliveryDate = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale === "zh-Hant" ? "zh-Hant-HK" : "en-HK", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+
+const InfoPopover = ({
   ariaLabel,
   body,
   heading,
@@ -65,66 +85,114 @@ const HoverInfoPopover = ({
   readonly label: string;
   readonly labelClassName?: string;
   readonly testId?: string;
-}) => {
-  const [open, setOpen] = useState(false);
-  const closeTimer = useRef<number | null>(null);
-
-  const openNow = () => {
-    if (closeTimer.current !== null) {
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-    setOpen(true);
-  };
-
-  const scheduleClose = () => {
-    closeTimer.current = window.setTimeout(() => {
-      setOpen(false);
-      closeTimer.current = null;
-    }, 120);
-  };
-
-  return (
-    <Popover onOpenChange={setOpen} open={open}>
-      <PopoverTrigger asChild>
-        <button
-          aria-label={ariaLabel}
-          className={`label-caps inline-flex cursor-pointer items-center gap-1.5 self-start underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${labelClassName ?? ""}`}
-          data-testid={testId ? `${testId}-trigger` : undefined}
-          onClick={() => setOpen((current) => !current)}
-          onMouseEnter={openNow}
-          onMouseLeave={scheduleClose}
-          type="button"
-        >
-          <span>{label}</span>
-          <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className="w-80 text-sm leading-relaxed"
-        data-testid={testId ? `${testId}-popover` : undefined}
-        onMouseEnter={openNow}
-        onMouseLeave={scheduleClose}
+}) => (
+  <Popover>
+    <PopoverTrigger asChild>
+      <button
+        aria-label={ariaLabel}
+        className={cn(
+          "label-caps inline-flex cursor-pointer items-center gap-1.5 self-start underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+          labelClassName
+        )}
+        data-testid={testId ? `${testId}-trigger` : undefined}
+        type="button"
       >
-        {heading ? (
-          <p className="label-caps mb-1.5 text-muted-foreground">{heading}</p>
-        ) : null}
-        <p>{body}</p>
-      </PopoverContent>
-    </Popover>
+        <span>{label}</span>
+        <Info aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      </button>
+    </PopoverTrigger>
+    <PopoverContent
+      align="start"
+      className="w-80 text-sm leading-relaxed"
+      data-testid={testId ? `${testId}-popover` : undefined}
+    >
+      {heading ? (
+        <p className="label-caps mb-1.5 text-muted-foreground">{heading}</p>
+      ) : null}
+      <p>{body}</p>
+    </PopoverContent>
+  </Popover>
+);
+
+const ProcessOrientationStrip = ({
+  depositHkd,
+  freeRounds,
+}: {
+  readonly depositHkd: number;
+  readonly freeRounds: number;
+}) => {
+  const t = useTranslations("app.options");
+  const money = useMoney();
+  const steps = [
+    {
+      num: "01",
+      title: t("processSteps.reviewTitle"),
+      body: t("processSteps.reviewBody", { rounds: freeRounds }),
+    },
+    {
+      num: "02",
+      title: t("processSteps.depositTitle", { deposit: money(depositHkd) }),
+      body: t("processSteps.depositBody"),
+    },
+    {
+      num: "03",
+      title: t("processSteps.verifyTitle"),
+      body: t("processSteps.verifyBody"),
+    },
+    {
+      num: "04",
+      title: t("processSteps.buildTitle"),
+      body: t("processSteps.buildBody"),
+    },
+  ];
+  return (
+    <section
+      aria-label={t("processLabel")}
+      className="grid grid-cols-1 border border-border sm:grid-cols-2 lg:grid-cols-4"
+      data-testid="process-orientation"
+    >
+      {steps.map((step, index) => (
+        <div
+          className={cn(
+            "flex flex-col gap-1 px-4 py-3",
+            index > 0 && "border-border border-t sm:border-t-0",
+            index % 2 === 1 && "sm:border-l",
+            index >= 2 && "sm:border-t lg:border-t-0",
+            index > 0 && "lg:border-l"
+          )}
+          key={step.num}
+        >
+          <div className="flex items-baseline gap-2">
+            <span className="label-caps text-accent">{step.num}</span>
+            <span className="font-semibold text-sm">{step.title}</span>
+          </div>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {step.body}
+          </p>
+        </div>
+      ))}
+    </section>
   );
 };
 
 const Prices = ({
+  depositHkd,
+  launchCustomerLimit,
+  launchDiscountPercent,
   launchOffer,
   option,
 }: {
+  readonly depositHkd: number;
+  readonly launchCustomerLimit: number;
+  readonly launchDiscountPercent: number;
   readonly launchOffer: boolean;
   readonly option: OptionView;
 }) => {
   const t = useTranslations("app.options");
   const money = useMoney();
+  const buildPrice = launchOffer ? option.launchPrice : option.originalPrice;
+  const remainingBalance = Math.max(0, buildPrice - depositHkd);
+
   let monthlyLabel = t("perMonth", {
     amount: money(option.monthlyFeeStandard),
   });
@@ -139,49 +207,93 @@ const Prices = ({
       standard: money(option.monthlyFeeStandard),
     });
   }
+
+  const launchBody =
+    option.includedMonths > 0
+      ? t("launchNote", {
+          discount: launchDiscountPercent,
+          limit: launchCustomerLimit,
+          deposit: money(depositHkd),
+          months: option.includedMonths,
+        })
+      : t("launchNoteNoFreeMonths", {
+          discount: launchDiscountPercent,
+          limit: launchCustomerLimit,
+          deposit: money(depositHkd),
+        });
+
   return (
-    <div className="flex flex-wrap gap-x-8 gap-y-4">
-      <div className="flex flex-col gap-0.5">
-        {launchOffer ? (
-          <HoverInfoPopover
-            ariaLabel={t("launchOfferInfo")}
-            body={t("launchNote")}
-            label={t("buildPrice")}
-            labelClassName="text-muted-foreground"
-            testId="launch-offer"
-          />
-        ) : (
-          <span className="label-caps text-muted-foreground">
-            {t("buildPrice")}
-          </span>
-        )}
-        {launchOffer ? (
-          <span className="flex items-baseline gap-2 tabular-nums">
-            <s className="text-muted-foreground" data-testid="original-price">
-              <span className="sr-only">{t("originalPrice")} </span>
-              {money(option.originalPrice)}
-            </s>
-            <span className="font-semibold text-lg" data-testid="launch-price">
-              <span className="sr-only">{t("launchPrice")} </span>
-              {money(option.launchPrice)}
+    <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          {launchOffer ? (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <InfoPopover
+                ariaLabel={t("launchOfferInfo")}
+                body={launchBody}
+                heading={t("launchOfferInfo")}
+                label={t("buildPrice")}
+                labelClassName="text-muted-foreground"
+                testId="launch-offer"
+              />
+              <span className="label-caps text-accent">
+                {t("launchBadge", { discount: launchDiscountPercent })}
+              </span>
+            </div>
+          ) : (
+            <span className="label-caps text-muted-foreground">
+              {t("buildPrice")}
             </span>
+          )}
+          {launchOffer ? (
+            <span className="flex items-baseline gap-2 tabular-nums">
+              <s className="text-muted-foreground" data-testid="original-price">
+                <span className="sr-only">{t("originalPrice")} </span>
+                {money(option.originalPrice)}
+              </s>
+              <span
+                className="font-semibold text-lg"
+                data-testid="launch-price"
+              >
+                <span className="sr-only">{t("launchPrice")} </span>
+                {money(option.launchPrice)}
+              </span>
+            </span>
+          ) : (
+            <span
+              className="font-semibold text-lg tabular-nums"
+              data-testid="original-price"
+            >
+              {money(option.originalPrice)}
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="label-caps text-muted-foreground">
+            {t("monthlyFee")}
           </span>
-        ) : (
-          <span
-            className="font-semibold text-lg tabular-nums"
-            data-testid="original-price"
-          >
-            {money(option.originalPrice)}
+          <span className="text-lg tabular-nums" data-testid="monthly-fee">
+            {monthlyLabel}
           </span>
-        )}
+        </div>
       </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="label-caps text-muted-foreground">
-          {t("monthlyFee")}
-        </span>
-        <span className="text-lg tabular-nums" data-testid="monthly-fee">
-          {monthlyLabel}
-        </span>
+
+      <div
+        className="flex flex-col gap-0.5 border border-border bg-muted/40 px-4 py-3"
+        data-testid="deposit-summary"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="label-caps text-accent">{t("depositLabel")}</span>
+          <span className="font-semibold text-lg tabular-nums">
+            {money(depositHkd)}
+          </span>
+        </div>
+        <p className="text-muted-foreground text-sm">
+          {remainingBalance > 0
+            ? t("depositNote", { balance: money(remainingBalance) })
+            : t("depositNoteZeroBalance")}
+        </p>
       </div>
     </div>
   );
@@ -196,7 +308,7 @@ const ScopePickBadge = ({ option }: { readonly option: OptionView }) => {
     return <span className="label-caps text-accent">{t("pick")}</span>;
   }
   return (
-    <HoverInfoPopover
+    <InfoPopover
       ariaLabel={t("whyPick")}
       body={option.pickReason}
       heading={t("whyPick")}
@@ -208,14 +320,23 @@ const ScopePickBadge = ({ option }: { readonly option: OptionView }) => {
 };
 
 const Scope = ({
+  depositHkd,
+  launchCustomerLimit,
+  launchDiscountPercent,
   launchOffer,
   option,
 }: {
+  readonly depositHkd: number;
+  readonly launchCustomerLimit: number;
+  readonly launchDiscountPercent: number;
   readonly launchOffer: boolean;
   readonly option: OptionView;
 }) => {
   const t = useTranslations("app.options");
+  const locale = useLocale();
   const { scope } = option;
+  const { connections } = scope.pricingInputs;
+
   return (
     <article
       aria-label={t("scopeLabel")}
@@ -229,6 +350,7 @@ const Scope = ({
         </DisplayHeading>
         <p className="text-foreground leading-relaxed">{scope.whatItDoes}</p>
       </div>
+
       {scope.whatItChanges ? (
         <section className="flex flex-col gap-2 border-border border-t pt-4">
           <h3 className="label-caps text-muted-foreground">
@@ -239,8 +361,49 @@ const Scope = ({
           </p>
         </section>
       ) : null}
+
+      <section
+        className="flex flex-wrap gap-x-8 gap-y-3 border-border border-t pt-4 text-sm"
+        data-testid="scope-meta"
+      >
+        <div className="flex flex-col gap-0.5">
+          <span className="label-caps text-muted-foreground">
+            {t("estimatedDelivery")}
+          </span>
+          <span className="text-foreground">
+            {t("deliveryDate", {
+              date: formatDeliveryDate(scope.deliveryDate, locale),
+            })}{" "}
+            · {t("trialShort", { days: scope.trial.days })}
+          </span>
+        </div>
+        {connections.length > 0 ? (
+          <div className="flex flex-col gap-0.5">
+            <span className="label-caps text-muted-foreground">
+              {t("connections")}
+            </span>
+            <span className="text-foreground">
+              {connections
+                .map((connection) =>
+                  t("connectionShort", {
+                    system: connection.system,
+                    planTier: connection.planTier,
+                  })
+                )
+                .join(" · ")}
+            </span>
+          </div>
+        ) : null}
+      </section>
+
       <div className="border-border border-t pt-4">
-        <Prices launchOffer={launchOffer} option={option} />
+        <Prices
+          depositHkd={depositHkd}
+          launchCustomerLimit={launchCustomerLimit}
+          launchDiscountPercent={launchDiscountPercent}
+          launchOffer={launchOffer}
+          option={option}
+        />
       </div>
     </article>
   );
@@ -280,33 +443,178 @@ const ChatToggleButton = ({
   );
 };
 
+const ChooseConfirmModal = ({
+  buildPrice,
+  depositHkd,
+  failed,
+  isSwitch,
+  onConfirm,
+  onOpenChange,
+  open,
+  optionName,
+  saving,
+}: {
+  readonly buildPrice: number;
+  readonly depositHkd: number;
+  readonly failed: boolean;
+  readonly isSwitch: boolean;
+  readonly onConfirm: () => void;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+  readonly optionName: string;
+  readonly saving: boolean;
+}) => {
+  const t = useTranslations("app.options");
+  const money = useMoney();
+  const balance = Math.max(0, buildPrice - depositHkd);
+
+  return (
+    <AlertDialog onOpenChange={onOpenChange} open={open}>
+      <AlertDialogContent data-testid="choose-confirm-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {isSwitch
+              ? t("confirmModalSwitchTitle", { name: optionName })
+              : t("confirmModalTitle", { name: optionName })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("confirmModalLead", { deposit: money(depositHkd) })}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+
+        <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 border border-border bg-muted/40 p-4 text-sm">
+          <dt className="text-muted-foreground">
+            {t("confirmModalBuildPrice")}
+          </dt>
+          <dd className="text-right tabular-nums">{money(buildPrice)}</dd>
+          <dt className="font-semibold text-foreground">
+            {t("confirmModalDepositNow")}
+          </dt>
+          <dd className="text-right font-semibold text-accent tabular-nums">
+            {money(depositHkd)}
+          </dd>
+          <dt className="text-muted-foreground">
+            {t("confirmModalBalanceLater")}
+          </dt>
+          <dd className="text-right tabular-nums">{money(balance)}</dd>
+        </dl>
+
+        <ul className="flex list-disc flex-col gap-2 pl-5 text-foreground text-sm leading-relaxed">
+          <li>{t("confirmModalStep1")}</li>
+          <li>{t("confirmModalStep2", { deposit: money(depositHkd) })}</li>
+          <li>{t("confirmModalStep3", { deposit: money(depositHkd) })}</li>
+        </ul>
+
+        {failed ? (
+          <p className="text-sm" role="alert">
+            {t("chooseError")}
+          </p>
+        ) : null}
+
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={saving}>
+            {t("confirmModalCancel")}
+          </AlertDialogCancel>
+          <Button disabled={saving} onClick={onConfirm} size="lg" type="button">
+            {saving ? t("choosing") : t("confirmModalConfirm")}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
+const ChosenOptionStatus = ({
+  choice,
+  contactEmail,
+  depositHkd,
+  optionName,
+}: {
+  readonly choice: ChoiceView;
+  readonly contactEmail: string;
+  readonly depositHkd: number;
+  readonly optionName: string;
+}) => {
+  const t = useTranslations("app.options");
+  const money = useMoney();
+
+  let title = t("confirmTitle", { name: optionName });
+  let body = t("chosenPendingBody", {
+    ref: choice.invoiceNumber,
+    deposit: money(depositHkd),
+  });
+  if (choice.paid) {
+    title = t("depositPaidTitle", { name: optionName });
+    body = t("depositPaidBody", {
+      ref: choice.invoiceNumber,
+      deposit: money(depositHkd),
+    });
+  } else if (choice.depositReported) {
+    title = t("depositReportedTitle", { name: optionName });
+    body = t("depositReportedBody", {
+      ref: choice.invoiceNumber,
+      deposit: money(depositHkd),
+    });
+  }
+
+  return (
+    <section
+      aria-live="polite"
+      className="flex flex-col gap-3 border-2 border-foreground p-4"
+      data-testid="choice-confirmation"
+    >
+      <div className="flex flex-col gap-1.5">
+        <p className="font-semibold">{title}</p>
+        <p className="text-foreground text-sm leading-relaxed">{body}</p>
+        {choice.locked ? null : (
+          <p className="text-muted-foreground text-sm">{t("confirmChange")}</p>
+        )}
+        <p className="text-muted-foreground text-sm">
+          {t("confirmContact", { email: contactEmail })}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild size="lg">
+          <Link href="/proposals/deposit">{t("viewDepositInvoice")}</Link>
+        </Button>
+      </div>
+    </section>
+  );
+};
+
 const OptionActions = ({
   chatOpen,
   choice,
   contactEmail,
   depositHkd,
   disabled,
+  launchOffer,
   onChosen,
   onToggleChat,
   option,
   turnCount,
 }: {
   readonly chatOpen: boolean;
-  readonly choice: OptionsPageData["choice"];
+  readonly choice: ChoiceView | null;
   readonly contactEmail: string;
   readonly depositHkd: number;
   readonly disabled: boolean;
-  readonly onChosen: (optionId: string) => void;
+  readonly launchOffer: boolean;
+  readonly onChosen: (choice: ChoiceView) => void;
   readonly onToggleChat: () => void;
   readonly option: OptionView;
   readonly turnCount: number;
 }) => {
   const t = useTranslations("app.options");
   const money = useMoney();
+  const router = useRouter();
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const choose = async () => {
+  const buildPrice = launchOffer ? option.launchPrice : option.originalPrice;
+
+  const confirmChoose = async () => {
     setSaving(true);
     setFailed(false);
     try {
@@ -316,12 +624,23 @@ const OptionActions = ({
         body: JSON.stringify({ optionId: option.id }),
       });
       if (response.ok) {
-        onChosen(option.id);
+        const body = (await response.json()) as {
+          invoiceNumber?: string | null;
+        };
+        onChosen({
+          optionId: option.id,
+          locked: false,
+          invoiceNumber: body.invoiceNumber ?? "",
+          depositReported: false,
+          paid: false,
+        });
+        setConfirmOpen(false);
         setSaving(false);
+        router.push("/proposals/deposit");
         return;
       }
     } catch {
-      // Shown below.
+      // Shown inside the modal.
     }
     setSaving(false);
     setFailed(true);
@@ -335,66 +654,89 @@ const OptionActions = ({
     />
   );
 
-  if (choice?.locked) {
-    return (
-      <div className="flex flex-col gap-4">
-        <p className="border-2 border-foreground p-4">
-          {t("locked", { email: contactEmail })}
-        </p>
-        <div className="flex flex-wrap gap-3">{chatButton}</div>
-      </div>
-    );
-  }
   if (choice?.optionId === option.id) {
     return (
       <div className="flex flex-col gap-4">
-        <section
-          aria-live="polite"
-          className="flex flex-col gap-2 border-2 border-foreground p-4"
-          data-testid="choice-confirmation"
-        >
-          <p className="font-medium">
-            {t("confirmTitle", { name: option.name })}
-          </p>
-          <p>{t("confirmBody", { deposit: money(depositHkd) })}</p>
-          <p className="text-muted-foreground">{t("confirmChange")}</p>
-          <p className="text-muted-foreground">
-            {t("confirmContact", { email: contactEmail })}
-          </p>
-        </section>
+        <ChosenOptionStatus
+          choice={choice}
+          contactEmail={contactEmail}
+          depositHkd={depositHkd}
+          optionName={option.name}
+        />
         <div className="flex flex-wrap gap-3">{chatButton}</div>
       </div>
     );
   }
+
+  if (choice?.locked) {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3 border-2 border-foreground p-4">
+          <p className="text-sm leading-relaxed">
+            {choice.depositReported
+              ? t("lockedDepositReported", { email: contactEmail })
+              : t("locked", { email: contactEmail })}
+          </p>
+          <div>
+            <Button asChild variant="outline">
+              <Link href="/proposals/deposit">{t("viewSelectedInvoice")}</Link>
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">{chatButton}</div>
+      </div>
+    );
+  }
+
+  const ctaLabel = choice
+    ? t("chooseInstead")
+    : t("choose", { deposit: money(depositHkd) });
 
   return (
     <section className="flex flex-col gap-3 border-accent border-l-4 pl-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button
           disabled={saving || disabled}
-          onClick={choose}
+          onClick={() => {
+            setFailed(false);
+            setConfirmOpen(true);
+          }}
           size="lg"
           type="button"
         >
-          {saving ? t("choosing") : t(choice ? "chooseInstead" : "choose")}
+          {ctaLabel}
         </Button>
         {chatButton}
       </div>
-      {failed ? <p role="alert">{t("chooseError")}</p> : null}
+      <ChooseConfirmModal
+        buildPrice={buildPrice}
+        depositHkd={depositHkd}
+        failed={failed}
+        isSwitch={choice !== null}
+        onConfirm={confirmChoose}
+        onOpenChange={(open) => {
+          if (!saving) {
+            setConfirmOpen(open);
+          }
+        }}
+        open={confirmOpen}
+        optionName={option.name}
+        saving={saving}
+      />
     </section>
   );
 };
 
 const NoneOfTheAbovePanel = ({
   chatOpen,
-  choiceLocked,
+  choice,
   contactEmail,
   onOpenChat,
   rounds,
   turnCount,
 }: {
   readonly chatOpen: boolean;
-  readonly choiceLocked: boolean;
+  readonly choice: ChoiceView | null;
   readonly contactEmail: string;
   readonly onOpenChat: () => void;
   readonly rounds: OptionsPageData["rounds"];
@@ -402,11 +744,20 @@ const NoneOfTheAbovePanel = ({
 }) => {
   const t = useTranslations("app.options");
   const renderBody = () => {
-    if (choiceLocked) {
+    if (choice?.locked) {
       return (
-        <p className="border-2 border-foreground p-4">
-          {t("locked", { email: contactEmail })}
-        </p>
+        <div className="flex flex-col gap-3 border-2 border-foreground p-4">
+          <p className="text-sm leading-relaxed">
+            {choice.depositReported
+              ? t("lockedDepositReported", { email: contactEmail })
+              : t("locked", { email: contactEmail })}
+          </p>
+          <div>
+            <Button asChild variant="outline">
+              <Link href="/proposals/deposit">{t("viewSelectedInvoice")}</Link>
+            </Button>
+          </div>
+        </div>
       );
     }
     if (!rounds.canAsk) {
@@ -458,8 +809,8 @@ const NoneOfTheAbovePanel = ({
 };
 
 /**
- * A rescoping round: what carried over, and when Roald found nothing
- * workable for part of the request, why, in plain words.
+ * A rescoping round: when Roald found nothing workable for part of the
+ * request, explains why in plain words.
  */
 const Rescope = ({ data }: { readonly data: OptionsPageData }) => {
   const t = useTranslations("app.options");
@@ -489,85 +840,86 @@ const OptionListItem = ({
   chosen,
   fromRound,
   isSelected,
+  onKeyDown,
   onSelect,
   option,
+  registerRef,
   updating,
 }: {
   readonly chosen: boolean;
   readonly fromRound: number | null;
   readonly isSelected: boolean;
+  readonly onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   readonly onSelect: () => void;
   readonly option: OptionsPageData["options"][number];
+  readonly registerRef: (el: HTMLButtonElement | null) => void;
   readonly updating: boolean;
 }) => {
   const t = useTranslations("app.options");
   return (
-    <RadioGroupCard
-      aria-labelledby={`option-${option.id}-name`}
-      className={`cursor-pointer border-t-2 p-4 ${
+    <button
+      aria-controls="proposal-detail-panel"
+      aria-selected={isSelected}
+      className={cn(
+        "flex w-full cursor-pointer flex-col gap-1 border-t border-l-4 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
         isSelected
-          ? "border-foreground bg-muted"
-          : "border-border hover:bg-muted/50"
-      }`}
+          ? "border-t-foreground border-l-foreground bg-muted"
+          : "border-t-border border-l-transparent hover:bg-muted/50"
+      )}
       data-pick={option.isPick ? "true" : undefined}
       data-selected={isSelected ? "true" : undefined}
       data-testid="option"
-      onFocus={(event) => {
-        if (event.currentTarget.matches(":focus-visible")) {
-          onSelect();
-        }
-      }}
-      value={option.id}
+      id={`option-tab-${option.id}`}
+      onClick={onSelect}
+      onKeyDown={onKeyDown}
+      ref={registerRef}
+      role="tab"
+      tabIndex={isSelected ? 0 : -1}
+      type="button"
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="flex min-w-0 items-center gap-2">
-            <span
-              className="font-semibold text-base md:text-lg"
-              id={`option-${option.id}-name`}
-            >
-              {option.letter}. {option.name}
-            </span>
-            {option.isPick ? (
-              <span
-                className="inline-flex shrink-0 text-accent"
-                title={t("pick")}
-              >
-                <ThumbsUp aria-hidden="true" className="h-4 w-4" />
-                <span className="sr-only">{t("pick")}</span>
-              </span>
-            ) : null}
+      <span className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span
+            className="font-semibold text-base md:text-lg"
+            id={`option-${option.id}-name`}
+          >
+            {option.letter}. {option.name}
           </span>
-          {chosen || updating ? (
-            <span className="flex shrink-0 items-center gap-2">
-              {chosen ? (
-                <span className="label-caps">{t("chosenTag")}</span>
-              ) : null}
-              {updating ? (
-                <span
-                  className="label-caps text-accent"
-                  data-testid="option-updating-tag"
-                >
-                  {t("updatingOption")}
-                </span>
-              ) : null}
+          {option.isPick ? (
+            <span className="label-caps shrink-0 text-accent">
+              {t("pickShort")}
             </span>
           ) : null}
         </span>
-        {fromRound === null ? null : (
-          <span
-            className={
-              option.carried
-                ? "label-caps text-muted-foreground"
-                : "label-caps text-accent"
-            }
-            data-testid="option-origin"
-          >
-            {option.carried ? t("keptTag", { round: fromRound }) : t("newTag")}
+        {chosen || updating ? (
+          <span className="flex shrink-0 items-center gap-2">
+            {chosen ? (
+              <span className="label-caps">{t("chosenTag")}</span>
+            ) : null}
+            {updating ? (
+              <span
+                className="label-caps text-accent"
+                data-testid="option-updating-tag"
+              >
+                {t("updatingOption")}
+              </span>
+            ) : null}
           </span>
-        )}
+        ) : null}
       </span>
-    </RadioGroupCard>
+      {fromRound === null ? null : (
+        <span
+          className={
+            option.carried
+              ? "label-caps text-muted-foreground"
+              : "label-caps text-accent"
+          }
+          data-testid="option-origin"
+        >
+          {option.carried ? t("keptTag", { round: fromRound }) : t("newTag")}
+        </span>
+      )}
+    </button>
   );
 };
 
@@ -735,7 +1087,7 @@ const isChatOpenFor = (
   openChats: Record<string, boolean>
 ): boolean =>
   activeKey === NONE_OPTION_ID
-    ? canRegenerate && (openChats[NONE_OPTION_ID] ?? true)
+    ? canRegenerate && (openChats[NONE_OPTION_ID] ?? false)
     : (openChats[activeKey] ?? false);
 
 const OptionsDetailPane = ({
@@ -745,6 +1097,8 @@ const OptionsDetailPane = ({
   contactEmail,
   controlsLocked,
   depositHkd,
+  launchCustomerLimit,
+  launchDiscountPercent,
   launchOffer,
   onChosen,
   onOpenNoneChat,
@@ -756,12 +1110,14 @@ const OptionsDetailPane = ({
 }: {
   readonly activeTurns: ChatTurn[];
   readonly chatOpen: boolean;
-  readonly choice: OptionsPageData["choice"];
+  readonly choice: ChoiceView | null;
   readonly contactEmail: string;
   readonly controlsLocked: boolean;
   readonly depositHkd: number;
+  readonly launchCustomerLimit: number;
+  readonly launchDiscountPercent: number;
   readonly launchOffer: boolean;
-  readonly onChosen: (optionId: string) => void;
+  readonly onChosen: (choice: ChoiceView) => void;
   readonly onOpenNoneChat: () => void;
   readonly onToggleChat: () => void;
   readonly regenStepLabel: string;
@@ -774,7 +1130,7 @@ const OptionsDetailPane = ({
     return (
       <NoneOfTheAbovePanel
         chatOpen={chatOpen}
-        choiceLocked={choice?.locked ?? false}
+        choice={choice}
         contactEmail={contactEmail}
         onOpenChat={onOpenNoneChat}
         rounds={rounds}
@@ -790,13 +1146,20 @@ const OptionsDetailPane = ({
           title={t("updatingOption")}
         />
       ) : null}
-      <Scope launchOffer={launchOffer} option={selected} />
+      <Scope
+        depositHkd={depositHkd}
+        launchCustomerLimit={launchCustomerLimit}
+        launchDiscountPercent={launchDiscountPercent}
+        launchOffer={launchOffer}
+        option={selected}
+      />
       <OptionActions
         chatOpen={chatOpen}
         choice={choice}
         contactEmail={contactEmail}
         depositHkd={depositHkd}
         disabled={controlsLocked}
+        launchOffer={launchOffer}
         onChosen={onChosen}
         onToggleChat={onToggleChat}
         option={selected}
@@ -815,11 +1178,11 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
   const [choice, setChoice] = useState(data.choice);
   const { regen, startRegen, clearRegen } = useRegeneration(data);
   const prevSynthesisId = useRef(data.synthesisId);
-  // Retains open/hidden state and messages independently per option (and
-  // defaults "None of the above" to open when selected).
-  const [openChats, setOpenChats] = useState<Record<string, boolean>>({
-    [NONE_OPTION_ID]: true,
-  });
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  // Retains open/hidden state and messages independently per proposal.
+  // "None of the above" only auto-opens on desktop viewports so it never
+  // hijacks the screen with a bottom sheet on mobile.
+  const [openChats, setOpenChats] = useState<Record<string, boolean>>({});
   const [threads, setThreads] = useState<Record<string, ChatTurn[]>>({});
 
   useEffect(() => {
@@ -869,6 +1232,53 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
   const showTopRegenBanner = isRegenerating && targetOptionId === null;
   const chatOpen = isChatOpenFor(activeKey, canRegenerate, openChats);
 
+  const selectTab = (id: string) => {
+    setSelectedId(id);
+    if (
+      id === NONE_OPTION_ID &&
+      canRegenerate &&
+      typeof window !== "undefined" &&
+      window.matchMedia(DESKTOP_MEDIA).matches
+    ) {
+      setOpenChats((current) =>
+        NONE_OPTION_ID in current
+          ? current
+          : { ...current, [NONE_OPTION_ID]: true }
+      );
+    }
+  };
+
+  const tabOrder = [...data.options.map((o) => o.id), NONE_OPTION_ID];
+
+  const onTabKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentId: string
+  ) => {
+    const index = tabOrder.indexOf(currentId);
+    if (index === -1) {
+      return;
+    }
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowDown") {
+      nextIndex = (index + 1) % tabOrder.length;
+    } else if (event.key === "ArrowUp") {
+      nextIndex = (index - 1 + tabOrder.length) % tabOrder.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabOrder.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const nextId = tabOrder[nextIndex];
+    if (nextId) {
+      selectTab(nextId);
+      tabRefs.current[nextId]?.focus();
+    }
+  };
+
   const toggleActiveChat = () => {
     setOpenChats((current) => ({
       ...current,
@@ -889,8 +1299,12 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
       <main
         className={cn("min-w-0 flex-1", chatOpen ? "pb-96 md:pb-16" : "pb-16")}
       >
-        <div className={cn(PAGE_WIDTH, "flex flex-col gap-8 pt-6")}>
+        <div className={cn(PAGE_WIDTH, "flex flex-col gap-6 pt-6")}>
           <DisplayHeading>{heading}</DisplayHeading>
+          <ProcessOrientationStrip
+            depositHkd={data.depositHkd}
+            freeRounds={data.rounds.free}
+          />
           {isRegenFailed ? (
             <RegenerateFailedBanner contactEmail={data.contactEmail} />
           ) : null}
@@ -903,7 +1317,7 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
           <Rescope data={data} />
           <div
             className={cn(
-              "grid grid-cols-1 gap-x-10 gap-y-8",
+              "grid grid-cols-1 gap-x-10 gap-y-8 pt-2",
               chatOpen
                 ? "xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
                 : "md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
@@ -923,12 +1337,12 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
               >
                 {t("listLabel")}
               </span>
-              <RadioGroup
+              <div
                 aria-labelledby="options-label"
-                className="flex flex-col gap-0"
+                aria-orientation="vertical"
+                className="flex flex-col border-border border-b"
                 data-testid="options"
-                onValueChange={setSelectedId}
-                value={activeKey}
+                role="tablist"
               >
                 {data.options.map((option) => (
                   <OptionListItem
@@ -936,28 +1350,37 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
                     fromRound={data.rescope?.fromRound ?? null}
                     isSelected={activeKey === option.id}
                     key={option.id}
-                    onSelect={() => setSelectedId(option.id)}
+                    onKeyDown={(event) => onTabKeyDown(event, option.id)}
+                    onSelect={() => selectTab(option.id)}
                     option={option}
+                    registerRef={(el) => {
+                      tabRefs.current[option.id] = el;
+                    }}
                     updating={targetOptionId === option.id}
                   />
                 ))}
-                <RadioGroupCard
-                  aria-labelledby="option-none-name"
-                  className={`cursor-pointer border-t-2 p-4 ${
+                <button
+                  aria-controls="proposal-detail-panel"
+                  aria-selected={activeKey === NONE_OPTION_ID}
+                  className={cn(
+                    "flex w-full cursor-pointer items-center border-t border-l-4 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:-outline-offset-2",
                     activeKey === NONE_OPTION_ID
-                      ? "border-foreground bg-muted"
-                      : "border-border hover:bg-muted/50"
-                  }`}
+                      ? "border-t-foreground border-l-foreground bg-muted"
+                      : "border-t-border border-l-transparent hover:bg-muted/50"
+                  )}
                   data-selected={
                     activeKey === NONE_OPTION_ID ? "true" : undefined
                   }
                   data-testid="option-none"
-                  onFocus={(event) => {
-                    if (event.currentTarget.matches(":focus-visible")) {
-                      setSelectedId(NONE_OPTION_ID);
-                    }
+                  id={`option-tab-${NONE_OPTION_ID}`}
+                  onClick={() => selectTab(NONE_OPTION_ID)}
+                  onKeyDown={(event) => onTabKeyDown(event, NONE_OPTION_ID)}
+                  ref={(el) => {
+                    tabRefs.current[NONE_OPTION_ID] = el;
                   }}
-                  value={NONE_OPTION_ID}
+                  role="tab"
+                  tabIndex={activeKey === NONE_OPTION_ID ? 0 : -1}
+                  type="button"
                 >
                   <span
                     className="font-semibold text-base text-muted-foreground md:text-lg"
@@ -965,10 +1388,15 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
                   >
                     {data.noneLetter}. {t("noneOption")}
                   </span>
-                </RadioGroupCard>
-              </RadioGroup>
+                </button>
+              </div>
             </div>
-            <div className="flex flex-col gap-6">
+            <div
+              aria-labelledby={`option-tab-${activeKey}`}
+              className="flex flex-col gap-6"
+              id="proposal-detail-panel"
+              role="tabpanel"
+            >
               <OptionsDetailPane
                 activeTurns={activeTurns}
                 chatOpen={chatOpen}
@@ -976,8 +1404,10 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
                 contactEmail={data.contactEmail}
                 controlsLocked={controlsLocked}
                 depositHkd={data.depositHkd}
+                launchCustomerLimit={data.launchCustomerLimit}
+                launchDiscountPercent={data.launchDiscountPercent}
                 launchOffer={data.launchOffer}
-                onChosen={(optionId) => setChoice({ optionId, locked: false })}
+                onChosen={setChoice}
                 onOpenNoneChat={openNoneChat}
                 onToggleChat={toggleActiveChat}
                 regenStepLabel={regenStepLabel}

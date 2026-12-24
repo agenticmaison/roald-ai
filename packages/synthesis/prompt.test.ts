@@ -99,4 +99,23 @@ describe("synthesis prompts", () => {
     });
     expect(messages[0]?.content).toContain("final automated revision");
   });
+
+  it("explains the HK$3,000 deposit, FPS/bank transfer, review, and refund terms in optionsChatMessages", () => {
+    const messages = optionsChatMessages({
+      canRegenerate: true,
+      depositHkd: 3000,
+      history: [],
+      locale: "en",
+      message: "Do I pay the full build price upfront?",
+      noneLetter: "A",
+      options: [],
+      record: null,
+      selectedOptionId: "none",
+    });
+    const system = messages[0]?.content ?? "";
+    expect(system).toContain("HK$3,000");
+    expect(system).toContain("FPS or bank transfer");
+    expect(system).toContain("3 working days");
+    expect(system).toContain("refunded in full");
+  });
 });

@@ -453,7 +453,7 @@ export const OptionsChatPanel = ({
 
       <aside
         aria-label={t("chatTitle")}
-        className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-border border-t bg-background shadow-[0_-4px_24px_rgba(0,0,0,0.16)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex flex-col border-foreground border-t-2 bg-background md:hidden"
         data-testid="options-chat-mobile"
         style={{ height: mobileHeight }}
       >

@@ -33,7 +33,7 @@ const RootLayout = async ({ children }: RootLayoutProperties) => {
       <body className="flex min-h-dvh flex-col">
         <NextIntlClientProvider messages={messages}>
           <DesignSystemProvider>
-            <header className="brand-bar sticky top-0 z-30 h-15 shrink-0">
+            <header className="brand-bar sticky top-0 z-30 h-15 shrink-0 print:hidden">
               <div
                 className={cn(
                   PAGE_WIDTH,

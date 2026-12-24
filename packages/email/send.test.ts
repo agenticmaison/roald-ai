@@ -145,3 +145,77 @@ describe("sendWaitlistEmail", () => {
     expect(body.html).toContain("You&#x27;ve joined the waitlist");
   });
 });
+
+describe("sendCustomEmail", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("logs a dev link without addresses or figures when RESEND_TOKEN is unset", async () => {
+    vi.stubEnv("RESEND_TOKEN", "");
+    vi.stubEnv("NODE_ENV", "development");
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const { sendCustomEmail } = await import("./send");
+
+    await sendCustomEmail({
+      kind: "operator_choice",
+      locale: "en",
+      to: ["sean@example.com"],
+      subject: "[Roald] Build chosen: Acme",
+      preview: "Acme chose a build.",
+      heading: "Build chosen",
+      details: [{ label: "Amount", value: "HK$3,000" }],
+      url: "http://localhost:3000/ops/interviews/123#choice",
+    });
+
+    expect(info).toHaveBeenCalledTimes(1);
+    const line = info.mock.calls[0]?.[0] as string;
+    expect(JSON.parse(line)).toEqual({
+      level: "info",
+      msg: "email.dev_link",
+      kind: "operator_choice",
+      locale: "en",
+      url: "http://localhost:3000/ops/interviews/123#choice",
+    });
+    expect(line).not.toContain("sean@example.com");
+    expect(line).not.toContain("HK$3,000");
+  });
+
+  it("sends structured detail rows through Resend", async () => {
+    vi.stubEnv("RESEND_TOKEN", "re_test_token");
+    vi.stubEnv("RESEND_FROM", "roald@example.com");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "email_3" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })
+    );
+    const { sendCustomEmail } = await import("./send");
+
+    await sendCustomEmail({
+      kind: "deposit_invoice",
+      locale: "en",
+      to: "owner@example.com",
+      subject: "Your Roald deposit invoice (RLD-ABCDEF)",
+      preview: "HK$3,000 deposit invoice.",
+      heading: "Deposit invoice",
+      details: [
+        { label: "Invoice / Reference", value: "RLD-ABCDEF" },
+        { label: "Deposit due now", value: "HK$3,000" },
+      ],
+      action: "View invoice",
+      url: "http://localhost:3000/proposals/deposit",
+    });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as {
+      html: string;
+      subject: string;
+      to: string;
+    };
+    expect(body.to).toBe("owner@example.com");
+    expect(body.html).toContain("RLD-ABCDEF");
+    expect(body.html).toContain("HK$3,000");
+  });
+});

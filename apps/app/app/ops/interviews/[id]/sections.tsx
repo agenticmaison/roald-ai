@@ -1,5 +1,6 @@
 import { isPaid } from "@repo/ops/stats";
 import type { InterviewDetail } from "@repo/ops/store";
+import { invoiceNumberOf } from "@repo/synthesis/view";
 import {
   Facts,
   hkd,
@@ -21,6 +22,86 @@ const MARK_LABEL: Record<string, string> = {
   undo_paid: "undid paid",
 };
 
+const ChoiceDetailsBody = ({
+  choice,
+  chosen,
+  chosenRound,
+  interviewId,
+}: {
+  readonly choice: NonNullable<InterviewDetail["choice"]>;
+  readonly chosen: InterviewDetail["rounds"][number]["options"][number];
+  readonly chosenRound: number | undefined;
+  readonly interviewId: string;
+}) => {
+  const paid = isPaid(choice);
+  return (
+    <div className="flex flex-col gap-4">
+      <p>
+        <span className="font-semibold">{chosen.scope.name}</span>{" "}
+        <span className="text-muted-foreground">
+          (round {chosenRound}, option {chosen.position}) · chosen{" "}
+          {when(choice.chosenAt)} · launch price {hkd(chosen.launchPrice)} ·
+          original {hkd(chosen.originalPrice)}
+        </span>
+      </p>
+      <div
+        className="flex flex-wrap items-center gap-2"
+        data-testid="choice-status"
+      >
+        <Tag tone={choice.status === "invoiced" ? "ink" : "plain"}>
+          {choice.status === "invoiced" ? "invoiced" : "not invoiced"}
+        </Tag>
+        <Tag tone={paid ? "ink" : "plain"}>
+          {paid ? "deposit paid" : "deposit not paid"}
+        </Tag>
+        {choice.depositReportedAt && !paid ? (
+          <Tag tone="accent">transfer reported by user</Tag>
+        ) : null}
+      </div>
+      <Facts
+        items={[
+          ["Invoice ref", invoiceNumberOf(choice.id)],
+          [
+            "Transfer reported",
+            choice.depositReportedAt ? when(choice.depositReportedAt) : null,
+          ],
+          ["Payer phone", choice.depositPayerPhone],
+          ["Transfer note", choice.depositReferenceNote],
+          [
+            "Invoiced",
+            choice.invoicedAt
+              ? `${when(choice.invoicedAt)} by ${choice.invoicedBy}`
+              : null,
+          ],
+          [
+            "Paid",
+            choice.paidAt ? `${when(choice.paidAt)} by ${choice.paidBy}` : null,
+          ],
+        ]}
+      />
+      <ChoiceActions
+        interviewId={interviewId}
+        invoiced={choice.status === "invoiced"}
+        paid={paid}
+      />
+      {choice.marks.length > 0 ? (
+        <details className="text-sm">
+          <summary className="label-caps cursor-pointer">
+            History ({choice.marks.length})
+          </summary>
+          <ul className="mt-1">
+            {choice.marks.map((m) => (
+              <li key={`${m.action}-${m.createdAt.toISOString()}`}>
+                {when(m.createdAt)} · {m.operatorEmail} {MARK_LABEL[m.action]}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+};
+
 /** The user's choice, with Sean's invoice and payment marks. */
 export const ChoiceSection = ({
   detail,
@@ -37,63 +118,12 @@ export const ChoiceSection = ({
   return (
     <Section id="choice" title="Choice">
       {choice && chosen ? (
-        <div className="flex flex-col gap-4">
-          <p>
-            <span className="font-semibold">{chosen.scope.name}</span>{" "}
-            <span className="text-muted-foreground">
-              (round {chosenRound}, option {chosen.position}) · chosen{" "}
-              {when(choice.chosenAt)} · launch price {hkd(chosen.launchPrice)} ·
-              original {hkd(chosen.originalPrice)}
-            </span>
-          </p>
-          <div
-            className="flex flex-wrap items-center gap-2"
-            data-testid="choice-status"
-          >
-            <Tag tone={choice.status === "invoiced" ? "ink" : "plain"}>
-              {choice.status === "invoiced" ? "invoiced" : "not invoiced"}
-            </Tag>
-            <Tag tone={isPaid(choice) ? "ink" : "plain"}>
-              {isPaid(choice) ? "deposit paid" : "deposit not paid"}
-            </Tag>
-          </div>
-          <Facts
-            items={[
-              [
-                "Invoiced",
-                choice.invoicedAt
-                  ? `${when(choice.invoicedAt)} by ${choice.invoicedBy}`
-                  : null,
-              ],
-              [
-                "Paid",
-                choice.paidAt
-                  ? `${when(choice.paidAt)} by ${choice.paidBy}`
-                  : null,
-              ],
-            ]}
-          />
-          <ChoiceActions
-            interviewId={interview.id}
-            invoiced={choice.status === "invoiced"}
-            paid={isPaid(choice)}
-          />
-          {choice.marks.length > 0 ? (
-            <details className="text-sm">
-              <summary className="label-caps cursor-pointer">
-                History ({choice.marks.length})
-              </summary>
-              <ul className="mt-1">
-                {choice.marks.map((m) => (
-                  <li key={`${m.action}-${m.createdAt.toISOString()}`}>
-                    {when(m.createdAt)} · {m.operatorEmail}{" "}
-                    {MARK_LABEL[m.action]}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : null}
-        </div>
+        <ChoiceDetailsBody
+          choice={choice}
+          chosen={chosen}
+          chosenRound={chosenRound}
+          interviewId={interview.id}
+        />
       ) : (
         <p className="text-muted-foreground">No choice yet.</p>
       )}

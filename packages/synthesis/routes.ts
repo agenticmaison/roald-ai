@@ -1,6 +1,7 @@
 import type { Interview, InterviewStore } from "@repo/interview/types";
 import { errorFields, log } from "@repo/log";
 import type { CallInput, CompleteResult, Structured } from "@repo/model/client";
+import { pricingConfig } from "@repo/scope";
 import type { SearchClient } from "@repo/search/types";
 import { z } from "zod";
 import {
@@ -9,8 +10,32 @@ import {
   optionsChatSearchMessages,
 } from "./prompt";
 import { chatSearchPlanSchema, strict } from "./schema";
-import type { SynthesisStore } from "./types";
-import { launchOfferOpen, proposalList, roundsView, statusView } from "./view";
+import type { ChoiceRecord, OptionRecord, SynthesisStore } from "./types";
+import {
+  DEPOSIT_HKD,
+  invoiceNumberOf,
+  launchOfferOpen,
+  proposalList,
+  roundsView,
+  statusView,
+} from "./view";
+
+export interface ChoiceNotification {
+  choice: ChoiceRecord;
+  interview: Interview;
+  invoiceNumber: string;
+  isSwitch: boolean;
+  option: OptionRecord;
+}
+
+export interface DepositReportedNotification {
+  choice: ChoiceRecord;
+  interview: Interview;
+  invoiceNumber: string;
+  option: OptionRecord;
+  payerPhone: string;
+  referenceNote: string | null;
+}
 
 // The bodies of the synthesis and options route handlers. Each checks the
 // session (read from the database by `userId`), then that what it touches
@@ -27,6 +52,10 @@ export interface OptionsRouteDeps {
       input: CallInput & { structured: Structured<T> }
     ): Promise<CompleteResult<T>>;
   };
+  /** Optional notification hook called after a user chooses a build. */
+  onChosen?: (event: ChoiceNotification) => Promise<void>;
+  /** Optional notification hook called after a user marks their deposit paid. */
+  onDepositReported?: (event: DepositReportedNotification) => Promise<void>;
   /** Optional web search for verifying external tools/platforms mentioned in options chat. */
   search?: SearchClient;
   store: SynthesisStore;
@@ -96,7 +125,7 @@ export const handleStatus = async (
 
 const chooseSchema = z.object({ optionId: z.uuid() });
 
-/** POST /api/options/choose: records "Choose this build". No payment. */
+/** POST /api/options/choose: records the chosen build and sends invoice/ops notices. */
 export const handleChoose = async (
   request: Request,
   deps: OptionsRouteDeps
@@ -114,9 +143,11 @@ export const handleChoose = async (
     latest?.status === "complete"
       ? await deps.store.listOptions(latest.id)
       : [];
-  if (!options.some((o) => o.id === body.data.optionId)) {
+  const chosenOption = options.find((o) => o.id === body.data.optionId);
+  if (!chosenOption) {
     return notFound();
   }
+  const previous = await deps.store.getChoice(owned.interview.id);
   const result = await deps.store.choose(
     owned.interview.id,
     owned.userId,
@@ -128,11 +159,99 @@ export const handleChoose = async (
   if (result === "locked") {
     return json({ error: "locked" }, 409);
   }
+  const choice = await deps.store.getChoice(owned.interview.id);
+  const invoiceNumber = choice ? invoiceNumberOf(choice.id) : null;
   log.info("options.chosen", {
     interview_id: owned.interview.id,
     option_id: body.data.optionId,
   });
-  return json({ ok: true, optionId: body.data.optionId });
+  if (choice && invoiceNumber && deps.onChosen) {
+    const isSwitch =
+      previous !== null && previous.optionId !== body.data.optionId;
+    try {
+      await deps.onChosen({
+        interview: owned.interview,
+        option: chosenOption,
+        choice,
+        invoiceNumber,
+        isSwitch,
+      });
+    } catch (error) {
+      log.error("options.choose_notify_failed", {
+        interview_id: owned.interview.id,
+        ...errorFields(error),
+      });
+    }
+  }
+  return json({ ok: true, optionId: body.data.optionId, invoiceNumber });
+};
+
+const depositReportSchema = z.object({
+  payerPhone: z.string().trim().min(4).max(40),
+  referenceNote: z.string().trim().max(200).optional().default(""),
+});
+
+/**
+ * POST /api/options/deposit: lets the user report that they wired/FPS'd the
+ * deposit, recording their contact phone number and optional reference note
+ * and notifying operators.
+ */
+export const handleReportDeposit = async (
+  request: Request,
+  deps: OptionsRouteDeps
+): Promise<Response> => {
+  const owned = await ownInterview(deps);
+  if (!owned.ok) {
+    return owned.response;
+  }
+  const body = depositReportSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "bad_request" }, 400);
+  }
+  const existing = await deps.store.getChoice(owned.interview.id);
+  if (!existing) {
+    return notFound();
+  }
+  const referenceNote = body.data.referenceNote || null;
+  const result = await deps.store.reportDeposit(owned.interview.id, {
+    payerPhone: body.data.payerPhone,
+    referenceNote,
+  });
+  if (result === "not_found") {
+    return notFound();
+  }
+  if (result === "already_paid") {
+    return json({ error: "already_paid" }, 409);
+  }
+  const updated = await deps.store.getChoice(owned.interview.id);
+  const option = await deps.store.getOption(existing.optionId);
+  const invoiceNumber = invoiceNumberOf(existing.id);
+  log.info("options.deposit_reported", {
+    interview_id: owned.interview.id,
+    option_id: existing.optionId,
+  });
+  if (updated && option && deps.onDepositReported) {
+    try {
+      await deps.onDepositReported({
+        interview: owned.interview,
+        choice: updated,
+        option,
+        invoiceNumber,
+        payerPhone: body.data.payerPhone,
+        referenceNote,
+      });
+    } catch (error) {
+      log.error("options.deposit_notify_failed", {
+        interview_id: owned.interview.id,
+        ...errorFields(error),
+      });
+    }
+  }
+  return json({
+    ok: true,
+    invoiceNumber,
+    reportedAt: updated?.depositReportedAt?.toISOString() ?? null,
+  });
 };
 
 const MAX_FEEDBACK_CHARS = 4000;
@@ -420,7 +539,10 @@ export const handleOptionsChat = async (
   }
   const rounds = roundsView(feedback);
   const roundsLeft = Math.max(0, rounds.free - rounds.used);
-  const canRegenerate = rounds.canAsk && choice?.status !== "invoiced";
+  const canRegenerate =
+    rounds.canAsk &&
+    choice?.status !== "invoiced" &&
+    choice?.depositReportedAt == null;
   const launchOffer = launchOfferOpen();
   try {
     const webSearchResults = await maybeSearchForChat({
@@ -436,6 +558,9 @@ export const handleOptionsChat = async (
       signal: request.signal,
       messages: optionsChatMessages({
         canRegenerate,
+        depositHkd: DEPOSIT_HKD,
+        launchCustomerLimit: pricingConfig.launchCustomerLimit,
+        launchDiscountPercent: pricingConfig.launchDiscountPercent,
         roundsLeft,
         locale: interview.locale,
         selectedOptionId: body.data.selectedOptionId,

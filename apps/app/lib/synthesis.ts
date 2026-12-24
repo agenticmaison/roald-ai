@@ -5,6 +5,10 @@ import { complete } from "@repo/model";
 import { searchClient } from "@repo/search";
 import type { OptionsRouteDeps } from "@repo/synthesis/routes";
 import { registerSynthesisJobs, synthesisStore } from "@repo/synthesis/server";
+import {
+  notifyBuildChosen,
+  notifyDepositReported,
+} from "@/lib/deposit-notifications";
 import { kickJobsAfterResponse } from "@/lib/interview";
 
 registerSynthesisJobs();
@@ -17,4 +21,6 @@ export const optionsRouteDeps = (): OptionsRouteDeps => ({
   model: { complete },
   search: { search: (request) => searchClient().search(request) },
   kick: kickJobsAfterResponse,
+  onChosen: notifyBuildChosen,
+  onDepositReported: notifyDepositReported,
 });

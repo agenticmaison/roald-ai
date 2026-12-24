@@ -101,8 +101,12 @@ export const statusView = (synthesis: SynthesisRecord | null): StatusView =>
       }
     : { round: 1, status: "queued", step: "record" };
 
-/** The Stage 1 deposit, paid by manual invoice. */
+/** The Stage 1 deposit, paid by FPS or bank transfer against an invoice. */
 export const DEPOSIT_HKD = 3000;
+
+/** Short deterministic reference code for bank/FPS payment notes, e.g. RLD-A1B2C3. */
+export const invoiceNumberOf = (choiceId: string): string =>
+  `RLD-${choiceId.replaceAll("-", "").slice(0, 6).toUpperCase()}`;
 
 /**
  * What a rescoping round did, for the options page: no reviewer notes, only
@@ -137,10 +141,20 @@ export const proposalList = (records: OptionRecord[]) => {
   return { options, noneLetter: optionLetter(options.length) };
 };
 
+export interface ChoiceView {
+  depositReported: boolean;
+  invoiceNumber: string;
+  locked: boolean;
+  optionId: string;
+  paid: boolean;
+}
+
 export interface OptionsPageData {
-  choice: { optionId: string; locked: boolean } | null;
+  choice: ChoiceView | null;
   contactEmail: string;
   depositHkd: number;
+  launchCustomerLimit: number;
+  launchDiscountPercent: number;
   launchOffer: boolean;
   noneLetter: string;
   options: (OptionView & { letter: string })[];
@@ -176,9 +190,17 @@ export const optionsPageData = (input: {
           (o.carriedFrom ?? o.id) === input.choice?.rootOptionId
       )
     : undefined;
-  const choice =
+  const choice: ChoiceView | null =
     input.choice && chosen
-      ? { optionId: chosen.id, locked: input.choice.status !== "chosen" }
+      ? {
+          optionId: chosen.id,
+          locked:
+            input.choice.status !== "chosen" ||
+            input.choice.depositReportedAt !== null,
+          invoiceNumber: invoiceNumberOf(input.choice.id),
+          depositReported: input.choice.depositReportedAt !== null,
+          paid: input.choice.paidAt !== null,
+        }
       : null;
   const rescope = input.synthesis.rescope;
   return {
@@ -205,6 +227,8 @@ export const optionsPageData = (input: {
       : null,
     rounds: roundsView(input.feedback),
     launchOffer: input.launchOffer,
+    launchDiscountPercent: pricingConfig.launchDiscountPercent,
+    launchCustomerLimit: pricingConfig.launchCustomerLimit,
     contactEmail: input.contactEmail,
     depositHkd: DEPOSIT_HKD,
   };

@@ -86,8 +86,13 @@ export type NewOption = Omit<OptionRecord, "id" | "createdAt" | "synthesisId">;
 
 export interface ChoiceRecord {
   chosenAt: Date;
+  depositPayerPhone: string | null;
+  depositReferenceNote: string | null;
+  depositReportedAt: Date | null;
+  id: string;
   interviewId: string;
   optionId: string;
+  paidAt: Date | null;
   /** The chosen option's original row (its carriedFrom, or itself). */
   rootOptionId: string;
   status: "chosen" | "invoiced";
@@ -104,6 +109,7 @@ export interface FeedbackRecord {
 }
 
 export type ChooseResult = "ok" | "locked" | "not_found";
+export type ReportDepositResult = "ok" | "not_found" | "already_paid";
 
 /** Everything synthesis needs from the database. */
 export interface SynthesisStore {
@@ -137,6 +143,7 @@ export interface SynthesisStore {
     }
   ): Promise<boolean>;
   getChoice(interviewId: string): Promise<ChoiceRecord | null>;
+  getOption(optionId: string): Promise<OptionRecord | null>;
   getSynthesis(synthesisId: string): Promise<SynthesisRecord | null>;
   /** Adds what the user says is wrong with a round. Null if already there. */
   insertFeedback(
@@ -151,6 +158,11 @@ export interface SynthesisStore {
   markNotified(synthesisId: string): Promise<void>;
   /** A failed attempt that will be retried. */
   recordError(synthesisId: string, code: string): Promise<void>;
+  /** Records the user's self-reported deposit transfer details. */
+  reportDeposit(
+    interviewId: string,
+    input: { payerPhone: string; referenceNote: string | null }
+  ): Promise<ReportDepositResult>;
   /**
    * Puts a failed round back in the queue, with a new job, and records who
    * asked, in one transaction. It resumes from its saved steps. Null if the

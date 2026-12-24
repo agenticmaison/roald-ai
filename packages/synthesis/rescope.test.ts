@@ -287,9 +287,11 @@ describe("a rescoping round", () => {
       launchOffer: true,
       contactEmail: "hello@roald.ai",
     });
-    expect(page.choice).toEqual({
+    expect(page.choice).toMatchObject({
       optionId: after[2]?.id,
       locked: false,
+      depositReported: false,
+      paid: false,
     });
   });
 

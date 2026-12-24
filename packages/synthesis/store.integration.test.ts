@@ -133,6 +133,22 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
     expect((await store.getChoice(a.interviewId))?.optionId).toBe(
       options[2]?.id
     );
+    expect(await store.getOption(options[2]?.id as string)).toMatchObject({
+      id: options[2]?.id,
+    });
+    expect(
+      await store.reportDeposit(a.interviewId, {
+        payerPhone: "+852 9123 4567",
+        referenceNote: "FPS 4421",
+      })
+    ).toBe("ok");
+    expect(await store.getChoice(a.interviewId)).toMatchObject({
+      depositPayerPhone: "+852 9123 4567",
+      depositReferenceNote: "FPS 4421",
+    });
+    expect(
+      await store.choose(a.interviewId, a.userId, options[0]?.id as string)
+    ).toBe("locked");
     await pool.query(
       // As the review screen marks it (migration 0050: who and when).
       `UPDATE choices SET status = 'invoiced', invoiced_at = now(), invoiced_by = 'sean@example.com'

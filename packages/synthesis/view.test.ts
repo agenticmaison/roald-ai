@@ -1,18 +1,22 @@
 import { setLogWriter } from "@repo/log";
 import { type PricingConfig, pricingConfig } from "@repo/scope";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { paymentDetailsFromEnv } from "./keys";
 import { pricingVersion } from "./pricing";
 import { runSynthesis } from "./run";
 import { setup } from "./test-helpers";
 import type { FeedbackRecord } from "./types";
 import {
   FREE_ROUNDS,
+  invoiceNumberOf,
   launchOfferOpen,
   optionsPageData,
   proposalList,
   roundsView,
   toOptionView,
 } from "./view";
+
+const INVOICE_REF = /^RLD-[0-9A-F]{6}$/;
 
 let restore: ReturnType<typeof setLogWriter>;
 beforeAll(() => {
@@ -149,14 +153,68 @@ describe("the options page data", () => {
     expect(before[0]).toEqual([14_000, 7000, 900]);
   });
 
-  it("shows a choice only when it is one of these options, and locks it once invoiced", async () => {
+  it("shows a choice only when it is one of these options, and locks it once reported or invoiced", async () => {
     const t = await finished();
     const options = await t.store.listOptions(t.synthesis.id);
     const id = options[1]?.id as string;
     await t.store.choose(t.interview.id, t.interview.userId as string, id);
-    expect((await pageData(t)).choice).toEqual({ optionId: id, locked: false });
+    const stored = await t.store.getChoice(t.interview.id);
+    const invoiceNumber = invoiceNumberOf(stored?.id as string);
+    expect(invoiceNumber).toMatch(INVOICE_REF);
+    expect((await pageData(t)).choice).toEqual({
+      optionId: id,
+      locked: false,
+      invoiceNumber,
+      depositReported: false,
+      paid: false,
+    });
+    await t.store.reportDeposit(t.interview.id, {
+      payerPhone: "+852 9123 4567",
+      referenceNote: "FPS 1234",
+    });
+    expect((await pageData(t)).choice).toEqual({
+      optionId: id,
+      locked: true,
+      invoiceNumber,
+      depositReported: true,
+      paid: false,
+    });
     t.invoice(t.interview.id);
-    expect((await pageData(t)).choice).toEqual({ optionId: id, locked: true });
+    expect((await pageData(t)).choice).toEqual({
+      optionId: id,
+      locked: true,
+      invoiceNumber,
+      depositReported: true,
+      paid: false,
+    });
+  });
+
+  it("reads FPS and bank transfer payment details from env vars", () => {
+    expect(paymentDetailsFromEnv({})).toEqual({
+      legalName: "Roald",
+      fps: null,
+      bank: null,
+    });
+    expect(
+      paymentDetailsFromEnv({
+        PAYMENT_LEGAL_NAME: "Roald AI Limited",
+        PAYMENT_FPS_ID: "123456789",
+        PAYMENT_BANK_NAME: "HSBC Hong Kong",
+        PAYMENT_BANK_CODE: "004",
+        PAYMENT_BANK_ACCOUNT_NUMBER: "123-456789-838",
+        PAYMENT_BANK_SWIFT: "HSBCHKHHHKH",
+      })
+    ).toEqual({
+      legalName: "Roald AI Limited",
+      fps: { fpsId: "123456789", accountName: "Roald AI Limited" },
+      bank: {
+        bankName: "HSBC Hong Kong",
+        bankCode: "004",
+        accountNumber: "123-456789-838",
+        accountName: "Roald AI Limited",
+        swiftCode: "HSBCHKHHHKH",
+      },
+    });
   });
 
   it("derives includedMonths from the stored price breakdown so legacy offers keep their terms", async () => {
