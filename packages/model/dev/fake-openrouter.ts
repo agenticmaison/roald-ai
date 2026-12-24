@@ -23,7 +23,8 @@
 //     user answers so far (all five after eight answers).
 //   - Synthesis steps (map, candidates, research, scores, scopes, shrink,
 //     pick) get scripted, valid replies from fake-synthesis.ts, and the
-//     rescoping follow-up gets a scripted question.
+//     rescoping follow-up gets a scripted question. In the proposals chat,
+//     Roald asks that question first; the next message starts a new round.
 //   - A Roald turn whose latest user message contains "#fail" gets HTTP 500
 //     the first two times (the model layer retries once), so the chat shows
 //     its error and retry. Structured calls are never failed.
@@ -150,6 +151,15 @@ const LINES = {
   },
 };
 
+/** The follow-up question first; the next message starts a new round. */
+const optionsChatReply = (system: string, userTurns: Message[]): string => {
+  // The first user message is the page's data (SELECTED_OPTION_ID, OPTIONS).
+  const [first, ...rest] = userTurns.slice(1).map((m) => m.content);
+  return rest.length > 0 && system.includes("append on the very last line")
+    ? `Got it, I'm putting together updated options now.\n[[REGENERATE: ${first}]]`
+    : RESCOPE_FOLLOW_UP.en;
+};
+
 const roaldReply = (messages: Message[]): string => {
   const system = messages.find((m) => m.role === "system")?.content ?? "";
   const userTurns = messages.filter(
@@ -172,6 +182,9 @@ const roaldReply = (messages: Message[]): string => {
     const wrong = messages.at(-1)?.content ?? "";
     const said = wrong.slice(wrong.indexOf("What the user says is wrong:"));
     return CJK.test(said) ? RESCOPE_FOLLOW_UP.zh : RESCOPE_FOLLOW_UP.en;
+  }
+  if (system.includes("TASK: options_chat")) {
+    return optionsChatReply(system, userTurns);
   }
   if (system.includes("TASK: opening")) {
     return website ? lines.known(firstSentence(website)) : lines.unknown;

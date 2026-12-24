@@ -11,11 +11,11 @@ import { E2E } from "../playwright.config";
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
 // then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
-// options page with Roald's pick selected, another option, both languages,
-// two "Not right? Tell Roald" rounds (one option objected to and replaced,
-// the others kept at their prices; then one objected to with nothing
-// workable to replace it, so the round keeps two options and says why),
-// choosing a build, and the options-ready
+// proposals page with Roald's pick first and selected, another option, both
+// languages, the two free revisions through the chat (one option objected to
+// and replaced, the others kept at their prices; then one objected to with
+// nothing workable to replace it, so the round keeps two options and says
+// why), choosing a build and its deposit invoice, and the options-ready
 // emails in the server log; then Sean's review screen (/ops): a 404 for the
 // user, the interview in full for the operator, a price review, invoiced
 // and paid marks, and the gate at 1 of 10. Screenshots go to
@@ -81,7 +81,21 @@ const answer = async (page: Page, text: string) => {
   await expect(box).toBeEnabled();
 };
 
-const progress = (page: Page) => page.getByTestId("progress-count");
+// The interview page doesn't show coverage, so read what was stored.
+const expectCovered = (count: number) =>
+  expect
+    .poll(
+      async () => {
+        const { rows } = await db.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM interviews, jsonb_each(coverage)
+            WHERE website_host = $1 AND value = 'true'`,
+          [HOST]
+        );
+        return rows[0]?.n;
+      },
+      { timeout: 20_000 }
+    )
+    .toBe(count);
 
 interface Box {
   width: number;
@@ -89,17 +103,21 @@ interface Box {
 }
 
 // The header and the page content share one page width: the wordmark sits
-// on the content's left edge, and on full-width pages the last control (the
-// language menu) sits on its right edge.
-const expectAligned = async (p: Page, bothEdges = false) => {
+// on the content's left edge, and on full-width pages the last control (Sign
+// out; signed-out pages have none) sits on its right edge.
+const expectAligned = async (
+  p: Page,
+  bothEdges = false,
+  column = p.locator("main > div").first()
+) => {
   const brand = (await p.locator("header a").first().boundingBox()) as Box;
-  const lastControl = (await p
-    .locator("header button")
-    .last()
-    .boundingBox()) as Box;
-  const content = (await p.locator("main > div").first().boundingBox()) as Box;
+  const content = (await column.boundingBox()) as Box;
   expect(Math.abs(brand.x - content.x)).toBeLessThanOrEqual(1);
   if (bothEdges) {
+    const lastControl = (await p
+      .locator("header button")
+      .last()
+      .boundingBox()) as Box;
     expect(
       Math.abs(lastControl.x + lastControl.width - (content.x + content.width))
     ).toBeLessThanOrEqual(1);
@@ -192,9 +210,10 @@ test("an interview from invitation to a chosen build", async ({
   });
   // Optional edit before the interview starts still works via the collapsible form.
   await ops.getByText("View or edit opening & question bank").click();
-  const openingBox = ops.getByLabel("Roald's opening message");
+  // By name: the section above has the same id, so the label misses the field.
+  const openingBox = ops.locator('textarea[name="opening"]');
   await openingBox.fill(`${await openingBox.inputValue()} Take your time.`);
-  const bankBox = ops.getByLabel("Question bank");
+  const bankBox = ops.getByRole("textbox", { name: "Question bank" });
   await bankBox.fill(`${await bankBox.inputValue()}\n- Who covers sick days?`);
   await ops.getByRole("button", { name: "Save and send again" }).click();
   await expect(ops.getByText("Sent.")).toBeVisible();
@@ -233,13 +252,12 @@ test("an interview from invitation to a chosen build", async ({
     page.getByRole("heading", { name: "This invitation doesn't work any more" })
   ).toBeVisible();
   await ops.reload();
-  await expect(invited).toContainText("Accepted");
+  await expect(invited).toContainText("Interviewing");
   await page.goto("/");
   await page.screenshot({ path: `${SHOTS}/home-desktop.png`, style: HIDE_DEV });
   await page.getByRole("link", { name: "Continue" }).click();
   await page.waitForURL("**/interview");
-  await expect(progress(page)).toHaveText("0 of 5 covered");
-  await expectAligned(page);
+  await expectCovered(0);
   await page.screenshot({
     path: `${SHOTS}/opening-desktop.png`,
     style: HIDE_DEV,
@@ -250,10 +268,10 @@ test("an interview from invitation to a chosen build", async ({
     page,
     "Orders that come in on WhatsApp get lost before they reach the warehouse."
   );
-  await expect(progress(page)).toHaveText("1 of 5 covered");
+  await expectCovered(1);
   await answer(page, "我哋每星期大約有四十張單。");
   await expect(roaldTurns(page).last()).toContainText("有咩顯示問題");
-  await expect(progress(page)).toHaveText("2 of 5 covered");
+  await expectCovered(2);
   await page.screenshot({
     path: `${SHOTS}/chinese-turn-desktop.png`,
     fullPage: true,
@@ -278,7 +296,7 @@ test("an interview from invitation to a chosen build", async ({
     page,
     "A customer sends a WhatsApp to sales, sales copies it into Excel, the warehouse picks it, and it's done when it's delivered."
   );
-  await expect(progress(page)).toHaveText("3 of 5 covered");
+  await expectCovered(3);
 
   // Leave for two hours, come back on a phone: transcript and a recap.
   const { rows } = await db.query<{ id: string }>(
@@ -308,7 +326,7 @@ test("an interview from invitation to a chosen build", async ({
     phone,
     "Excel on Microsoft 365, WhatsApp Business, about 40 orders a week, sales would use it."
   );
-  await expect(progress(phone)).toHaveText("4 of 5 covered");
+  await expectCovered(4);
   await answer(phone, "Chasing payment takes a lot of time too.");
   // A message refused because another tab's reply is being written comes
   // back to the box instead of vanishing.
@@ -322,16 +340,17 @@ test("an interview from invitation to a chosen build", async ({
   await phone.getByRole("button", { name: "Send" }).click();
   await expect(phoneBox).toBeEnabled();
   await expect(phoneBox).toHaveValue("Yes, that's right.");
-  await expect(progress(phone)).toHaveText("4 of 5 covered");
-  await answer(phone, "Yes, that's right.");
+  await expectCovered(4);
+  // The text is still in the box; the last answer moves on by itself.
+  await phoneBox.press("Enter");
 
   // Once all five items are covered and saved, synthesis starts automatically
   // and moves to the waiting page: Roald's steps with the current one marked.
   await phone.waitForURL("**/interview/done");
   await expect(
-    phone.getByRole("heading", { name: "Roald is working on your options" })
+    phone.getByRole("heading", { name: "Preparing your proposals" })
   ).toBeVisible();
-  await expect(phone.getByText("You don't need to wait here.")).toBeVisible();
+  await expect(phone.getByText("Feel free to close this tab")).toBeVisible();
   await expect(phone.getByTestId("steps").locator("li")).toHaveCount(7);
   await expect(
     phone.locator('[data-testid="steps"] li[aria-current="step"]')
@@ -350,37 +369,38 @@ test("an interview from invitation to a chosen build", async ({
     style: HIDE_DEV,
   });
 
-  // Both pages move to the options when synthesis is done.
-  await page.waitForURL("**/options", { timeout: 60_000 });
-  await phone.waitForURL("**/options", { timeout: 60_000 });
+  // Both pages move to the proposals when synthesis is done.
+  await page.waitForURL("**/proposals", { timeout: 60_000 });
+  await phone.waitForURL("**/proposals", { timeout: 60_000 });
 
-  // The options page: three options, Roald's pick selected, its scope beside.
+  // The proposals page: three options, Roald's pick first and selected, its
+  // scope beside.
   const options = page.getByTestId("option");
   await expect(options).toHaveCount(3);
-  await expectAligned(page, true);
-  await expect(options.nth(0)).toContainText("Order inbox");
+  await expectAligned(page, true, page.getByTestId("process-orientation"));
+  await expect(options.nth(0)).toContainText("Payment chaser");
+  await expect(options.nth(1)).toContainText("Order inbox");
+  await expect(options.nth(2)).toContainText("Stock check");
   const pick = page.locator('[data-testid="option"][data-pick="true"]');
   await expect(pick).toHaveCount(1);
   await expect(pick).toHaveAttribute("data-selected", "true");
-  await expect(pick).toContainText("Roald's pick");
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(1);
+  await expect(pick).toContainText("Pick");
+  await expect(page.getByRole("tab", { selected: true })).toHaveCount(1);
   const scope = page.getByTestId("scope");
   await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
     "Payment chaser"
   );
-  await expect(scope).toContainText("What it does");
-  await expect(scope).toContainText("How you'll know it works");
-  await expect(scope).toContainText("What it won't do");
+  await expect(scope).toContainText("Roald's pick");
+  await expect(scope).toContainText("Why it's valuable");
+  await expect(scope).toContainText("Estimated delivery");
   // Original price struck through, then the launch price; the monthly fee.
-  await expect(options.nth(0).getByTestId("original-price")).toContainText(
-    "HK$19,000"
+  await options.nth(1).click();
+  await expect(scope.getByTestId("original-price")).toContainText("HK$20,000");
+  await expect(scope.getByTestId("launch-price")).toContainText("HK$10,000");
+  await expect(scope.getByTestId("monthly-fee")).toHaveText(
+    "Free for 2 months, then HK$900/month"
   );
-  await expect(options.nth(0).getByTestId("launch-price")).toContainText(
-    "HK$9,500"
-  );
-  await expect(options.nth(0).getByTestId("monthly-fee")).toHaveText(
-    "HK$900 a month"
-  );
+  await options.nth(0).click();
   // Nothing reviewer-only reaches the browser, in the HTML or the props.
   const html = await page.content();
   for (const reviewOnly of [
@@ -406,12 +426,12 @@ test("an interview from invitation to a chosen build", async ({
   });
 
   // Select another option: by click, then with the arrow keys.
-  await options.nth(1).click();
+  await options.nth(2).click();
   await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
     "Stock check"
   );
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("radio", { checked: true })).toBeFocused();
+  await expect(page.getByRole("tab", { selected: true })).toBeFocused();
   await expect(scope.getByRole("heading", { level: 2 })).toHaveText(
     "Order inbox"
   );
@@ -421,10 +441,8 @@ test("an interview from invitation to a chosen build", async ({
     .context()
     .addCookies([{ name: "NEXT_LOCALE", value: "zh-Hant", url: E2E.appUrl }]);
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "三個我們可以建立的項目"
-  );
-  await expect(pick).toContainText("Roald 推薦");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("方案選項");
+  await expect(pick).toContainText("推薦");
   await page.screenshot({
     path: `${SYNTH_SHOTS}/options-desktop-zh-Hant.png`,
     fullPage: true,
@@ -434,7 +452,7 @@ test("an interview from invitation to a chosen build", async ({
     .context()
     .addCookies([{ name: "NEXT_LOCALE", value: "zh-Hant", url: E2E.appUrl }]);
   await phone.reload();
-  await expect(phone.getByTestId("scope")).toContainText("Roald 推薦的原因");
+  await expect(phone.getByTestId("scope")).toContainText("Roald 推薦");
   await phone.screenshot({
     path: `${SYNTH_SHOTS}/options-phone-zh-Hant.png`,
     fullPage: true,
@@ -445,62 +463,84 @@ test("an interview from invitation to a chosen build", async ({
     .addCookies([{ name: "NEXT_LOCALE", value: "en", url: E2E.appUrl }]);
   await page.reload();
 
-  // Not right? Tell Roald: what's wrong, one follow-up, a new round. The
-  // user objects to one option: the other two carry over unchanged, at the
-  // same prices, and only the objected one is replaced.
-  const priceOf = async (index: number) =>
-    await options.nth(index).getByTestId("launch-price").textContent();
-  const inboxPrice = await priceOf(0);
-  const chaserPrice = await priceOf(2);
-  await expect(page.getByText("3 free rounds left")).toBeVisible();
-  await page.getByRole("link", { name: "Not right? Tell Roald" }).click();
-  await page.waitForURL("**/options/rescope");
-  await page
-    .getByLabel("What doesn't fit?")
-    .fill("The stock check isn't a big deal. Quotes are the real problem.");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByTestId("rescope-transcript")).toContainText(
-    "Which part of the business"
+  // Two free revisions, asked for in the chat about a proposal: what's wrong,
+  // Roald's follow-up, a new round. The user objects to one option: the other
+  // two carry over unchanged, at the same prices, and only the objected one
+  // is replaced.
+  const priceOf = async (index: number) => {
+    await options.nth(index).click();
+    return await scope.getByTestId("launch-price").textContent();
+  };
+  const chaserPrice = await priceOf(0);
+  const inboxPrice = await priceOf(1);
+  await expect(page.getByTestId("process-orientation")).toContainText(
+    "revise up to 2 times"
+  );
+  const chat = page.getByTestId("options-chat");
+  const finalRound = chat.getByTestId("chat-final-round-notice");
+  const revise = async (
+    index: number,
+    wrong: string,
+    detail: string,
+    isFinal: boolean
+  ) => {
+    await options.nth(index).click();
+    await page.getByRole("button", { name: "Chat about this build" }).click();
+    await expect(finalRound).toHaveCount(isFinal ? 1 : 0);
+    const message = chat.getByRole("textbox", { name: "Ask Roald" });
+    await message.fill(wrong);
+    await chat.getByRole("button", { name: "Send" }).click();
+    await expect(chat.getByTestId("options-chat-transcript")).toContainText(
+      "Which part of the business"
+    );
+    await expect(message).toBeEnabled();
+    await message.fill(detail);
+    await message.press("Enter");
+    await expect(page.getByTestId("regenerating-banner")).toContainText(
+      "Updating this proposal"
+    );
+  };
+  await revise(
+    2,
+    "The stock check isn't a big deal. Quotes are the real problem.",
+    "Quotes first.",
+    false
   );
   await page.screenshot({
     path: `${SYNTH_SHOTS}/rescope-desktop.png`,
     style: HIDE_DEV,
   });
-  await page.getByLabel("Your answer").fill("Quotes first.");
-  await page.getByRole("button", { name: "Work on new options" }).click();
-  await page.waitForURL("**/interview/done");
-  await expect(page.getByText("Round 2")).toBeVisible();
   // A rescoping round reads the feedback instead of mapping again.
-  await expect(page.getByTestId("steps")).toContainText(
+  const waitingTab = await page.context().newPage();
+  await waitingTab.goto("/interview/done");
+  await expect(
+    waitingTab.getByRole("heading", { name: "Drafting new proposals" })
+  ).toBeVisible();
+  await expect(waitingTab.getByTestId("steps")).toContainText(
     "Reading what you told Roald"
   );
-  await expect(page.getByTestId("steps")).not.toContainText(
+  await expect(waitingTab.getByTestId("steps")).not.toContainText(
     "Mapping how things run today"
   );
-  await expect(
-    page.getByText("keeping the options you didn't object to")
-  ).toBeVisible();
-  await page.waitForURL("**/options", { timeout: 60_000 });
-  await expect(page.getByText("Your options, round 2")).toBeVisible();
+  await waitingTab.close();
+  // The new round replaces the old one in place. The new option scores
+  // highest, so it becomes the pick and comes first.
+  await expect(options.nth(0)).toContainText("Reorder alert", {
+    timeout: 60_000,
+  });
   await expect(options).toHaveCount(3);
-  await expect(options.nth(0)).toContainText("Order inbox");
-  await expect(options.nth(1)).toContainText("Reorder alert");
+  await expect(pick).toContainText("Reorder alert");
+  await expect(options.nth(1)).toContainText("Order inbox");
   await expect(options.nth(2)).toContainText("Payment chaser");
   await expect(options.nth(0).getByTestId("option-origin")).toHaveText(
-    "Kept from round 1"
-  );
-  await expect(options.nth(1).getByTestId("option-origin")).toHaveText(
     "New this round"
   );
-  expect(await priceOf(0)).toBe(inboxPrice);
-  expect(await priceOf(2)).toBe(chaserPrice);
-  // The pick stays where it was.
-  await expect(pick).toContainText("Payment chaser");
-  await expect(page.getByTestId("rescope-summary")).toContainText(
-    "You kept 2 options from round 1"
+  await expect(options.nth(1).getByTestId("option-origin")).toHaveText(
+    "Kept from round 1"
   );
+  expect(await priceOf(1)).toBe(inboxPrice);
+  expect(await priceOf(2)).toBe(chaserPrice);
   await expect(page.getByTestId("rescope-note")).toHaveCount(0);
-  await expect(page.getByText("2 free rounds left")).toBeVisible();
   await page.screenshot({
     path: `${SYNTH_SHOTS}/options-round-2-desktop.png`,
     fullPage: true,
@@ -509,35 +549,27 @@ test("an interview from invitation to a chosen build", async ({
 
   // A third round where nothing workable replaces the objected option: the
   // round still finishes, with the two kept options and a note saying why.
-  await page.getByRole("link", { name: "Not right? Tell Roald" }).click();
-  await page.waitForURL("**/options/rescope");
-  await page
-    .getByLabel("What doesn't fit?")
-    .fill("The reorder alert isn't needed. Can you track the couriers?");
-  await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByTestId("rescope-transcript")).toContainText(
-    "Which part of the business"
-  );
-  await page.getByLabel("Your answer").fill("Deliveries.");
-  await page.getByRole("button", { name: "Work on new options" }).click();
-  await page.waitForURL("**/interview/done");
-  await page.waitForURL("**/options", { timeout: 60_000 });
-  await expect(page.getByText("Your options, round 3")).toBeVisible();
-  await expect(options).toHaveCount(2);
-  await expect(options.nth(0)).toContainText("Order inbox");
-  await expect(options.nth(1)).toContainText("Payment chaser");
-  expect(await priceOf(0)).toBe(inboxPrice);
-  expect(await priceOf(1)).toBe(chaserPrice);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "2 things we could build"
+  await revise(
+    0,
+    "The reorder alert isn't needed. Can you track the couriers?",
+    "Deliveries.",
+    true
   );
   const note = page.getByTestId("rescope-note");
   await expect(note).toContainText(
-    "Roald couldn't find a workable build for that request"
+    "Roald couldn't find a workable build for that request",
+    { timeout: 60_000 }
   );
   await expect(note).toContainText("no published way to connect");
   await expect(note).toContainText("So this round has 2 options, not three.");
-  await expect(page.getByText("1 free round left")).toBeVisible();
+  await expect(options).toHaveCount(2);
+  await expect(options.nth(0)).toContainText("Payment chaser");
+  await expect(options.nth(1)).toContainText("Order inbox");
+  expect(await priceOf(1)).toBe(inboxPrice);
+  expect(await priceOf(0)).toBe(chaserPrice);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "2 things we could build"
+  );
   // Still nothing reviewer-only in the page.
   const rescopeHtml = await page.content();
   for (const reviewOnly of ["Feasibility 2", "Courier portal watcher"]) {
@@ -548,27 +580,41 @@ test("an interview from invitation to a chosen build", async ({
     fullPage: true,
     style: HIDE_DEV,
   });
+  // Both free revisions are used up.
+  await page.getByTestId("option-none").click();
+  await expect(page.getByTestId("no-rounds")).toContainText(
+    "You've used both of your automated revisions."
+  );
+  await options.nth(0).click();
 
-  // Choose this build: recorded, no payment, an invoice from Sean.
+  // Choose a build: confirmed in a dialog, recorded, then the deposit
+  // invoice. Nothing is charged in the app.
   const selected = await scope.getByRole("heading", { level: 2 }).textContent();
-  await page.getByRole("button", { name: "Choose this build" }).click();
+  await page
+    .getByRole("button", { name: "Start with HK$3,000 deposit" })
+    .click();
+  const dialog = page.getByTestId("choose-confirm-dialog");
+  await expect(dialog).toContainText(`Start ${selected}?`);
+  await expect(dialog).toContainText("Nothing is charged right now.");
+  await dialog.getByRole("button", { name: "Confirm & view invoice" }).click();
+  await page.waitForURL("**/proposals/deposit");
+  const invoice = page.getByTestId("deposit-invoice");
+  await expect(invoice).toContainText(`Build deposit — ${selected}`);
+  await expect(invoice).toContainText("HK$3,000");
+  // It stays chosen, and can still change.
+  await page.goto("/proposals");
   const confirmation = page.getByTestId("choice-confirmation");
-  await expect(confirmation).toContainText(`You chose ${selected}`);
+  await expect(confirmation).toContainText(`You selected ${selected}`);
   await expect(confirmation).toContainText("HK$3,000 deposit");
   await expect(confirmation).toContainText("hello@roald.ai");
-  // No payment fields: nothing to type on this page.
-  await expect(page.getByRole("textbox")).toHaveCount(0);
   await page.screenshot({
     path: `${SYNTH_SHOTS}/chosen-desktop.png`,
     fullPage: true,
     style: HIDE_DEV,
   });
-  // It stays chosen, and can still change.
-  await page.reload();
-  await expect(confirmation).toBeVisible();
-  await options.nth(0).click();
+  await options.nth(1).click();
   await expect(
-    page.getByRole("button", { name: "Choose this build instead" })
+    page.getByRole("button", { name: "Switch to this build" })
   ).toBeVisible();
 
   // The options-ready email, once per round, links to the options page.
@@ -576,9 +622,9 @@ test("an interview from invitation to a chosen build", async ({
     .filter((line) => line.kind === "options_ready")
     .map((line) => line.url);
   expect(readyLinks).toEqual([
-    `${E2E.appUrl}/options?locale=en`,
-    `${E2E.appUrl}/options?locale=en`,
-    `${E2E.appUrl}/options?locale=en`,
+    `${E2E.appUrl}/proposals?locale=en`,
+    `${E2E.appUrl}/proposals?locale=en`,
+    `${E2E.appUrl}/proposals?locale=en`,
   ]);
 
   // What was stored: the record, the flag, events, both synthesis rounds,
