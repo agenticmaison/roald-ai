@@ -322,16 +322,20 @@ describe.skipIf(!isLocal)("invitations against local Postgres", () => {
       userId,
       "en"
     );
-    await vi.waitFor(async () => {
-      const waiting = await pool.query(
-        "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
-      );
-      expect(waiting.rowCount).toBe(1);
-    });
+    const waitForLocks = (count: number) =>
+      vi.waitFor(async () => {
+        const waiting = await pool.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"
+        );
+        expect(waiting.rowCount).toBe(count);
+      });
+    await waitForLocks(1);
     const late = store.savePreparation(userId, {
       opening: "late",
       questionBank: "late",
     });
+    // Queued behind the start before the lock goes, or the edit could win.
+    await waitForLocks(2);
     await client.query("COMMIT");
     client.release();
     const started = await starting;
