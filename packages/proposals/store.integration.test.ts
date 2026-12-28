@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { runMigrations } from "@repo/database/runner.ts";
 import { Client, Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { type BookingEvent, recordBooking } from "./calls";
 import { upload } from "./fixtures";
 import { createPgProposalsStore, type ProposalsStore } from "./store";
 import { readUpload } from "./upload";
@@ -116,6 +117,7 @@ describe.skipIf(!isLocal)("proposals against local Postgres", () => {
     expect(await store.send(id, 1, email)).toBe("sent");
     const sent = await store.sent(id);
     expect(Object.keys(sent ?? {}).sort()).toEqual([
+      "call",
       "offerEndsAt",
       "shown",
       "timeZone",
@@ -173,5 +175,83 @@ describe.skipIf(!isLocal)("proposals against local Postgres", () => {
     ]);
     expect(await store.send(id, 1, email)).toBe("not_found");
     expect(email).not.toHaveBeenCalled();
+  });
+
+  /** Sent proposals, and news from Cal.com, minutes after the 24 hours end. */
+  const offered = async () => {
+    const id = await interviewed();
+    await store.replace(id, draft(id));
+    await store.send(id, 1, async () => undefined);
+    const ends = (await store.sent(id))?.offerEndsAt.getTime() ?? 0;
+    const tell = (after: number, event: Partial<BookingEvent> = {}) => {
+      const startsAt = new Date(ends + 7 * DAY_MS);
+      return recordBooking(pool, {
+        at: new Date(ends + after * 60_000),
+        bookingUid: `${id}-1`,
+        endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+        interviewId: id,
+        kind: "booked",
+        replaces: null,
+        startsAt,
+        videoUrl: "https://app.cal.com/video/abc",
+        ...event,
+      });
+    };
+    const call = async () => (await store.sent(id))?.call;
+    return { call, ends, id, tell };
+  };
+
+  it("keeps the 50% off for a booking just before the 24 hours end", async () => {
+    const { call, ends, tell } = await offered();
+    expect(await call()).toBeNull();
+    expect(await tell(-1 / 60_000)).toBe(true);
+    expect(await call()).toMatchObject({
+      saved: true,
+      startsAt: new Date(ends + 7 * DAY_MS),
+    });
+
+    const late = await offered();
+    await late.tell(0);
+    expect(await late.call()).toMatchObject({ saved: false });
+  });
+
+  it("keeps it when the time changes, whenever that is", async () => {
+    const { call, ends, id, tell } = await offered();
+    await tell(-10);
+    const startsAt = new Date(ends + 3 * DAY_MS);
+    const moved = {
+      bookingUid: `${id}-2`,
+      endsAt: new Date(startsAt.getTime() + 30 * 60_000),
+      // Moved from Cal.com's own email.
+      interviewId: null,
+      kind: "moved",
+      replaces: `${id}-1`,
+      startsAt,
+    } as const;
+    expect(await tell(600, moved)).toBe(true);
+    const now = { bookingUid: `${id}-2`, saved: true, startsAt };
+    expect(await call()).toMatchObject(now);
+
+    // The same news twice, or the first news late, changes nothing.
+    expect(await tell(600, moved)).toBe(false);
+    expect(await tell(-10)).toBe(false);
+    expect(await call()).toMatchObject(now);
+  });
+
+  it("forgets a cancelled call, and counts a new one from then", async () => {
+    const { call, id, tell } = await offered();
+    await tell(-10);
+    expect(await tell(-5, { kind: "cancelled" })).toBe(true);
+    expect(await call()).toBeNull();
+    await tell(5, { bookingUid: `${id}-2` });
+    expect(await call()).toMatchObject({ saved: false });
+  });
+
+  it("books nothing for an interview without sent proposals", async () => {
+    const { tell } = await offered();
+    const id = await interviewed();
+    await store.replace(id, draft(id));
+    expect(await tell(-10, { interviewId: id })).toBe(false);
+    expect(await tell(-10, { interviewId: null })).toBe(false);
   });
 });

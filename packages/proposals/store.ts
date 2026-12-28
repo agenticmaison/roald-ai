@@ -1,6 +1,7 @@
 import type { Locale } from "@repo/internationalization";
 import { withTransaction } from "@repo/interview/store";
 import type { Pool } from "pg";
+import type { Call } from "./calls";
 import { type Notes, OFFER_HOURS, type Shown } from "./content";
 
 // The proposals in Postgres. Takes the pool so a test can point it at a
@@ -17,6 +18,8 @@ export interface Proposals {
 
 /** What the customer's own page may read. */
 export interface SentProposals {
+  /** Null until they book one, and again if it is cancelled. */
+  call: Call | null;
   offerEndsAt: Date;
   shown: Shown;
   timeZone: string | null;
@@ -170,15 +173,32 @@ export const createPgProposalsStore = (pool: Pool): ProposalsStore => ({
     }),
 
   sent: async (interviewId) => {
-    const { rows } = await pool.query<SentProposals>(
+    const { rows } = await pool.query<
+      Omit<SentProposals, "call"> & {
+        [K in keyof Call]: Call[K] | null;
+      }
+    >(
       `SELECT p.shown, p.offer_ends_at AS "offerEndsAt",
-              b.time_zone AS "timeZone"
+              b.time_zone AS "timeZone", c.booking_uid AS "bookingUid",
+              c.starts_at AS "startsAt", c.ends_at AS "endsAt",
+              c.booked_at < p.offer_ends_at AS saved
          FROM proposals p
          JOIN interviews i ON i.id = p.interview_id
          LEFT JOIN businesses b ON b.id = i.business_id
+         LEFT JOIN calls c ON c.interview_id = p.interview_id
+                          AND c.cancelled_at IS NULL
         WHERE p.interview_id = $1 AND p.sent_at IS NOT NULL`,
       [interviewId]
     );
-    return rows[0] ?? null;
+    if (!rows[0]) {
+      return null;
+    }
+    const { bookingUid, endsAt, saved, startsAt, ...proposals } = rows[0];
+    return {
+      ...proposals,
+      call: bookingUid
+        ? ({ bookingUid, endsAt, saved, startsAt } as Call)
+        : null,
+    };
   },
 });

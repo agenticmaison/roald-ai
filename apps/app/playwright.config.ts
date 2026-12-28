@@ -23,6 +23,8 @@ export const E2E = {
   // Invited by the script during the run; opens the operator screens (/ops).
   operatorEmail: "e2e-operator@example.com",
   siteUrl: `http://acme-trading.localhost:${SITE_PORT}`,
+  // Signs the news about bookings that the test sends, as Cal.com would.
+  calSecret: "only-for-the-end-to-end-run",
   serverLog: "e2e/.output/next.log",
 };
 
@@ -76,6 +78,8 @@ export default defineConfig({
         SEARCH_FAKE: "1",
         PARALLEL_API_KEY: "",
         CONTACT_EMAIL: "hello@roald.ai",
+        CAL_LINK: "maison/builds",
+        CAL_WEBHOOK_SECRET: E2E.calSecret,
         OPERATOR_EMAILS: "e2e-operator@example.com",
       },
     },

@@ -20,9 +20,13 @@ const PreviewPage = async ({
 }) => {
   await requireOperator();
   const person = await opsStore().person((await params).id);
-  const proposals = person?.interviewId
-    ? await proposalsStore().get(person.interviewId)
-    : null;
+  const store = proposalsStore();
+  const [proposals, sent] = person?.interviewId
+    ? await Promise.all([
+        store.get(person.interviewId),
+        store.sent(person.interviewId),
+      ])
+    : [];
   if (!(person && proposals)) {
     notFound();
   }
@@ -35,6 +39,7 @@ const PreviewPage = async ({
     >
       <ProposalsView
         book={null}
+        call={sent?.call}
         locale={locale}
         offerEndsAt={
           proposals.offerEndsAt ??

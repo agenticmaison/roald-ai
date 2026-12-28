@@ -238,7 +238,26 @@
       "offerMore": "都不太適合？照樣預約通話，我們一起想辦法。",
       "ended": "你的項目仍然在這裡。半價優惠已於{deadline}結束。",
       "endedMore": "預約通話，我們一起談談你喜歡的那一個。",
-      "book": "預約通話"
+      "book": "預約通話",
+      "bookNow": "在{deadline}前預約，即可保留半價。通話本身可以遲一點。",
+      "back": "返回你的方案",
+      "calendar": "選擇時間",
+      "calendarFailed": "未能載入日曆。請重新載入頁面，或電郵至 {email}。",
+      "changeTime": "更改時間",
+      "changeKeeps": "無論你選哪個時間，半價優惠都會保留。",
+      "changeMore": "選一個新時間，我們就會更改通話。",
+      "callOn": "你的通話在{day}{time}。",
+      "callWas": "你的通話已在{day}{time}進行。",
+      "saved": "半價優惠已為你保留。",
+      "callMore": "視像通話連結在你的日曆邀請內。",
+      "booked": "已預約通話。",
+      "bookedAt": "<b>{day} {time}</b>（你的時間），為時 {minutes} 分鐘。",
+      "bookedSteps": {
+        "email": "我們已把附有視像通話連結的日曆邀請電郵給你。",
+        "call": "通話時，我們會逐一介紹各個項目，並回答你的問題。",
+        "saved": "你在限時內預約，所以半價優惠已為你保留。"
+      },
+      "seeProposals": "查看你的方案"
     }
   },
   "auth": {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deadlineText, readTimeZone } from "./moment";
+import { dayAndTime, deadlineText, readTimeZone } from "./moment";
 
 const date = new Date("2026-12-29T10:00:00Z");
 
@@ -37,6 +37,17 @@ describe("deadlineText", () => {
     expect(
       deadlineText(date, { locale: "en", nameZone: true, timeZone: null })
     ).toBe("10:00 am, Tuesday 29 December (UTC)");
+  });
+});
+
+describe("dayAndTime", () => {
+  it("gives the two apart, where the customer is", () => {
+    expect(dayAndTime(date, { locale: "en", timeZone: "Asia/Taipei" })).toEqual(
+      { day: "Tuesday 29 December", time: "6:00 pm" }
+    );
+    expect(
+      dayAndTime(date, { locale: "zh-Hant", timeZone: "Asia/Taipei" })
+    ).toEqual({ day: "12月29日星期二", time: "下午6:00" });
   });
 });
 

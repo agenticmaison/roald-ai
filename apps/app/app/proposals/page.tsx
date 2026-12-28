@@ -1,13 +1,10 @@
-import { requireSession } from "@repo/auth/session";
 import type { Locale } from "@repo/internationalization";
-import { interviewStore } from "@repo/interview/server";
-import { keys } from "@repo/proposals/keys";
-import { proposalsStore } from "@repo/proposals/server";
+import { booking, keys } from "@repo/proposals/keys";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ProposalsView } from "@/components/proposals/view";
+import { myProposals } from "@/lib/my-proposals";
 
 // The three proposals, once Sean has sent them. Signed-in, never cached.
 export const dynamic = "force-dynamic";
@@ -18,22 +15,11 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 const ProposalsPage = async () => {
-  const session = await requireSession();
-  // Looked up by the signed-in user, so it is always theirs.
-  const interview = await interviewStore().getInterviewForUser(session.user.id);
-  if (!interview) {
-    redirect("/");
-  }
-  const proposals = await proposalsStore().sent(interview.id);
-  if (!proposals) {
-    redirect(
-      interview.status === "complete" ? "/interview/done" : "/interview"
-    );
-  }
+  const { interviewId: _id, user: _user, ...proposals } = await myProposals();
   return (
     <ProposalsView
       {...proposals}
-      book={`mailto:${keys().CONTACT_EMAIL}`}
+      book={booking() ? "/proposals/book" : `mailto:${keys().CONTACT_EMAIL}`}
       locale={(await getLocale()) as Locale}
     />
   );

@@ -6,6 +6,7 @@ const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
 
 const person = (facts: Partial<PersonFacts> = {}): PersonFacts => ({
   askedAt: null,
+  callStartsAt: null,
   codeSentAt: null,
   codeUsed: null,
   coveredCount: 0,
@@ -59,6 +60,9 @@ describe("where someone is", () => {
       "ready_to_send"
     );
     expect(at(business({ ...finished, proposals: "sent" }))).toBe("sent");
+    expect(
+      at(business({ ...finished, callStartsAt: ago(-60), proposals: "sent" }))
+    ).toBe("call_booked");
   });
 
   it("asks for Sean when a job failed, died, or couldn't email", () => {
@@ -86,6 +90,23 @@ describe("where someone is", () => {
       detail: "Was due 6:00 pm, Wed 23 Dec",
       problem: true,
     });
+  });
+
+  it("says when the call is, and when it was", () => {
+    const call = (callStartsAt: Date) =>
+      statusText(
+        business({
+          callStartsAt,
+          interviewStatus: "complete",
+          proposals: "sent",
+        }),
+        NOW
+      );
+    expect(call(new Date("2027-01-05T10:00:00+08:00"))).toEqual({
+      detail: "10:00 am, Tue 5 Jan",
+      label: "Call booked",
+    });
+    expect(call(ago(60)).detail).toBe("Was 11:00 am, today");
   });
 
   it("says when the 50% off ends, to the minute", () => {

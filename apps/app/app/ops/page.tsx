@@ -18,6 +18,11 @@ import { capitalised, costOf, PeopleTable } from "./people-table";
 export const dynamic = "force-dynamic";
 export const metadata = opsMetadata("Dashboard");
 
+const callOrder = ({ callStartsAt }: Person, now: Date): number => {
+  const away = (callStartsAt?.getTime() ?? 0) - now.getTime();
+  return away > 0 ? away : Number.MAX_SAFE_INTEGER / 2 - away;
+};
+
 const Dashboard = async () => {
   const operator = await requireOperator();
   logOps(operator, "view", { page: "dashboard" });
@@ -62,9 +67,16 @@ const Dashboard = async () => {
             },
             {
               people: people
-                .filter((person) => !waits(person))
+                .filter((person) => !(waits(person) || person.callStartsAt))
                 .sort((a, b) => rank(a) - rank(b)),
               title: "In progress",
+            },
+            {
+              // The next call comes first, then the latest that has been.
+              people: people
+                .filter((person) => person.callStartsAt)
+                .sort((a, b) => callOrder(a, now) - callOrder(b, now)),
+              title: "Call booked",
             },
           ]}
           now={now}
