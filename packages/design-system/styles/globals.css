@@ -17,6 +17,7 @@
  *
  *   on-dark  the dark colours in both modes: the navbar and its menu
  *   swap-mode   the other mode's colours: pages that mark a pause or an ending
+ *   on-table    the three proposals: the same stone, or a brown-black
  *
  * lib/contrast.test.ts reads this file and checks every text pair for WCAG AA
  * (4.5:1) and every UI boundary for 3:1, in both modes.
@@ -78,6 +79,23 @@
   color-scheme: dark;
 }
 
+/* `pick` is the ground of the build we recommend, `pick-line` its frame. */
+.on-table {
+  --pick: #f0e5ce;
+  --pick-line: #b8895a;
+}
+.dark .on-table {
+  --background: #1d1a14;
+  --foreground: #ece4d3;
+  --popover: #26221a;
+  --primary: #d4a874;
+  --muted-foreground: #a79e8a;
+  --border: #3a352b;
+  --track: #4a4438;
+  --input: #b8895a;
+  --pick: #3a2e20;
+}
+
 /* The navbar's height with its 1px line. Full-height pages subtract it. */
 :root {
   --navbar-height: 69px;
@@ -111,6 +129,8 @@
   --color-overlay: var(--overlay);
   --color-placeholder: var(--placeholder);
   --color-track: var(--track);
+  --color-pick: var(--pick);
+  --color-pick-line: var(--pick-line);
 
   /* Han characters fall through Mona Sans to Noto Sans HK. */
   --font-sans:
@@ -149,6 +169,7 @@
   /* Both paint themselves, so the change of colours starts at their edge. */
   /* biome-ignore lint/style/noDescendingSpecificity: `.dark .swap-mode` only sets the colours */
   .swap-mode,
+  .on-table,
   .on-dark {
     color: var(--foreground);
     background-color: var(--background);

@@ -2,7 +2,9 @@ import { fieldErrors } from "@repo/auth/schema";
 import type { CodeEmailInput } from "@repo/email/send";
 import { formatCode } from "@repo/interview/joining";
 import { errorFields, log } from "@repo/log";
-import type { SendResult } from "@repo/synthesis/server";
+import { shownSchema } from "@repo/proposals/content";
+import type { ProposalsStore, SendOutcome } from "@repo/proposals/store";
+import { readUpload } from "@repo/proposals/upload";
 import { z } from "zod";
 import type { Operator } from "./access";
 import { CHOICE_ACTIONS, type OpsStore } from "./store";
@@ -27,9 +29,10 @@ export interface OpsRouteDeps {
   ) => void;
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
+  proposals: Pick<ProposalsStore, "findings" | "replace" | "save">;
   sendCode: (input: CodeEmailInput) => Promise<void>;
-  /** Emails a finished round to the customer. Throws if the email fails. */
-  sendProposals: (synthesisId: string) => Promise<SendResult>;
+  /** Emails the customer. Throws if the email fails. */
+  sendProposals: (interviewId: string, version: number) => Promise<SendOutcome>;
   store: Pick<
     OpsStore,
     | "addPriceReview"
@@ -174,10 +177,69 @@ export const handleRetrySynthesis = async (
   return json({ ok: true });
 };
 
+const uploadSchema = z.object({ interviewId: z.uuid(), file: z.string() });
+
 /**
- * POST /api/ops/synthesis/send: "Send proposals" on a finished round. The
- * customer gets the email and can open the proposals. A failed email is a
- * 502 and leaves the round unsent.
+ * POST /api/ops/proposals: the file that Claude or Codex wrote. It replaces
+ * the draft. A file we can't use is a 422 with the reason, for Sean.
+ */
+export const handleUploadProposals = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = uploadSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { file, interviewId } = body.data;
+  const known = await deps.proposals.findings(interviewId);
+  if (!known) {
+    return notFound();
+  }
+  const upload = readUpload(file, known);
+  if (!upload.ok) {
+    deps.log(operator, "proposals_refused", { interview_id: interviewId });
+    return json({ error: "unusable", message: upload.message }, 422);
+  }
+  if (!(await deps.proposals.replace(interviewId, upload))) {
+    return json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "proposals_upload", { interview_id: interviewId });
+  return json({ ok: true }, 201);
+};
+
+const versionSchema = z.object({
+  interviewId: z.uuid(),
+  version: z.int().min(1),
+});
+
+/** PATCH /api/ops/proposals: Sean's edits to the draft, saved as he types. */
+export const handleSaveProposals = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = versionSchema
+    .extend({ shown: shownSchema })
+    .safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { interviewId, shown, version } = body.data;
+  const saved = await deps.proposals.save(interviewId, version, shown);
+  return saved ? json(saved) : json({ error: "conflict" }, 409);
+};
+
+/**
+ * POST /api/ops/proposals/send: "Send now". The customer gets the email and
+ * can open the proposals. A failed email is a 502 and leaves them unsent.
  */
 export const handleSendProposals = async (
   request: Request,
@@ -187,30 +249,27 @@ export const handleSendProposals = async (
   if (!operator) {
     return notFound();
   }
-  const body = roundSchema.safeParse(await readJson(request));
+  const body = versionSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
-  const { synthesisId } = body.data;
-  let result: SendResult;
+  const { interviewId, version } = body.data;
+  let outcome: SendOutcome;
   try {
-    result = await deps.sendProposals(synthesisId);
+    outcome = await deps.sendProposals(interviewId, version);
   } catch (error) {
     log.error("ops.proposals_email_failed", {
-      synthesis_id: synthesisId,
+      interview_id: interviewId,
       ...errorFields(error),
     });
     return json({ error: "email_failed" }, 502);
   }
-  if (result.status !== "ok") {
-    return result.status === "not_found"
+  if (outcome !== "sent") {
+    return outcome === "not_found"
       ? notFound()
       : json({ error: "conflict" }, 409);
   }
-  deps.log(operator, "proposals_send", {
-    interview_id: result.interviewId,
-    synthesis_id: synthesisId,
-  });
+  deps.log(operator, "proposals_send", { interview_id: interviewId });
   return json({ ok: true });
 };
 

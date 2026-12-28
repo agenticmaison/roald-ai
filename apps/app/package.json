@@ -22,6 +22,7 @@
     "@repo/model": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/ops": "workspace:*",
+    "@repo/proposals": "workspace:*",
     "@repo/scope": "workspace:*",
     "@repo/search": "workspace:*",
     "@repo/seo": "workspace:*",

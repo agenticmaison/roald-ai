@@ -1,10 +1,5 @@
 import type { PricingConfig } from "./pricing-config.ts";
-import type {
-  Channel,
-  ConnectionDifficulty,
-  PricingInputs,
-  Scope,
-} from "./schema.ts";
+import type { Channel, ConnectionDifficulty } from "./schema.ts";
 import { channels as channelOrder } from "./schema.ts";
 
 export type LineItem =
@@ -73,13 +68,21 @@ const percentOf = (amount: number, percent: number) =>
 const roundToNearest = (amount: number, step: number) =>
   Math.floor(amount / step + 0.5) * step;
 
+/** What the price depends on. A scope's own inputs hold more about each. */
+interface PricedInputs {
+  channels: readonly Channel[];
+  connections: readonly { difficulty: ConnectionDifficulty; system: string }[];
+  dataSources: readonly { name: string }[];
+  userRoles: readonly { name: string }[];
+}
+
 /**
  * Prices a scope. Pure and deterministic: the same scope gives the same price
  * whatever the order of its arrays, and an item listed twice counts once (a
  * connection listed twice with different difficulties counts as complex).
  */
 export const priceScope = (
-  scope: Pick<Scope, "pricingInputs"> | { pricingInputs: PricingInputs },
+  scope: { pricingInputs: PricedInputs },
   config: PricingConfig
 ): Price => {
   const { connections, dataSources, userRoles, channels } = scope.pricingInputs;

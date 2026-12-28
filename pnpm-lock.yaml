@@ -245,6 +245,9 @@ importers:
       '@repo/ops':
         specifier: workspace:*
         version: link:../../packages/ops
+      '@repo/proposals':
+        specifier: workspace:*
+        version: link:../../packages/proposals
       '@repo/scope':
         specifier: workspace:*
         version: link:../../packages/scope
@@ -784,6 +787,9 @@ importers:
       '@repo/log':
         specifier: workspace:*
         version: link:../log
+      '@repo/proposals':
+        specifier: workspace:*
+        version: link:../proposals
       '@repo/scope':
         specifier: workspace:*
         version: link:../scope
@@ -812,6 +818,49 @@ importers:
       next:
         specifier: 16.5.0
         version: 16.5.0(@playwright/test@1.65.2)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 4.1.12
+        version: 4.1.12(@types/node@24.19.4)(vite@8.4.1(@types/node@24.19.4)(jiti@2.7.0))
+
+  packages/proposals:
+    dependencies:
+      '@repo/database':
+        specifier: workspace:*
+        version: link:../database
+      '@repo/email':
+        specifier: workspace:*
+        version: link:../email
+      '@repo/internationalization':
+        specifier: workspace:*
+        version: link:../internationalization
+      '@repo/interview':
+        specifier: workspace:*
+        version: link:../interview
+      '@repo/scope':
+        specifier: workspace:*
+        version: link:../scope
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@repo/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
       pg:
         specifier: 8.23.1
         version: 8.23.1

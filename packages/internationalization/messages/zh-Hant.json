@@ -428,6 +428,25 @@
       "start": "開始訪談",
       "ready": "你的問題已準備好。",
       "ring": "已完成 3 步中的 {done} 步"
+    },
+    "proposals": {
+      "metaTitle": "你的方案",
+      "title": "為你的團隊準備的三個項目",
+      "pick": "我們的推薦",
+      "problem": "你的問題",
+      "whatItDoes": "它做什麼",
+      "price": "價格",
+      "readyToTry": "可以試用",
+      "connectsTo": "連接",
+      "monthlyFee": "月費",
+      "call": "你的通話",
+      "hoursLeft": "小時後結束",
+      "minutesLeft": "分鐘後結束",
+      "offer": "在{deadline}前預約，價格已是半價",
+      "offerMore": "都不太適合？照樣預約通話，我們一起想辦法。",
+      "ended": "你的項目仍然在這裡。半價優惠已於{deadline}結束。",
+      "endedMore": "預約通話，我們一起談談你喜歡的那一個。",
+      "book": "預約通話"
     }
   },
   "auth": {
@@ -591,6 +610,13 @@
         "action": "建立帳戶",
         "footer": "你收到此電郵，是因為你加入了我們的候補名單。"
       }
+    },
+    "proposals": {
+      "heading": "你的三個方案已準備好",
+      "body": "我們已看過你的回答，並為你的團隊選出三個項目，每個都有價格和日期。",
+      "more": "在{deadline}前預約通話，即享半價。",
+      "action": "查看你的方案",
+      "footer": "你收到此電郵，是因為你完成了我們的訪談。"
     }
   },
   "errors": {

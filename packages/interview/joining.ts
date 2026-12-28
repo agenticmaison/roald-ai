@@ -68,7 +68,8 @@ export interface JoiningStore {
   saveBusiness(
     userId: string,
     business: JoiningBusiness,
-    locale: InterviewLocale
+    locale: InterviewLocale,
+    timeZone?: string | null
   ): Promise<"ok" | "taken" | "no_code">;
   saveCallDetails(userId: string, details: CallDetails): Promise<void>;
   step(userId: string): Promise<JoiningStep>;
@@ -165,7 +166,7 @@ export const createPgJoiningStore = (pool: Pool): JoiningStore => ({
     });
   },
 
-  saveBusiness: (userId, business, locale) =>
+  saveBusiness: (userId, business, locale, timeZone = null) =>
     withTransaction(pool, async (tx) => {
       // Pressing the button twice makes one business.
       await lockUser(tx, userId);
@@ -188,8 +189,8 @@ export const createPgJoiningStore = (pool: Pool): JoiningStore => ({
       }
       await tx.query(
         `INSERT INTO businesses
-           (owner_user_id, name, website, website_host, description, staff_count, role, locale)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+           (owner_user_id, name, website, website_host, description, staff_count, role, locale, time_zone)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           userId,
           business.name,
@@ -199,6 +200,7 @@ export const createPgJoiningStore = (pool: Pool): JoiningStore => ({
           business.staffCount,
           business.role,
           locale,
+          timeZone,
         ]
       );
       await tx.query("INSERT INTO invites (user_id) VALUES ($1)", [userId]);

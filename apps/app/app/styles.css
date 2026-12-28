@@ -5,11 +5,19 @@
 @theme {
   --animate-fill-across: fill-across 0.5s cubic-bezier(0.3, 0, 0.1, 1) 0.1s
     backwards;
+  --animate-tag: tag 0.45s cubic-bezier(0.3, 0, 0.1, 1) 1.55s backwards;
   --animate-grow-circle: grow-circle 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
 
   @keyframes fill-across {
     from {
       transform: scaleX(0);
+    }
+  }
+
+  /* "Our pick" slides in once the icons are drawn. */
+  @keyframes tag {
+    from {
+      transform: translateX(-101%);
     }
   }
 

@@ -7,25 +7,42 @@ const answered = (person: PersonDetail) =>
   person.messages.some((message) => message.role === "user");
 
 const Due = ({
+  by,
   label,
   now,
   person,
 }: {
+  /** "Needs proposals by …", in one sentence. */
+  readonly by?: boolean;
   readonly label: string;
   readonly now: Date;
   readonly person: PersonDetail;
 }) => {
   const deadline = dueAt(person.finishedAt ?? now);
   const late = deadline.getTime() < now.getTime();
+  const when = by ? "by" : "Due";
   return (
     <>
-      <b>{label}.</b> {late ? "They were due " : "Due "}
+      <b>{by && !late ? label : `${label}.`}</b> {late ? "They were due" : when}{" "}
       <b className={late ? "text-destructive" : undefined}>
         {momentOf(deadline, now)}
       </b>
     </>
   );
 };
+
+const OfferEnds = ({ at, now }: { readonly at: Date; readonly now: Date }) =>
+  at.getTime() > now.getTime() ? (
+    <>
+      The 50% off ends at{" "}
+      <b>
+        {timeOf(at)} {dayOf(at, now)}
+      </b>
+      .
+    </>
+  ) : (
+    `The 50% off ended ${dayOf(at, now)} at ${timeOf(at)}.`
+  );
 
 /** The line under someone's name: where they are, and since when. */
 export const Headline = ({
@@ -37,7 +54,7 @@ export const Headline = ({
 }) => {
   const lines: Record<PersonStatus, () => ReactNode> = {
     needs_proposals: () => (
-      <Due label="Needs proposals" now={now} person={person} />
+      <Due by label="Needs proposals" now={now} person={person} />
     ),
     ready_to_send: () => (
       <Due label="Ready to send" now={now} person={person} />
@@ -98,8 +115,11 @@ export const Headline = ({
       <>
         <b>Proposals sent</b>
         {person.proposalsSentAt
-          ? ` ${dayOf(person.proposalsSentAt, now)} at ${timeOf(person.proposalsSentAt)}.`
-          : "."}
+          ? ` ${dayOf(person.proposalsSentAt, now)} at ${timeOf(person.proposalsSentAt)}. `
+          : ". "}
+        {person.offerEndsAt ? (
+          <OfferEnds at={person.offerEndsAt} now={now} />
+        ) : null}
       </>
     ),
   };

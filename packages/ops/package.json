@@ -15,6 +15,7 @@
     "@repo/internationalization": "workspace:*",
     "@repo/interview": "workspace:*",
     "@repo/log": "workspace:*",
+    "@repo/proposals": "workspace:*",
     "@repo/scope": "workspace:*",
     "@repo/synthesis": "workspace:*",
     "@t3-oss/env-nextjs": "0.13.11",

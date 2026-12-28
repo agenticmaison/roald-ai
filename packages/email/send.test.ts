@@ -72,30 +72,42 @@ describe("sendAuthEmail with RESEND_TOKEN", () => {
   });
 });
 
-describe("sendNoticeEmail without RESEND_TOKEN", () => {
+describe("sendProposalsEmail", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  it("logs the options-ready link outside production, without the address", async () => {
-    vi.stubEnv("RESEND_TOKEN", "");
-    vi.stubEnv("NODE_ENV", "development");
-    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const { sendNoticeEmail } = await import("./send");
-    await sendNoticeEmail({
-      kind: "options_ready",
-      locale: "en",
-      to: "owner@example.com",
-      url: "http://localhost:3000/options",
-    });
-    const line = info.mock.calls[0]?.[0] as string;
-    expect(JSON.parse(line)).toMatchObject({
-      msg: "email.dev_link",
-      kind: "options_ready",
-      url: "http://localhost:3000/options",
-    });
-    expect(line).not.toContain("owner@example.com");
+  it("gives the deadline where the customer is, and names the time zone", async () => {
+    vi.stubEnv("RESEND_TOKEN", "re_test_token");
+    vi.stubEnv("RESEND_FROM", "roald@example.com");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async () => Response.json({ id: "email_3" }));
+    const { sendProposalsEmail } = await import("./send");
+    const send = async (locale: "en" | "zh-Hant", timeZone: string | null) => {
+      await sendProposalsEmail({
+        locale,
+        offerEndsAt: new Date("2026-12-29T10:00:00Z"),
+        timeZone,
+        to: "owner@example.com",
+      });
+      const [, init] = fetchMock.mock.lastCall as [string, RequestInit];
+      return JSON.parse(String(init.body)) as { html: string; subject: string };
+    };
+
+    const english = await send("en", "Asia/Taipei");
+    expect(english.subject).toBe("Your three proposals are ready");
+    expect(english.html).toContain(
+      "Book a call by 6:00 pm, Tuesday 29 December (Taiwan Standard Time) and the price is 50% off."
+    );
+    expect(english.html).toContain("/proposals?locale=en");
+    expect((await send("en", null)).html).toContain(
+      "10:00 am, Tuesday 29 December (UTC)"
+    );
+    expect((await send("zh-Hant", "Asia/Taipei")).html).toContain(
+      "12月29日星期二 下午6:00"
+    );
   });
 });
 

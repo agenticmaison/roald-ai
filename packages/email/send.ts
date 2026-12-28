@@ -1,5 +1,6 @@
 import { render } from "@react-email/components";
 import { type Locale, loadMessages } from "@repo/internationalization";
+import { deadlineText } from "@repo/internationalization/moment";
 import { Resend } from "resend";
 import { keys } from "./keys";
 import { AuthEmail, type EmailDetailRow } from "./templates/auth-email";
@@ -203,6 +204,50 @@ export const sendStepEmail = async ({
       ),
     idempotencyKey,
     kind,
+    locale,
+    subject: text.heading,
+    to,
+  });
+};
+
+/** The three proposals are ready, and when their 50% off ends. */
+export const sendProposalsEmail = async ({
+  locale,
+  offerEndsAt,
+  timeZone,
+  to,
+}: {
+  readonly locale: Locale;
+  readonly offerEndsAt: Date;
+  /** Null: the deadline is given in UTC. */
+  readonly timeZone: string | null;
+  readonly to: string;
+}): Promise<void> => {
+  const messages = await loadMessages(locale);
+  const text = messages.email.proposals;
+  const url = appLink("/proposals", locale);
+  const deadline = deadlineText(offerEndsAt, {
+    locale,
+    nameZone: true,
+    timeZone,
+  });
+  await deliver({
+    dev: devLine(url),
+    html: () =>
+      render(
+        MessageEmail({
+          action: text.action,
+          body: [text.body, text.more.replace("{deadline}", deadline)],
+          brand: messages.common.brand,
+          footer: text.footer,
+          heading: text.heading,
+          lang: locale,
+          preview: text.body,
+          seal: appLink("/icon.png", locale),
+          url,
+        })
+      ),
+    kind: "proposals",
     locale,
     subject: text.heading,
     to,

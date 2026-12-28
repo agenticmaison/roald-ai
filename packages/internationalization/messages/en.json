@@ -428,6 +428,25 @@
       "start": "Start the interview",
       "ready": "Your questions are ready.",
       "ring": "{done} of 3 steps done"
+    },
+    "proposals": {
+      "metaTitle": "Your proposals",
+      "title": "Three builds for your team",
+      "pick": "Our pick",
+      "problem": "Your problem",
+      "whatItDoes": "What it does",
+      "price": "Price",
+      "readyToTry": "Ready to try",
+      "connectsTo": "Connects to",
+      "monthlyFee": "Monthly fee",
+      "call": "Your call",
+      "hoursLeft": "{hours, plural, one {hour} other {hours}} left",
+      "minutesLeft": "{minutes, plural, one {minute} other {minutes}} left",
+      "offer": "Prices include 50% off if you book by {deadline}",
+      "offerMore": "None of these quite right? Book the call anyway and we’ll work it out together.",
+      "ended": "Your builds are still here. The 50% off ended at {deadline}.",
+      "endedMore": "Book a call and we’ll talk through whichever one you like.",
+      "book": "Book a call"
     }
   },
   "auth": {
@@ -591,6 +610,13 @@
         "action": "Create your account",
         "footer": "You’re getting this email because you joined our waitlist."
       }
+    },
+    "proposals": {
+      "heading": "Your three proposals are ready",
+      "body": "We’ve reviewed your answers and chosen three builds for your team, each with a price and a date.",
+      "more": "Book a call by {deadline} and the price is 50% off.",
+      "action": "See your proposals",
+      "footer": "You’re getting this email because you finished an interview with us."
     }
   },
   "errors": {

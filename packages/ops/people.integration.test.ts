@@ -216,8 +216,15 @@ describe.skipIf(!isLocal)("people against local Postgres", () => {
     await pool.query(
       "UPDATE interviews SET status = 'complete', completed_at = now()"
     );
+    expect(await status(userId)).toBe("needs_proposals");
+    await pool.query(
+      "INSERT INTO proposals (interview_id, shown, notes) VALUES ($1, '{}', '{}')",
+      [id]
+    );
     expect(await status(userId)).toBe("ready_to_send");
-    await pool.query("UPDATE syntheses SET notified_at = now()");
+    await pool.query(
+      "UPDATE proposals SET sent_at = now(), offer_ends_at = now() + interval '1 day'"
+    );
     expect(await status(userId)).toBe("sent");
   });
 

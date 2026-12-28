@@ -447,9 +447,6 @@ export const createPgStore = (pool: Pool): InterviewStore => {
         if (rowCount !== 1) {
           return false;
         }
-        // The synthesis handler comes with the next task; until then the
-        // job waits in the queue (workers only claim kinds they handle).
-        await enqueueJob(tx, SYNTHESIS_JOB, { interviewId });
         return true;
       }),
   };

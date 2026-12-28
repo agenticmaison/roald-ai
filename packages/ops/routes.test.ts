@@ -1,4 +1,7 @@
 import { setLogWriter } from "@repo/log";
+import { INTERVIEW, upload } from "@repo/proposals/fixtures";
+import type { Findings } from "@repo/proposals/store";
+import { readUpload } from "@repo/proposals/upload";
 import { describe, expect, it, vi } from "vitest";
 import type { PersonDetail } from "./people";
 import {
@@ -9,8 +12,10 @@ import {
   handlePrepareAgain,
   handlePriceReview,
   handleRetrySynthesis,
+  handleSaveProposals,
   handleSendProposals,
   handleSetCodeActive,
+  handleUploadProposals,
   type OpsRouteDeps,
 } from "./routes";
 
@@ -31,10 +36,14 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   log: vi.fn(),
   kick: vi.fn(),
   sendCode: vi.fn(async () => undefined),
-  sendProposals: vi.fn(async () => ({
-    status: "ok" as const,
-    interviewId: ID,
-  })),
+  proposals: {
+    findings: vi.fn(
+      async () => ({ interviewId: INTERVIEW, locale: "en" }) as Findings
+    ),
+    replace: vi.fn(async () => true),
+    save: vi.fn(async () => ({ savedAt: new Date(0), version: 3 })),
+  },
+  sendProposals: vi.fn(async () => "sent" as const),
   store: {
     createCode: vi.fn(async () => true),
     setCodeActive: vi.fn(async () => true),
@@ -68,7 +77,9 @@ describe("ops routes", () => {
       handlePriceReview,
       handlePrepareAgain,
       handleRetrySynthesis,
+      handleSaveProposals,
       handleSendProposals,
+      handleUploadProposals,
     ]) {
       const d = deps(null);
       const response = await handler(post({ synthesisId: SYNTHESIS }), d);
@@ -82,6 +93,8 @@ describe("ops routes", () => {
       expect(d.store.addPriceReview).not.toHaveBeenCalled();
       expect(d.store.retrySynthesis).not.toHaveBeenCalled();
       expect(d.sendProposals).not.toHaveBeenCalled();
+      expect(d.proposals.findings).not.toHaveBeenCalled();
+      expect(d.proposals.save).not.toHaveBeenCalled();
       expect(d.kick).not.toHaveBeenCalled();
     }
   });
@@ -206,18 +219,75 @@ describe("ops routes", () => {
     expect(d.store.retrySynthesis).not.toHaveBeenCalled();
   });
 
+  it("saves an upload, or says what is wrong with it", async () => {
+    const d = deps(SEAN);
+    const send = (file: string) =>
+      handleUploadProposals(post({ interviewId: INTERVIEW, file }), d);
+    const good = JSON.stringify(upload());
+    expect((await send(good)).status).toBe(201);
+    expect(d.proposals.replace).toHaveBeenCalledWith(
+      INTERVIEW,
+      readUpload(good, { interviewId: INTERVIEW, locale: "en" })
+    );
+
+    const refused = await send("Sorry, I can’t do that.");
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      message: expect.stringContaining("We couldn’t use that file."),
+    });
+    expect(d.proposals.replace).toHaveBeenCalledOnce();
+
+    // Sent in the meantime, or no finished interview.
+    vi.mocked(d.proposals.replace).mockResolvedValueOnce(false);
+    expect((await send(good)).status).toBe(409);
+    vi.mocked(d.proposals.findings).mockResolvedValueOnce(null);
+    expect((await send(good)).status).toBe(404);
+  });
+
+  it("saves edits that could be sent, over the version Sean has", async () => {
+    const d = deps(SEAN);
+    const read = readUpload(JSON.stringify(upload()), {
+      interviewId: INTERVIEW,
+      locale: "en",
+    });
+    const shown = read.ok ? read.shown : null;
+    const save = (body: unknown) =>
+      handleSaveProposals(
+        post({ interviewId: ID, version: 2, shown: body }),
+        d
+      );
+    const saved = await save(shown);
+    expect(await saved.json()).toMatchObject({ version: 3 });
+    expect(d.proposals.save).toHaveBeenCalledWith(ID, 2, shown);
+
+    vi.mocked(d.proposals.save).mockResolvedValueOnce(null);
+    expect((await save(shown)).status).toBe(409);
+    const [first, ...rest] = shown?.builds ?? [];
+    for (const change of [
+      { name: "" },
+      { fullPrice: 0 },
+      { fullPrice: 1.5 },
+      { icon: "rocket" },
+      { why: "An extra field the customer would get" },
+    ]) {
+      const builds = [{ ...first, ...change }, ...rest];
+      expect((await save({ ...shown, builds })).status).toBe(400);
+    }
+    expect(d.proposals.save).toHaveBeenCalledTimes(2);
+  });
+
   it("sends proposals and logs who, and says when it can't", async () => {
     const d = deps(SEAN);
-    const send = () => handleSendProposals(post({ synthesisId: SYNTHESIS }), d);
+    const send = () =>
+      handleSendProposals(post({ interviewId: ID, version: 2 }), d);
     expect((await send()).status).toBe(200);
-    expect(d.sendProposals).toHaveBeenCalledWith(SYNTHESIS);
+    expect(d.sendProposals).toHaveBeenCalledWith(ID, 2);
     expect(d.log).toHaveBeenCalledExactlyOnceWith(SEAN, "proposals_send", {
       interview_id: ID,
-      synthesis_id: SYNTHESIS,
     });
-    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_ready" });
+    vi.mocked(d.sendProposals).mockResolvedValueOnce("changed");
     expect((await send()).status).toBe(409);
-    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_found" });
+    vi.mocked(d.sendProposals).mockResolvedValueOnce("not_found");
     expect((await send()).status).toBe(404);
     const restore = setLogWriter(() => undefined);
     vi.mocked(d.sendProposals).mockRejectedValueOnce(new Error("mail down"));
