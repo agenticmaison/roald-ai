@@ -31,7 +31,7 @@ const SignInPage = async ({ searchParams }: SignInPageProperties) => {
   const t = await getTranslations("auth.signIn");
 
   return (
-    <AuthShell title={t("title")}>
+    <AuthShell lead={t("lead")} title={t("title")}>
       <SignInForm
         passwordChanged={reset === "1"}
         siteUrl={env.NEXT_PUBLIC_WEB_URL}

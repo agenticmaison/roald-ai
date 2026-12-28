@@ -219,14 +219,10 @@ Prices are computed purely in code from `pricingInputs` (NFKC-normalised, dedupl
 
 ## 8. Visual design & localization
 
-- **Design direction:** Marquee ("a loud typeface on a quiet page"), **light mode only**, `0px` border radius, no shadows.
-- **Colours (`packages/design-system/styles/globals.css`):**
-  - Ground: `oklch(0.982 0.003 250)` (cool off-white)
-  - Ink: `oklch(0.19 0.01 260)` (cool near-black; primary buttons and destructive outlines — destructive is never red)
-  - Brand: `#ff7a1a` (Roald orange, fills `brand-bar` navbar in both apps; replaced original vermilion on 2026-12-18)
-  - Text accent on light ground: `#bf4d00` (WCAG AA 4.5:1 verified by `contrast.test.ts`)
-- **Typography:** Anton (`font-display`), Geist (`font-sans`), Geist Mono (`font-mono`), Chiron Hei HK fallback for Han characters.
-- **Layout consistency:** `apps/web` and `apps/app` share `PAGE_WIDTH` and navbar height (`brand-bar`) so moving between the two is seamless.
+- **Design direction:** Agentic Maison (Sean, 2026-12-28): stone or black ground, one typeface, brass buttons, square corners, no shadows. Light and dark; the page follows the device until the person picks a mode.
+- **Colours (`packages/design-system/styles/globals.css`):** the exact values of the design's `tokens.css`, checked by `contrast.test.ts` in both modes. Red is only for error text.
+- **Typography:** Mona Sans, then Noto Sans HK for Han characters. Body text is 18px and nothing is smaller than 16px.
+- **Public site:** `apps/web` keeps the old orange look, frozen in `packages/design-system/public-site`, until it is retired.
 - **Localization:** Every customer-facing string lives in both `packages/internationalization/messages/en.json` and `zh-Hant.json` (parity enforced by tests). Customer-facing copy is still placeholder until design polish. Operator screens (`/ops`) are English-only with inline strings.
 
 ---

@@ -13,72 +13,40 @@ const LARGE_OR_UI = 3; // WCAG AA, large display text and UI boundaries
 // [foreground token, background token, minimum ratio, what it is]
 const pairs: [string, string, number, string][] = [
   ["foreground", "background", TEXT, "ink on ground"],
-  ["muted-foreground", "background", TEXT, "muted text on ground"],
-  ["muted-foreground", "muted", TEXT, "muted text on a muted surface"],
-  ["muted-foreground", "popover", TEXT, "muted text in a popover"],
-  ["accent", "background", TEXT, "accent text on ground"],
-  ["accent-foreground", "accent", TEXT, "text on an accent fill"],
-  ["primary-foreground", "primary", TEXT, "button text on ink"],
-  ["secondary-foreground", "secondary", TEXT, "secondary button text"],
   ["foreground", "muted", TEXT, "text on a hovered row"],
-  ["card-foreground", "card", TEXT, "card text"],
-  ["popover-foreground", "popover", TEXT, "popover text"],
-  ["destructive-foreground", "destructive", TEXT, "destructive (ink) fill"],
-  ["foreground", "background", LARGE_OR_UI, "display type"],
-  ["input", "background", LARGE_OR_UI, "control borders"],
+  ["muted-foreground", "background", TEXT, "soft text on ground"],
+  ["muted-foreground", "card", TEXT, "soft text on a panel"],
+  ["muted-foreground", "muted", TEXT, "soft text on a hovered row"],
+  ["muted-foreground", "popover", TEXT, "soft text in a dialog"],
+  ["placeholder", "background", TEXT, "placeholder on ground"],
+  ["placeholder", "card", TEXT, "placeholder on a panel"],
+  ["destructive", "background", TEXT, "error text on ground"],
+  ["destructive", "card", TEXT, "error text on a panel"],
+  ["destructive-foreground", "destructive", TEXT, "text on an error fill"],
+  ["accent-foreground", "accent", TEXT, "text on a dark brass fill"],
+  ["primary-foreground", "primary", TEXT, "button text on brass"],
+  ["secondary-foreground", "secondary", TEXT, "secondary button text"],
+  ["card-foreground", "card", TEXT, "panel text"],
+  ["popover-foreground", "popover", TEXT, "dialog text"],
+  ["input", "background", LARGE_OR_UI, "field borders on ground"],
+  ["input", "card", LARGE_OR_UI, "field borders on a panel"],
   ["ring", "background", LARGE_OR_UI, "focus ring"],
-  ["accent", "background", LARGE_OR_UI, "accent marks"],
+  ["accent", "background", LARGE_OR_UI, "brass marks"],
 ];
 
-const tokens = readTokens(css, ":root");
-const dark = readTokens(css, ".dark");
-const bar = readTokens(css, ".brand-bar");
+for (const [mode, selector] of [
+  ["light", ":root"],
+  ["dark", ".dark"],
+] as const) {
+  const tokens = readTokens(css, selector);
 
-describe("the three given colours", () => {
-  it("are kept exactly", () => {
-    expect(tokens.background).toBe("oklch(0.982 0.003 250)");
-    expect(tokens.foreground).toBe("oklch(0.19 0.01 260)");
-    expect(tokens.brand).toBe("#ff7a1a");
-    expect(bar.background).toBe(tokens.brand);
+  describe(`contrast in ${mode} mode`, () => {
+    for (const [fg, bg, minimum, label] of pairs) {
+      it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
+        expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
+          minimum
+        );
+      });
+    }
   });
-
-  it("keep destructive off red: it is ink", () => {
-    expect(tokens.destructive).toBe(tokens.foreground);
-  });
-});
-
-describe("contrast on the ground", () => {
-  for (const [fg, bg, minimum, label] of pairs) {
-    it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
-      expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
-        minimum
-      );
-    });
-  }
-});
-
-describe("contrast in dark mode", () => {
-  it("keeps destructive off red: it matches foreground", () => {
-    expect(dark.destructive).toBe(dark.foreground);
-  });
-
-  for (const [fg, bg, minimum, label] of pairs) {
-    it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
-      expect(contrastRatio(dark[fg], dark[bg])).toBeGreaterThanOrEqual(minimum);
-    });
-  }
-});
-
-describe("the orange navbar's contrast", () => {
-  for (const [fg, bg, minimum] of [
-    ["foreground", "background", TEXT],
-    ["foreground", "muted", TEXT],
-    ["muted-foreground", "background", TEXT],
-    ["primary-foreground", "primary", TEXT],
-    ["ring", "background", LARGE_OR_UI],
-  ] as const) {
-    it(`${fg} on ${bg} is at least ${minimum}:1`, () => {
-      expect(contrastRatio(bar[fg], bar[bg])).toBeGreaterThanOrEqual(minimum);
-    });
-  }
-});
+}

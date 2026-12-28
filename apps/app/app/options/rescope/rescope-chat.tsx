@@ -36,7 +36,7 @@ const Turn = ({
     className="flex flex-col gap-1 border-border border-t pt-4"
     data-role={roald ? "roald" : "user"}
   >
-    <span className={roald ? "label-caps text-accent" : "label-caps"}>
+    <span className={roald ? "font-bold text-foreground text-sm" : "text-sm"}>
       {label}
     </span>
     <p className="whitespace-pre-wrap leading-relaxed">{text}</p>

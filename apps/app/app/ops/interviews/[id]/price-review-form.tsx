@@ -68,11 +68,11 @@ export const PriceReviewForm = ({
       onSubmit={submit}
     >
       <div className="flex flex-col gap-1">
-        <label className="label-caps" htmlFor={`${id}-amount`}>
+        <label className="text-sm" htmlFor={`${id}-amount`}>
           What it would really cost you (HK$)
         </label>
         <input
-          className="h-11 w-full max-w-48 border border-input bg-background px-3 font-mono tabular-nums"
+          className="h-11 w-full max-w-48 border border-input bg-background px-3"
           id={`${id}-amount`}
           inputMode="numeric"
           onChange={(e) => setAmount(e.target.value)}
@@ -80,7 +80,7 @@ export const PriceReviewForm = ({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="label-caps" htmlFor={`${id}-note`}>
+        <label className="text-sm" htmlFor={`${id}-note`}>
           Calibration note
         </label>
         <textarea

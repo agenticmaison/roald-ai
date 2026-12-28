@@ -34,11 +34,11 @@ const InvitePage = async ({ searchParams }: InvitePageProperties) => {
 
   if (!email) {
     return (
-      <AuthShell title={t("invalidTitle")}>
-        <p className="text-lg">
+      <AuthShell invert title={t("invalidTitle")}>
+        <p className="text-pretty text-[1.1875rem] lg:text-lg">
           {t("invalidBody", { email: synthesisKeys().CONTACT_EMAIL })}
         </p>
-        <Button asChild className="self-start">
+        <Button asChild className="mt-7.5 lg:mt-9" size="lg">
           <Link href="/sign-in">{t("signIn")}</Link>
         </Button>
       </AuthShell>
@@ -46,7 +46,7 @@ const InvitePage = async ({ searchParams }: InvitePageProperties) => {
   }
 
   return (
-    <AuthShell title={t("title")}>
+    <AuthShell lead={t("intro", { email })} title={t("title")}>
       <InviteForm email={email} token={token as string} />
     </AuthShell>
   );

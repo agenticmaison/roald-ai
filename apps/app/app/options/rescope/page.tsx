@@ -41,7 +41,7 @@ const RescopePage = async () => {
   return (
     <Page className="gap-8 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
-        <span className="label-caps">{t("label")}</span>
+        <span className="text-sm">{t("label")}</span>
         <DisplayHeading>{t("title")}</DisplayHeading>
         <p className="max-w-prose text-muted-foreground">{t("intro")}</p>
       </div>

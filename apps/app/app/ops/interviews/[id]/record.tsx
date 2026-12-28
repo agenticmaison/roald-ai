@@ -11,7 +11,7 @@ const Sub = ({
   readonly children: React.ReactNode;
 }) => (
   <div className="flex flex-col gap-2">
-    <h3 className="label-caps">{title}</h3>
+    <h3 className="text-sm">{title}</h3>
     {children}
   </div>
 );

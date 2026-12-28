@@ -62,7 +62,7 @@ const inviteLinks = (): string[] =>
 /** Opens an invitation link, sets the password and goes in. */
 const accept = async (page: Page, link: string) => {
   await page.goto(link);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
 };
 
@@ -102,20 +102,20 @@ interface Box {
   x: number;
 }
 
-// The header and the page content share one page width: the wordmark sits
+// The header and the page content share one page width: the seal sits
 // on the content's left edge, and on full-width pages the last control (Sign
 // out; signed-out pages have none) sits on its right edge.
 const expectAligned = async (
   p: Page,
   bothEdges = false,
-  column = p.locator("main > div").first()
+  column = p.locator("main > div > div").first()
 ) => {
   const brand = (await p.locator("header a").first().boundingBox()) as Box;
   const content = (await column.boundingBox()) as Box;
   expect(Math.abs(brand.x - content.x)).toBeLessThanOrEqual(1);
   if (bothEdges) {
     const lastControl = (await p
-      .locator("header button")
+      .locator("header button:visible")
       .last()
       .boundingBox()) as Box;
     expect(
@@ -139,7 +139,7 @@ const signIn = async (browser: Browser, email: string, mobile: boolean) => {
   const page = await context.newPage();
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/");
   return page;
@@ -233,7 +233,7 @@ test("an interview from invitation to a chosen build", async ({
   expect(signUp.status()).toBe(400);
 
   await page.goto(link);
-  await expectAligned(page);
+  await expectAligned(page, false, page.locator("h1"));
   await expect(page.getByText(email)).toBeVisible();
   await page.screenshot({
     path: `${SHOTS}/invite-desktop.png`,

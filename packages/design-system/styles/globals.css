@@ -1,77 +1,91 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @source "../**/*.{ts,tsx}";
+@source not "../public-site";
 
 @plugin "@tailwindcss/typography";
 
-/* Light default, dark via .dark on html. */
+/* Which mode the page is in, whatever `swap-mode` or `on-dark` does inside it. */
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Marquee: a loud typeface on a quiet page.
+ * Agentic Maison: stone or black ground, one typeface, brass buttons.
  *
- * Three colours are given and must stay exact:
- *   ground  oklch(0.982 0.003 250)  cool off-white
- *   ink     oklch(0.19 0.01 260)    cool near-black
- *   brand   #ff7a1a                 Roald's orange (Sean, 2026-12-18; it
- *                                   replaces the plan's vermilion)
- * Everything else is derived from them. Orange fills the navbar on every page
- * (`brand-bar`, with ink on top) and, as `accent`, marks Roald and whatever is
- * waiting on the user. Text needs 4.5:1, so on the ground the accent is a
- * deeper orange. Buttons are ink.
- * `destructive` is ink too: a destructive action is an ink outline, a plain
- * verb and a confirm step, never red.
+ * The values come from the design's tokens.css and must stay exact. Red
+ * (`destructive`) is only for error text and what went wrong. The mode follows
+ * the device until the person picks one (lib/theme.ts).
  *
- * lib/contrast.test.ts reads this file and checks every text pair for
- * WCAG AA (4.5:1) and every UI boundary for 3:1 in both light (default)
- * and dark (.dark) themes.
+ *   on-dark  the dark colours in both modes: the navbar and its menu
+ *   swap-mode   the other mode's colours: pages that mark a pause or an ending
+ *
+ * lib/contrast.test.ts reads this file and checks every text pair for WCAG AA
+ * (4.5:1) and every UI boundary for 3:1, in both modes.
  */
+.dark .swap-mode,
 :root {
-  --background: oklch(0.982 0.003 250);
-  --foreground: oklch(0.19 0.01 260);
-  --card: oklch(0.982 0.003 250);
-  --card-foreground: oklch(0.19 0.01 260);
-  --popover: oklch(0.982 0.003 250);
-  --popover-foreground: oklch(0.19 0.01 260);
-  --primary: oklch(0.19 0.01 260);
-  --primary-foreground: oklch(0.982 0.003 250);
-  --secondary: oklch(0.94 0.004 255);
-  --secondary-foreground: oklch(0.19 0.01 260);
-  --muted: oklch(0.94 0.004 255);
-  --muted-foreground: oklch(0.47 0.01 260);
-  --brand: #ff7a1a;
-  --accent: #bf4d00;
-  --accent-foreground: oklch(0.982 0.003 250);
-  --destructive: oklch(0.19 0.01 260);
-  --destructive-foreground: oklch(0.982 0.003 250);
-  --border: oklch(0.86 0.006 255);
-  --input: oklch(0.56 0.01 260);
-  --ring: oklch(0.19 0.01 260);
-  --overlay: oklch(0.19 0.01 260 / 0.55);
+  --background: #d8d5ce;
+  --foreground: #0e0d0a;
+  --card: #e6e3dd;
+  --card-foreground: #0e0d0a;
+  --popover: #e4e1db;
+  --popover-foreground: #0e0d0a;
+  --primary: #b8895a;
+  --primary-foreground: #0e0d0a;
+  --secondary: #cfcbc2;
+  --secondary-foreground: #0e0d0a;
+  --muted: #cfcbc2;
+  --muted-foreground: #575145;
+  --placeholder: #605a4c;
+  --accent: #805629;
+  --accent-foreground: #e6e3dd;
+  --destructive: #a51f18;
+  --destructive-foreground: #e6e3dd;
+  --border: #bbb6ab;
+  --track: #bbb6ab;
+  --input: #805629;
+  --ring: #0e0d0a;
+  --overlay: rgb(14 13 10 / 0.6);
   --radius: 0px;
+  color-scheme: light;
 }
 
+/* biome-ignore lint/style/noDescendingSpecificity: `.dark .swap-mode` has to win over `.swap-mode` */
+.swap-mode,
+.on-dark,
 .dark {
-  --background: oklch(0.19 0.01 260);
-  --foreground: oklch(0.982 0.003 250);
-  --card: oklch(0.19 0.01 260);
-  --card-foreground: oklch(0.982 0.003 250);
-  --popover: oklch(0.215 0.01 260);
-  --popover-foreground: oklch(0.982 0.003 250);
-  --primary: oklch(0.982 0.003 250);
-  --primary-foreground: oklch(0.19 0.01 260);
-  --secondary: oklch(0.255 0.01 260);
-  --secondary-foreground: oklch(0.982 0.003 250);
-  --muted: oklch(0.255 0.01 260);
-  --muted-foreground: oklch(0.74 0.01 260);
-  --accent: #ff7a1a;
-  --accent-foreground: oklch(0.19 0.01 260);
-  --destructive: oklch(0.982 0.003 250);
-  --destructive-foreground: oklch(0.19 0.01 260);
-  --border: oklch(0.34 0.01 260);
-  --input: oklch(0.62 0.01 260);
-  --ring: oklch(0.982 0.003 250);
-  --overlay: oklch(0.08 0.01 260 / 0.7);
+  --background: #0e0d0a;
+  --foreground: #ece4d3;
+  --card: #1d1a14;
+  --card-foreground: #ece4d3;
+  --popover: #1d1a14;
+  --popover-foreground: #ece4d3;
+  --primary: #b8895a;
+  --primary-foreground: #0e0d0a;
+  --secondary: #2c271e;
+  --secondary-foreground: #ece4d3;
+  --muted: #2c271e;
+  --muted-foreground: #c8bfaa;
+  --placeholder: #8f8775;
+  --accent: #b8895a;
+  --accent-foreground: #0e0d0a;
+  --destructive: #ff7a6b;
+  --destructive-foreground: #0e0d0a;
+  --border: #4a4336;
+  --track: #3a352b;
+  --input: #b8895a;
+  --ring: #ece4d3;
+  --overlay: rgb(14 13 10 / 0.7);
+  color-scheme: dark;
+}
+
+/* The navbar's height with its 1px line. Full-height pages subtract it. */
+:root {
+  --navbar-height: 69px;
+}
+@media (width >= 64rem) {
+  :root {
+    --navbar-height: 89px;
+  }
 }
 
 @theme inline {
@@ -95,20 +109,28 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
+  --color-placeholder: var(--placeholder);
+  --color-track: var(--track);
 
-  /* Han characters fall through Geist (and its metric fallback) to Chiron Hei HK. */
+  /* Han characters fall through Mona Sans to Noto Sans HK. */
   --font-sans:
-    var(--font-geist), var(--font-chiron-hei-hk), ui-sans-serif, system-ui,
-    sans-serif;
-  --font-mono:
-    var(--font-geist-mono), var(--font-chiron-hei-hk), ui-monospace, monospace;
-  --font-display:
-    var(--font-anton), var(--font-chiron-hei-hk), Impact, "Arial Narrow",
-    sans-serif;
+    var(--font-mona-sans), var(--font-noto-sans-hk), Arial, sans-serif;
 }
 
 /* Square everywhere, and no shadows: every radius is 0 and the shadow scales are removed. */
 @theme {
+  /* Body text is 18px and nothing is smaller than 16px. */
+  --text-xs: 1rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.45;
+  --text-lg: 1.375rem;
+  --text-lg--line-height: 1.4;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 1.2;
+  --default-transition-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
   --radius-xs: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
@@ -123,30 +145,14 @@
   --text-shadow-*: initial;
 }
 
-/* The navbar: brand orange with ink on it. It re-points the tokens, so every control inside it needs no special case. */
-.brand-bar {
-  --background: #ff7a1a;
-  --foreground: oklch(0.19 0.01 260);
-  --muted: #f26a05;
-  --muted-foreground: oklch(0.19 0.01 260);
-  --primary: oklch(0.19 0.01 260);
-  --primary-foreground: oklch(0.982 0.003 250);
-  --ring: oklch(0.19 0.01 260);
-  color: var(--foreground);
-  background-color: var(--background);
-}
-
-/* Small capitals in Geist Mono, for labels, tags and meta lines. */
-@utility label-caps {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  line-height: 1.25rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 @layer base {
+  /* Both paint themselves, so the change of colours starts at their edge. */
+  /* biome-ignore lint/style/noDescendingSpecificity: `.dark .swap-mode` only sets the colours */
+  .swap-mode,
+  .on-dark {
+    color: var(--foreground);
+    background-color: var(--background);
+  }
   *,
   ::after,
   ::before,
@@ -158,45 +164,42 @@
     @apply min-w-0;
   }
   html {
-    color-scheme: light;
     text-rendering: optimizelegibility;
   }
-  html.dark {
-    color-scheme: dark;
-  }
   body {
-    @apply min-h-[100dvh] bg-background font-sans text-base text-foreground;
+    @apply min-h-[100dvh] bg-background font-medium font-sans text-base text-foreground;
   }
   :lang(zh-Hant) body {
     line-height: 1.7;
   }
-  /* One focus style for every control: a 2px ink outline, offset. */
+  /* One focus style for every control. Fields show a brass bar instead. */
   :focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
+    outline: 3px solid var(--ring);
+    outline-offset: 4px;
   }
   input::placeholder,
   textarea::placeholder {
-    @apply text-muted-foreground;
+    @apply text-placeholder opacity-100;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     @apply cursor-pointer;
   }
-  /* Anton has one weight. Never fake a bold of it; Han characters in a
-     display line take Chiron Hei HK's real heavy weight instead. */
-  .font-display {
-    font-synthesis: none;
-  }
-  :lang(zh-Hant) .font-display {
-    font-weight: 800;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
   }
 }
 
 /* Sonner draws its own toasts: keep them square, bordered and flat. */
 [data-sonner-toast][data-styled="true"] {
   font-family: var(--font-sans);
-  font-size: 1rem;
+  font-size: 1.125rem;
   border-radius: 0 !important;
   box-shadow: none !important;
 }
@@ -206,7 +209,7 @@
   --tw-prose-body: var(--color-foreground);
   --tw-prose-headings: var(--color-foreground);
   --tw-prose-lead: var(--color-muted-foreground);
-  --tw-prose-links: var(--color-primary);
+  --tw-prose-links: var(--color-foreground);
   --tw-prose-bold: var(--color-foreground);
   --tw-prose-counters: var(--color-foreground);
   --tw-prose-bullets: var(--color-muted-foreground);
@@ -222,7 +225,7 @@
   --tw-prose-invert-body: var(--color-foreground);
   --tw-prose-invert-headings: var(--color-foreground);
   --tw-prose-invert-lead: var(--color-muted-foreground);
-  --tw-prose-invert-links: var(--color-primary);
+  --tw-prose-invert-links: var(--color-foreground);
   --tw-prose-invert-bold: var(--color-foreground);
   --tw-prose-invert-counters: var(--color-foreground);
   --tw-prose-invert-bullets: var(--color-foreground);

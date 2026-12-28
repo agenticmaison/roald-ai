@@ -61,12 +61,15 @@ const CopyButton = ({
   return (
     <button
       aria-label={`${t("copy")} ${label}`}
-      className="label-caps inline-flex shrink-0 cursor-pointer items-center gap-1 border border-border px-2 py-1 text-foreground text-xs transition-colors hover:border-foreground hover:bg-muted print:hidden"
+      className="inline-flex shrink-0 cursor-pointer items-center gap-1 border border-border px-2 py-1 text-foreground text-sm text-xs transition-colors hover:border-foreground hover:bg-muted print:hidden"
       onClick={onCopy}
       type="button"
     >
       {copied ? (
-        <Check aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
+        <Check
+          aria-hidden="true"
+          className="h-3.5 w-3.5 font-bold text-foreground"
+        />
       ) : (
         <Copy aria-hidden="true" className="h-3.5 w-3.5" />
       )}
@@ -88,11 +91,11 @@ const DetailField = ({
 }) => (
   <div className="flex items-start justify-between gap-3 border-border border-t pt-3 first:border-t-0 first:pt-0">
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="label-caps text-muted-foreground">{label}</span>
+      <span className="text-muted-foreground text-sm">{label}</span>
       <span
         className={cn(
           "break-all text-foreground text-sm sm:text-base",
-          mono && "font-mono font-semibold"
+          mono && "font-semibold"
         )}
       >
         {value}
@@ -112,20 +115,20 @@ const StatusBadge = ({
   const t = useTranslations("app.deposit");
   if (paid) {
     return (
-      <span className="label-caps border border-foreground bg-foreground px-2.5 py-1 text-background">
+      <span className="border border-foreground bg-foreground px-2.5 py-1 text-background text-sm">
         {t("statusPaid")}
       </span>
     );
   }
   if (reported) {
     return (
-      <span className="label-caps border border-accent px-2.5 py-1 text-accent">
+      <span className="border border-accent px-2.5 py-1 font-bold text-foreground text-sm">
         {t("statusPending")}
       </span>
     );
   }
   return (
-    <span className="label-caps border border-foreground px-2.5 py-1 text-foreground">
+    <span className="border border-foreground px-2.5 py-1 text-foreground text-sm">
       {t("statusDue")}
     </span>
   );
@@ -224,14 +227,14 @@ const DepositConfirmForm = ({
         </div>
         <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt className="label-caps text-muted-foreground">
+            <dt className="text-muted-foreground text-sm">
               {t("reportedPhone")}
             </dt>
             <dd className="font-medium text-foreground">{phone}</dd>
           </div>
           {note ? (
             <div>
-              <dt className="label-caps text-muted-foreground">
+              <dt className="text-muted-foreground text-sm">
                 {t("reportedNote")}
               </dt>
               <dd className="text-foreground">{note}</dd>
@@ -409,7 +412,7 @@ export const DepositView = ({
       >
         <header className="flex flex-wrap items-start justify-between gap-4 border-border border-b pb-5">
           <div className="flex flex-col gap-1">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {payment.legalName}
             </span>
             <DisplayHeading as="h1" size="section">
@@ -419,17 +422,13 @@ export const DepositView = ({
           <div className="flex flex-col items-start gap-2 sm:items-end">
             <StatusBadge paid={paid} reported={hasReported} />
             <div className="text-sm sm:text-right">
-              <p className="label-caps text-muted-foreground">
-                {t("invoiceRef")}
-              </p>
-              <p className="font-mono font-semibold" data-testid="invoice-ref">
+              <p className="text-muted-foreground text-sm">{t("invoiceRef")}</p>
+              <p className="font-semibold" data-testid="invoice-ref">
                 {invoiceNumber}
               </p>
             </div>
             <div className="text-sm sm:text-right">
-              <p className="label-caps text-muted-foreground">
-                {t("issueDate")}
-              </p>
+              <p className="text-muted-foreground text-sm">{t("issueDate")}</p>
               <p>{formatIsoDate(chosenAt, locale)}</p>
             </div>
           </div>
@@ -437,14 +436,14 @@ export const DepositView = ({
 
         <div className="grid grid-cols-1 gap-6 text-sm sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("fromLabel")}
             </span>
             <p className="font-semibold text-foreground">{payment.legalName}</p>
             <p className="text-muted-foreground">{contactEmail}</p>
           </div>
           <div className="flex flex-col gap-1">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("billToLabel")}
             </span>
             <p className="font-semibold text-foreground">{businessName}</p>
@@ -454,10 +453,10 @@ export const DepositView = ({
 
         <div className="border-foreground border-t-2 pt-4">
           <div className="flex items-baseline justify-between gap-4 border-border border-b pb-2">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("descriptionCol")}
             </span>
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("amountCol")}
             </span>
           </div>
@@ -477,16 +476,13 @@ export const DepositView = ({
                     })}
               </p>
             </div>
-            <p className="shrink-0 font-semibold text-base tabular-nums">
+            <p className="shrink-0 font-semibold text-base">
               {money(depositHkd)}
             </p>
           </div>
           <div className="flex items-baseline justify-between gap-4 border-foreground border-t pt-4">
             <span className="font-semibold text-base">{t("totalDueNow")}</span>
-            <span
-              className="font-semibold text-xl tabular-nums"
-              data-testid="invoice-total"
-            >
+            <span className="font-semibold text-xl" data-testid="invoice-total">
               {money(depositHkd)}
             </span>
           </div>
@@ -507,10 +503,10 @@ export const DepositView = ({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-foreground bg-muted/40 p-4">
           <div className="flex flex-col gap-1">
-            <span className="label-caps text-accent">
+            <span className="font-bold text-foreground text-sm">
               {t("referenceReminderTitle")}
             </span>
-            <p className="font-mono font-semibold text-lg">{invoiceNumber}</p>
+            <p className="font-semibold text-lg">{invoiceNumber}</p>
             <p className="text-muted-foreground text-sm">
               {t("referenceReminderBody", { ref: invoiceNumber })}
             </p>

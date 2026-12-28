@@ -86,7 +86,7 @@ const ChoiceDetailsBody = ({
       />
       {choice.marks.length > 0 ? (
         <details className="text-sm">
-          <summary className="label-caps cursor-pointer">
+          <summary className="cursor-pointer text-sm">
             History ({choice.marks.length})
           </summary>
           <ul className="mt-1">
@@ -174,24 +174,22 @@ export const UsageSection = ({
           {detail.modelUsage.map((u) => (
             <tr key={u.purpose}>
               <Td>{u.purpose}</Td>
-              <Td className="text-right tabular-nums">{u.calls}</Td>
-              <Td className="text-right tabular-nums">{u.failed}</Td>
-              <Td className="text-right tabular-nums">{int(u.promptTokens)}</Td>
-              <Td className="text-right tabular-nums">
-                {int(u.completionTokens)}
-              </Td>
-              <Td className="text-right tabular-nums">{usd(u.costUsd, 4)}</Td>
+              <Td className="text-right">{u.calls}</Td>
+              <Td className="text-right">{u.failed}</Td>
+              <Td className="text-right">{int(u.promptTokens)}</Td>
+              <Td className="text-right">{int(u.completionTokens)}</Td>
+              <Td className="text-right">{usd(u.costUsd, 4)}</Td>
             </tr>
           ))}
           {detail.searchUsage.map((s) => (
             <tr key={`search-${s.purpose}`}>
               <Td>search: {s.purpose}</Td>
-              <Td className="text-right tabular-nums">{s.searches}</Td>
-              <Td className="text-right tabular-nums">{s.failed}</Td>
-              <Td className="text-right tabular-nums" colSpan={2}>
+              <Td className="text-right">{s.searches}</Td>
+              <Td className="text-right">{s.failed}</Td>
+              <Td className="text-right" colSpan={2}>
                 {s.results} results
               </Td>
-              <Td className="text-right tabular-nums">{usd(s.costUsd, 4)}</Td>
+              <Td className="text-right">{usd(s.costUsd, 4)}</Td>
             </tr>
           ))}
         </tbody>

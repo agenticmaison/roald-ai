@@ -74,8 +74,8 @@ const UsagePage = async () => {
                     </Link>
                   </Td>
                   <Td className="whitespace-nowrap">{when(c.completedAt)}</Td>
-                  <Td className="text-right tabular-nums">{c.modelCalls}</Td>
-                  <Td className="text-right font-semibold tabular-nums">
+                  <Td className="text-right">{c.modelCalls}</Td>
+                  <Td className="text-right font-semibold">
                     {usd(c.modelCostUsd, 4)}
                   </Td>
                 </tr>
@@ -104,14 +104,12 @@ const UsagePage = async () => {
                 {u.modelByPurpose.map((r) => (
                   <tr key={r.purpose}>
                     <Td>{r.purpose}</Td>
-                    <Td className="text-right tabular-nums">{int(r.calls)}</Td>
-                    <Td className="text-right tabular-nums">{int(r.failed)}</Td>
-                    <Td className="whitespace-nowrap text-right tabular-nums">
+                    <Td className="text-right">{int(r.calls)}</Td>
+                    <Td className="text-right">{int(r.failed)}</Td>
+                    <Td className="whitespace-nowrap text-right">
                       {int(r.promptTokens)} / {int(r.completionTokens)}
                     </Td>
-                    <Td className="text-right tabular-nums">
-                      {usd(r.costUsd, 4)}
-                    </Td>
+                    <Td className="text-right">{usd(r.costUsd, 4)}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -135,10 +133,8 @@ const UsagePage = async () => {
                 {u.modelByDay.map((r) => (
                   <tr key={r.day}>
                     <Td className="whitespace-nowrap">{r.day}</Td>
-                    <Td className="text-right tabular-nums">{int(r.calls)}</Td>
-                    <Td className="text-right tabular-nums">
-                      {usd(r.costUsd, 4)}
-                    </Td>
+                    <Td className="text-right">{int(r.calls)}</Td>
+                    <Td className="text-right">{usd(r.costUsd, 4)}</Td>
                   </tr>
                 ))}
               </tbody>

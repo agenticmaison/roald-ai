@@ -46,7 +46,7 @@ const InvitePage = async ({
             <span className="flex flex-wrap items-center gap-2" key="status">
               <PipelineStatusTag status={status} />
               {sent && !invite.accepted && invite.expired ? (
-                <span className="text-accent text-xs">Link expired</span>
+                <span className="text-destructive text-xs">Link expired</span>
               ) : null}
             </span>,
           ],
@@ -128,7 +128,7 @@ const InviteStatusActions = ({
   return (
     <div className="flex max-w-2xl flex-col items-start gap-3">
       {sent || invite.accepted ? null : (
-        <p className="text-accent">
+        <p className="text-destructive">
           Preparation finished, but the invite email didn't send. Try sending it
           now.
         </p>
@@ -194,7 +194,7 @@ const PreparedDetails = ({
       )}
     </Section>
     <details className="flex max-w-3xl flex-col gap-4">
-      <summary className="label-caps cursor-pointer">
+      <summary className="cursor-pointer text-sm">
         {interviewId
           ? "View question bank"
           : "View or edit opening & question bank"}

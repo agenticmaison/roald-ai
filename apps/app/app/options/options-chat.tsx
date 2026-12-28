@@ -95,7 +95,7 @@ const ChatPanelBody = ({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-3 border-border border-b px-4 py-3">
-        <span className="label-caps truncate text-accent">
+        <span className="truncate font-bold text-foreground text-sm">
           {isNone
             ? t("noneOption")
             : t("chattingAbout", { name: selectedName })}
@@ -141,8 +141,8 @@ const ChatPanelBody = ({
                 <span
                   className={
                     turn.role === "roald"
-                      ? "label-caps text-accent"
-                      : "label-caps text-muted-foreground"
+                      ? "font-bold text-foreground text-sm"
+                      : "text-muted-foreground text-sm"
                   }
                 >
                   {turn.role === "roald"
@@ -156,7 +156,7 @@ const ChatPanelBody = ({
             ))}
             {busy ? (
               <li className="flex flex-col gap-1" data-role="roald-draft">
-                <span className="label-caps text-accent">
+                <span className="font-bold text-foreground text-sm">
                   {tInterview("roald")}
                 </span>
                 <p className="text-muted-foreground text-sm">
@@ -407,7 +407,7 @@ export const OptionsChatPanel = ({
     <>
       <aside
         aria-label={t("chatTitle")}
-        className="sticky top-15 hidden h-[calc(100dvh-3.75rem)] shrink-0 border-border border-l bg-background md:flex"
+        className="sticky top-(--navbar-height) hidden h-[calc(100dvh-var(--navbar-height))] shrink-0 border-border border-l bg-background md:flex"
         data-testid="options-chat"
         style={{ width: desktopWidth }}
       >

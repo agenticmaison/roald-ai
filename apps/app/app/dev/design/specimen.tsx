@@ -1,8 +1,9 @@
 "use client";
 
 // Development-only design specimen (see page.tsx). English-only by design:
-// it is a tool for building Roald, not a page users read.
+// it is a tool for building the app, not a page users read.
 
+import { AmSeal } from "@repo/design-system/components/am-seal";
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import {
   AlertDialog,
@@ -78,15 +79,17 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@repo/design-system/components/ui/tooltip";
-import { Wordmark } from "@repo/design-system/components/wordmark";
-import { ArrowRightIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 const swatches = [
   ["background", "bg-background", "Ground"],
   ["foreground", "bg-foreground", "Ink"],
-  ["accent", "bg-accent", "Orange: Roald, and what waits on the user"],
+  ["card", "bg-card", "Panel"],
+  ["primary", "bg-primary", "Buttons"],
+  ["accent", "bg-accent", "Brass marks"],
+  ["destructive", "bg-destructive", "Error text only"],
   ["muted", "bg-muted", "Muted surface"],
   ["muted-foreground", "bg-muted-foreground", "Muted text"],
   ["border", "bg-border", "Hairline"],
@@ -95,22 +98,10 @@ const swatches = [
 ] as const;
 
 const buttonVariants = [
-  "default",
-  "secondary",
-  "outline",
-  "ghost",
-  "link",
-  "destructive",
+  ["default", "Default"],
+  ["outline", "Outline"],
+  ["ghost", "Ghost"],
 ] as const;
-
-const variantLabels: Record<(typeof buttonVariants)[number], string> = {
-  default: "Default",
-  secondary: "Secondary",
-  outline: "Outline",
-  ghost: "Ghost",
-  link: "Link",
-  destructive: "Delete interview",
-};
 
 const Section = ({
   title,
@@ -120,56 +111,38 @@ const Section = ({
   readonly children: ReactNode;
 }) => (
   <section className="flex flex-col gap-6 border-foreground border-t pt-6">
-    <h2 className="label-caps text-muted-foreground">{title}</h2>
+    <h2 className="text-muted-foreground text-sm">{title}</h2>
     {children}
   </section>
 );
 
 export const Specimen = () => (
   <main className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-5 py-8 sm:px-8 sm:py-12">
-    <header className="flex flex-wrap items-center justify-between gap-6">
-      <Wordmark size="md" />
-    </header>
+    <AmSeal label="Agentic Maison" size={120} />
 
     <Section title="Type">
       <div className="flex flex-col gap-8">
         <DisplayHeading>Your three builds</DisplayHeading>
-        <div className="flex flex-col gap-2">
-          <span className="label-caps text-muted-foreground">
-            Figure, one per screen
-          </span>
-          <DisplayHeading as="p" size="figure">
-            HK$48,000
-          </DisplayHeading>
-        </div>
         <DisplayHeading as="h3" size="section">
           Section heading
         </DisplayHeading>
         <div className="flex max-w-prose flex-col gap-3">
-          <p className="text-xl">
-            Geist 400 at 20px. Tell Roald how your business runs.
-          </p>
+          <p className="text-lg">22px. Tell us how your business runs.</p>
           <p>
-            Geist 400 at 16px, the body size. Roald asks how orders come in, who
-            handles them, and where the time goes. Then he proposes three things
-            we can build.
+            18px, the body size. We ask how orders come in, who handles them,
+            and where the time goes.
           </p>
-          <p className="font-medium">Geist 500. Emphasis inside a line.</p>
-          <p className="font-semibold">Geist 600. Card and dialog titles.</p>
-          <p className="font-[650]">Geist 650, the heaviest text weight.</p>
           <p className="text-muted-foreground text-sm">
-            Muted, 14px. Secondary notes and descriptions.
+            16px, soft. The smallest size there is.
           </p>
-          <p className="label-caps">Geist Mono small capitals · label</p>
         </div>
         <div className="flex flex-col gap-3" lang="zh-Hant">
           <DisplayHeading as="p" size="section">
-            三個方案 ROALD
+            三個方案
           </DisplayHeading>
           <p className="max-w-prose">
-            告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。
+            告訴我們你的業務如何運作，我們會提出三個可以為你打造的方案。
           </p>
-          <p className="label-caps">電郵地址 · Chiron Hei HK</p>
         </div>
       </div>
     </Section>
@@ -180,33 +153,24 @@ export const Specimen = () => (
           <div className="flex flex-col gap-3 bg-background p-4" key={token}>
             <div className={`h-16 border border-foreground/15 ${className}`} />
             <div className="flex flex-col gap-1">
-              <span className="label-caps">{token}</span>
+              <span className="text-sm">{token}</span>
               <span className="text-muted-foreground text-sm">{note}</span>
             </div>
           </div>
         ))}
       </div>
-      <p className="max-w-prose">
-        Orange marks <span className="font-medium text-accent">Roald</span> and{" "}
-        <span className="font-medium text-accent">
-          whatever is waiting on you
-        </span>
-        . It never decorates. <Badge variant="accent">Your turn</Badge>
-      </p>
     </Section>
 
     <Section title="Buttons">
       <div className="flex flex-wrap items-center gap-3">
-        {buttonVariants.map((variant) => (
+        {buttonVariants.map(([variant, label]) => (
           <Button key={variant} variant={variant}>
-            {variantLabels[variant]}
+            {label}
           </Button>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <Button>
-          Start the interview <ArrowRightIcon />
-        </Button>
+        <Button size="lg">Start the interview</Button>
         <Button size="lg" variant="outline">
           Large outline
         </Button>
@@ -241,10 +205,7 @@ export const Specimen = () => (
             id="specimen-email"
             type="email"
           />
-          <p
-            className="font-medium text-accent text-sm"
-            id="specimen-email-error"
-          >
+          <p className="text-destructive" id="specimen-email-error">
             Enter a full email address.
           </p>
         </div>
@@ -270,7 +231,7 @@ export const Specimen = () => (
         </div>
         <div className="flex items-center gap-3">
           <Checkbox defaultChecked id="specimen-terms" />
-          <Label className="label-caps" htmlFor="specimen-terms">
+          <Label className="text-sm" htmlFor="specimen-terms">
             Email me the proposal
           </Label>
         </div>
@@ -321,7 +282,7 @@ export const Specimen = () => (
         </Dialog>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive">Delete interview</Button>
+            <Button variant="outline">Delete interview</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -373,7 +334,7 @@ export const Specimen = () => (
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <span className="label-caps text-muted-foreground">Option A</span>
+            <span className="text-muted-foreground text-sm">Option A</span>
             <CardTitle>Order intake on WhatsApp</CardTitle>
             <CardDescription>
               Orders arrive in one place, priced and confirmed.
@@ -403,7 +364,7 @@ export const Specimen = () => (
             <TabsContent value="price">One price per option.</TabsContent>
           </Tabs>
           <div className="flex flex-col gap-2">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               Interview · 7 of 12
             </span>
             <Progress value={58} />
