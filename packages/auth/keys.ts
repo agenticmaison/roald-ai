@@ -11,7 +11,7 @@ export const keys = () =>
       // Required: a missing value stops the app at startup.
       // Generate one with `openssl rand -base64 32`.
       BETTER_AUTH_SECRET: z.string().min(32),
-      // The app's own origin, e.g. http://localhost:3000 or https://app.roald.ai.
+      // The app's own origin, e.g. http://localhost:3000 or https://app.agenticmaison.com.
       BETTER_AUTH_URL: z.url({ protocol: HTTP_PROTOCOL }),
     },
     runtimeEnv: {

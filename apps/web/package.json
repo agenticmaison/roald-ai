@@ -5,16 +5,12 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "test": "vitest run",
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "dependencies": {
-    "@repo/database": "workspace:*",
     "@repo/design-system": "workspace:*",
-    "@repo/email": "workspace:*",
     "@repo/internationalization": "workspace:*",
-    "@repo/jobs": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/seo": "workspace:*",
     "@t3-oss/env-nextjs": "0.13.11",
@@ -33,7 +29,6 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "tailwindcss": "4.3.5",
-    "typescript": "5.9.3",
-    "vitest": "4.1.12"
+    "typescript": "5.9.3"
   }
 }

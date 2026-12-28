@@ -1,5 +1,3 @@
-import { keys as database } from "@repo/database/keys";
-import { keys as email } from "@repo/email/keys";
 import { keys as core } from "@repo/next-config/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
@@ -8,7 +6,7 @@ import { z } from "zod";
 export const env = createEnv({
   emptyStringAsUndefined: true,
   skipValidation: process.env.SKIP_ENV_VALIDATION === "true",
-  extends: [core(), database(), email()],
+  extends: [core()],
   server: {
     // The one address a visitor can write to before paying. It reaches Sean.
     CONTACT_EMAIL: z.email(),

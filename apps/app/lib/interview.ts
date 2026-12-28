@@ -2,10 +2,6 @@ import "server-only";
 import { getBusinessForOwner } from "@repo/auth/businesses";
 import { verifiedUserId } from "@repo/auth/session";
 import { sendStepEmail } from "@repo/email/send";
-import {
-  handleWaitlistEmailJob,
-  WAITLIST_EMAIL_JOB,
-} from "@repo/email/waitlist-job";
 import { isLocale } from "@repo/internationalization";
 import type { RouteDeps } from "@repo/interview/routes";
 import {
@@ -18,7 +14,7 @@ import {
 } from "@repo/interview/server";
 import { kickJobs, registerJob, registry } from "@repo/jobs";
 import { log } from "@repo/log";
-import { opsStore, sendInvite } from "@repo/ops/server";
+import { opsStore } from "@repo/ops/server";
 import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
@@ -31,25 +27,17 @@ if (!registry.has(SEND_INVITE_JOB)) {
   registerJob(registry, SEND_INVITE_JOB, async (payload) => {
     const { userId } = userPayload.parse(payload);
     const store = opsStore();
-    // Someone who created their own account has a password already.
     const ready = await store.questionsReady(userId);
-    if (ready) {
-      await sendStepEmail({
-        idempotencyKey: `questions-ready-${userId}`,
-        kind: "questions",
-        locale: ready.locale,
-        to: ready.email,
-      });
-      await store.markInviteSent(userId);
-      return { status: "sent" };
-    }
-    const link = await store.issueInitialInviteLink(userId);
-    if (!link) {
+    if (!ready) {
       return { status: "skipped" };
     }
-    await sendInvite(link, { idempotencyKey: `invite-initial-${userId}` });
-    await store.markInviteSent(userId);
-    log.info("ops.invite_auto_sent", { subject_user_id: userId });
+    await sendStepEmail({
+      idempotencyKey: `questions-ready-${userId}`,
+      kind: "questions",
+      locale: ready.locale,
+      to: ready.email,
+    });
+    await store.markQuestionsSent(userId);
     return { status: "sent" };
   });
 }
@@ -69,12 +57,6 @@ if (!registry.has(CALL_REQUEST_EMAIL_JOB)) {
     });
     return { status: "sent" };
   });
-}
-
-if (!registry.has(WAITLIST_EMAIL_JOB)) {
-  registerJob(registry, WAITLIST_EMAIL_JOB, (payload) =>
-    handleWaitlistEmailJob(payload, (id) => opsStore().waitlistDetail(id))
-  );
 }
 
 /** The interview routes' dependencies, wired to the real services. */
@@ -106,7 +88,7 @@ export const kickPreparationAfterResponse = () => {
 
 /**
  * Starts the user's interview (one per business website), or finds the one
- * they have. It opens with what Roald prepared for the invitation; without
+ * they have. It opens with the question we prepared; without
  * that, the website read starts right after the response.
  */
 export const beginInterview = async (

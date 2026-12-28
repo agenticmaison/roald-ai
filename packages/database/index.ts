@@ -3,16 +3,16 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 import { keys } from "./keys";
 
 // One Pool per server process. Kept on globalThis so dev hot reloads reuse it.
-const globalForDb = globalThis as unknown as { roaldPool?: Pool };
+const globalForDb = globalThis as unknown as { appPool?: Pool };
 
 /** The shared Pool. Created on first use. Better Auth is given this same Pool. */
 export const getPool = (): Pool => {
-  if (!globalForDb.roaldPool) {
-    globalForDb.roaldPool = new Pool({
+  if (!globalForDb.appPool) {
+    globalForDb.appPool = new Pool({
       connectionString: keys().DATABASE_URL,
     });
   }
-  return globalForDb.roaldPool;
+  return globalForDb.appPool;
 };
 
 export type Queryable = Pick<Pool | PoolClient, "query">;

@@ -1,7 +1,6 @@
 {
   "common": {
-    "wordmark": "ROALD",
-    "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。",
+    "wordmark": "Agentic Maison",
     "language": {
       "label": "語言",
       "en": "EN",
@@ -15,14 +14,14 @@
       "label": "外觀",
       "light": "淺色",
       "dark": "深色",
-      "toLight": "轉用淺色模式",
-      "toDark": "轉用深色模式"
+      "toLight": "切換至淺色模式",
+      "toDark": "切換至深色模式"
     }
   },
   "web": {
     "meta": {
-      "title": "按你業務運作方式打造的軟件",
-      "description": "為香港的老闆和部門主管而設。告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。立即加入候補名單。"
+      "title": "配合你業務運作的工具",
+      "description": "告訴我們你的業務如何運作，我們會為你的團隊提出三個項目。"
     },
     "nav": {
       "label": "本頁內容",
@@ -31,78 +30,38 @@
       "signIn": "登入"
     },
     "hero": {
-      "title": "按你業務運作方式打造的軟件",
-      "intro": "為香港的老闆和部門主管而設。我們的 AI 訪談員 <roald>Roald</roald> 會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。你揀一個。"
+      "title": "配合你業務運作的工具",
+      "intro": "告訴我們你的業務如何運作，我們會為你的團隊提出三個項目，每個都有價格和日期。",
+      "join": "建立帳戶"
     },
     "steps": {
-      "title": "由訪談到正式運作",
+      "title": "流程",
       "interview": {
         "title": "訪談",
-        "body": "Roald 透過文字對話了解你的業務如何運作，約 30 至 45 分鐘。"
-      },
-      "options": {
-        "title": "三個方案",
-        "body": "他會提出三個我們可以為你打造的方案。"
-      },
-      "deposit": {
-        "title": "揀選並付訂金",
-        "body": "揀選你想要的方案，並支付訂金。"
-      },
-      "files": {
-        "title": "上載樣本檔案",
-        "body": "把系統要處理的檔案樣本傳給我們。"
+        "body": "回答關於你業務運作的問題。你可以隨時停下，之後再繼續。"
       },
       "review": {
-        "title": "審視",
-        "body": "我們會在 3 個工作天內審視你的選擇和檔案。"
+        "title": "我們審閱",
+        "body": "我們會在 2 個工作天內看過你的回答。"
       },
-      "balance": {
-        "title": "支付餘款",
-        "body": "支付餘款，我們便開始製作。"
+      "proposals": {
+        "title": "你的方案",
+        "body": "你會收到為你的團隊準備的三個項目，每個都有價格和日期。"
       },
-      "build": {
-        "title": "可以試用",
-        "body": "4 星期內交付，供你試用。"
-      },
-      "trial": {
-        "title": "7 日試用",
-        "body": "按雙方以書面議定的檢查項目試用 7 日。"
-      },
-      "live": {
-        "title": "正式運作",
-        "body": "在你的業務中正式運作，每月收取月費以維持運作。"
+      "call": {
+        "title": "通話",
+        "body": "預約通話，我們逐一介紹各個項目，並回答你的問題。"
       }
-    },
-    "waitlist": {
-      "label": "電郵地址",
-      "placeholder": "你的電郵地址？",
-      "submit": "加入候補名單",
-      "pending": "提交中…",
-      "privacy": "你的電郵只會用於就 Roald 聯絡你。",
-      "invalid": "請輸入有效的電郵地址。",
-      "error": "出現問題。請再試一次，或直接電郵給我們。",
-      "joinedTitle": "你已加入候補名單。",
-      "joinedBody": "我們很快會聯絡你。",
-      "detailsTitle": "讓我們更了解你的業務",
-      "detailsBody": "全部選填。提供多一點資料有助我們為接下來的交流做好準備。",
-      "name": "你的姓名",
-      "phone": "電話號碼",
-      "website": "業務網站",
-      "websiteHint": "例如 example.com.hk",
-      "save": "儲存資料",
-      "saving": "儲存中…",
-      "savedBody": "多謝，我們已儲存你的資料。我們很快會聯絡你。",
-      "backHome": "返回首頁"
     },
     "contact": {
       "title": "與真人聯絡",
-      "body": "付訂金前有問題？請電郵給我們，會由真人（不是 Roald）回覆。"
+      "body": "想先問問題？請寄電子郵件給我們，會由真人回覆。"
     }
   },
   "app": {
     "meta": {
-      "title": "Roald",
-      "description": "你與 Roald 的訪談。"
+      "title": "Agentic Maison",
+      "description": "你在 Agentic Maison 的訪談和方案。"
     },
     "home": {
       "signOut": "登出",
@@ -115,13 +74,13 @@
       "inputLabel": "你的回答",
       "placeholder": "輸入你的回答。",
       "placeholderWide": "輸入你的回答。按 Enter 傳送，按 Shift + Enter 換行。",
-      "writing": "我們正在寫下一條問題。",
-      "last": "謝謝你。這是最後一條問題。",
+      "writing": "我們正在寫下一個問題。",
+      "last": "謝謝你。這是最後一個問題。",
       "reading": "我們正在閱讀你的網站，大約需要一分鐘。",
       "send": "傳送",
       "sendAgain": "再傳送一次",
       "unsent": "回答未能傳送。內容還在這裡，沒有遺失。",
-      "noReply": "我們未能寫出下一條問題。你的回答已儲存。",
+      "noReply": "我們未能寫出下一個問題。你的回答已儲存。",
       "notFinished": "你的回答已儲存，但未能完成訪談。",
       "retry": "再試一次",
       "seeAnswers": "查看之前的回答",
@@ -133,7 +92,7 @@
         "number": "你的數字",
         "workflows": "工作怎樣進行",
         "feasibility_facts": "你用的系統",
-        "confirm_pass": "最後核對"
+        "confirm_pass": "最後確認"
       }
     },
     "reviewing": {
@@ -142,7 +101,7 @@
       "body": "我們會審閱你的回答，並在 2 個工作天內把方案發送給你。",
       "steps": {
         "read": "我們審閱你的回答和各個方案。",
-        "email": "我們把方案的連結電郵給你。",
+        "email": "我們用電子郵件把方案的連結寄給你。",
         "call": "如果想繼續，就跟我們預約通話。"
       },
       "readBack": "重看你的回答",
@@ -156,12 +115,12 @@
         "wrong": "邀請碼不正確。請檢查一下，或者不用邀請碼繼續。",
         "tooMany": "你已經試了很多次。請等一小時，或者不用邀請碼繼續。",
         "submit": "馬上開始",
-        "noCode": "還沒有邀請碼？我們會電郵給你，安排通話。",
+        "noCode": "還沒有邀請碼？我們會寄電子郵件給你，安排通話。",
         "without": "我沒有邀請碼"
       },
       "interest": {
         "title": "感謝你的興趣",
-        "lead": "我們的團隊會電郵給你，安排一次初步通話。",
+        "lead": "我們的團隊會寄電子郵件給你，安排一次初步通話。",
         "heading": "簡單介紹一下你自己",
         "optional": "可以不填。這些資料有助我們準備通話。",
         "name": "你的姓名",
@@ -178,13 +137,13 @@
         "name": "公司名稱",
         "website": "網站",
         "websitePlaceholder": "yourbusiness.com",
-        "description": "你的公司做甚麼？",
+        "description": "你的公司做什麼？",
         "descriptionPlaceholder": "一句話就夠",
         "noWebsite": "我們沒有網站",
         "role": "你的職位",
         "chooseRole": "選擇職位",
         "roles": {
-          "owner": "東主",
+          "owner": "老闆",
           "department_head": "部門主管",
           "other": "其他"
         },
@@ -209,7 +168,7 @@
     },
     "preparing": {
       "title": "我們正在準備你的問題。",
-      "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會電郵通知你。",
+      "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會用電子郵件通知你。",
       "reading": "閱讀你的網站",
       "readingAbout": "了解你的業務",
       "searching": "了解你的行業",
@@ -242,18 +201,18 @@
       "bookNow": "在{deadline}前預約，即可保留半價。通話本身可以遲一點。",
       "back": "返回你的方案",
       "calendar": "選擇時間",
-      "calendarFailed": "未能載入日曆。請重新載入頁面，或電郵至 {email}。",
+      "calendarFailed": "未能載入日曆。請重新載入頁面，或寄電子郵件至 {email}。",
       "changeTime": "更改時間",
       "changeKeeps": "無論你選哪個時間，半價優惠都會保留。",
       "changeMore": "選一個新時間，我們就會更改通話。",
       "callOn": "你的通話在{day}{time}。",
       "callWas": "你的通話已在{day}{time}進行。",
       "saved": "半價優惠已為你保留。",
-      "callMore": "視像通話連結在你的日曆邀請內。",
+      "callMore": "通話連結在你的日曆邀請內。",
       "booked": "已預約通話。",
       "bookedAt": "<b>{day} {time}</b>（你的時間），為時 {minutes} 分鐘。",
       "bookedSteps": {
-        "email": "我們已把附有視像通話連結的日曆邀請電郵給你。",
+        "email": "我們已把日曆邀請寄到你的電子郵件信箱，裡面有通話連結。",
         "call": "通話時，我們會逐一介紹各個項目，並回答你的問題。",
         "saved": "你在限時內預約，所以半價優惠已為你保留。"
       },
@@ -262,9 +221,9 @@
   },
   "auth": {
     "fields": {
-      "email": "電郵",
+      "email": "電子郵件",
       "password": "密碼",
-      "passwordHint": "最少 8 個字元。",
+      "passwordHint": "至少 8 個字元。",
       "newPassword": "新密碼",
       "show": "顯示",
       "hide": "隱藏",
@@ -277,48 +236,40 @@
       "noAccount": "第一次來？",
       "forgot": "忘記密碼？",
       "passwordChanged": "密碼已更改，請用新密碼登入。",
-      "lead": "由上次停下的地方繼續。",
+      "lead": "從上次停下的地方繼續。",
       "createAccount": "建立帳戶"
     },
     "forgot": {
       "title": "忘記密碼？",
-      "intro": "我們會電郵一條連結給你，讓你設定新密碼。",
+      "intro": "我們會用電子郵件寄一個連結給你，讓你設定新密碼。",
       "submit": "寄出連結",
-      "sent": "如果這個電郵地址有帳戶，連結正在寄出。連結在一小時內有效。",
+      "sent": "如果這個電子郵件地址有帳戶，連結正在寄出。連結在一小時內有效。",
       "back": "返回登入",
-      "sentTitle": "請查看電郵",
+      "sentTitle": "請查看電子郵件",
       "nothing": "收不到？",
       "again": "再寄一次"
     },
     "reset": {
       "title": "設定新密碼",
       "submit": "儲存新密碼",
-      "invalid": "連結可能已過期，或者你已經用過。我們可以再寄一條給你。",
-      "requestNew": "寄一條新連結",
+      "invalid": "連結可能已過期，或者你已經用過。我們可以再寄一個給你。",
+      "requestNew": "寄一個新連結",
       "lead": "以後請用這個密碼登入。",
-      "invalidTitle": "這條連結已失效"
-    },
-    "invite": {
-      "title": "歡迎來到 Agentic Maison",
-      "intro": "為 {email} 設定密碼。之後你可以用它登入，繼續你的訪談。",
-      "submit": "繼續",
-      "invalidTitle": "此邀請已失效",
-      "invalidBody": "邀請可能已過期，或你已經使用過。如你已設定密碼，請直接登入；如未設定，請電郵至 {email}，我們會再寄一個給你。",
-      "signIn": "登入"
+      "invalidTitle": "這個連結已失效"
     },
     "errors": {
       "required": "請填寫此欄。",
-      "email": "請輸入有效的電郵地址。",
-      "passwordShort": "最少使用 8 個字元。",
+      "email": "請輸入有效的電子郵件地址。",
+      "passwordShort": "至少使用 8 個字元。",
       "passwordLong": "最多使用 128 個字元。",
-      "invalidCredentials": "電郵與密碼不符。",
+      "invalidCredentials": "電子郵件與密碼不符。",
       "generic": "出現問題，請再試一次。",
       "website": "請輸入網址，例如 yourbusiness.com。",
       "tooLong": "內容太長。",
       "choose": "請選擇一項。",
-      "number": "數字不正確。請檢查一下，或者再寄一個。",
-      "numberGone": "等候時間太長了。請重新輸入電郵和密碼。",
-      "tooManyNumbers": "我們已經寄出幾次了。請一小時後再試。"
+      "number": "驗證碼不正確。請檢查一下，或者再寄一個。",
+      "numberGone": "等候時間太長了。請重新輸入電子郵件和密碼。",
+      "tooManyNumbers": "我們已經寄出幾個驗證碼了。請一小時後再試。"
     },
     "signUp": {
       "title": "建立帳戶",
@@ -329,60 +280,42 @@
       "signIn": "登入"
     },
     "confirm": {
-      "title": "請查看電郵",
-      "lead": "我們已把 6 位數字寄到 {email}。",
-      "label": "6 位數字",
+      "title": "請查看電子郵件",
+      "lead": "我們已把 6 位數驗證碼寄到 {email}。",
+      "label": "6 位數驗證碼",
       "digit": "第 {position} 位",
       "submit": "繼續",
       "nothing": "收不到？",
-      "again": "再寄一個新數字",
-      "sent": "新數字已寄出，舊的已失效。"
+      "again": "再寄一個新的驗證碼",
+      "sent": "新的驗證碼已寄出，舊的已失效。"
     }
   },
   "email": {
-    "fallback": "如按鈕無法使用，請將此連結複製到瀏覽器：",
-    "invite": {
-      "subject": "Roald 邀請你參加訪談",
-      "preview": "設定密碼，開始你的訪談。",
-      "heading": "誠邀你使用 Roald",
-      "body": "Roald 是我們的 AI 訪談員。他會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。打開此連結設定密碼，即可開始。連結 7 日內有效。",
-      "action": "接受邀請",
-      "ignore": "如你沒有預期收到此電郵，請忽略。"
-    },
     "reset": {
-      "subject": "重設你的 Roald 密碼",
-      "preview": "為 Roald 設定新密碼。",
-      "heading": "重設密碼",
-      "body": "打開此連結以設定新密碼。連結一小時內有效。",
+      "heading": "設定新密碼",
+      "body": "請按以下按鈕設定新密碼。一小時內有效。",
       "action": "設定新密碼",
-      "ignore": "如你沒有要求重設密碼，請忽略此電郵，你的密碼不會改變。"
-    },
-    "waitlistJoined": {
-      "subject": "你已加入 Roald 候補名單",
-      "preview": "我們很快會聯絡你。",
-      "heading": "你已加入候補名單",
-      "body": "感謝你對 Roald 的興趣。我們很快會聯絡你並交代下一步。",
-      "ignore": "如你沒有加入候補名單，請忽略此電郵。"
+      "footer": "如果你沒有要求更改密碼，請忽略此郵件，你的密碼不會改變。"
     },
     "number": {
-      "subject": "{number} 是你的 Agentic Maison 數字",
-      "heading": "你的 6 位數字",
-      "body": "請在你打開的頁面輸入這個數字。10 分鐘內有效。",
-      "footer": "如果你沒有建立帳戶，請忽略此電郵。"
+      "subject": "{number} 是你的 Agentic Maison 驗證碼",
+      "heading": "你的 6 位數驗證碼",
+      "body": "請在你打開的頁面輸入這個驗證碼。10 分鐘內有效。",
+      "footer": "如果你沒有建立帳戶，請忽略此郵件。"
     },
     "interest": {
       "heading": "感謝你的興趣",
-      "body": "我們的團隊會電郵給你，安排一次初步通話。",
+      "body": "我們的團隊會寄電子郵件給你，安排一次初步通話。",
       "more": "如果在此之前收到邀請碼，登入後輸入就可以馬上開始訪談。",
       "action": "輸入邀請碼",
-      "footer": "你收到此電郵，是因為你在 Agentic Maison 建立了帳戶。"
+      "footer": "你收到此郵件，是因為你在 Agentic Maison 建立了帳戶。"
     },
     "questions": {
       "heading": "你的問題已準備好",
       "body": "我們已經了解過你的業務，並準備好訪談。",
       "more": "你可以隨時停下，之後用任何裝置繼續。",
       "action": "開始訪談",
-      "footer": "你收到此電郵，是因為你請我們準備訪談。"
+      "footer": "你收到此郵件，是因為你請我們準備訪談。"
     },
     "code": {
       "heading": "你的邀請碼",
@@ -390,12 +323,12 @@
       "account": {
         "more": "登入後輸入邀請碼，我們就會開始準備你的問題。",
         "action": "輸入邀請碼",
-        "footer": "你收到此電郵，是因為你在 Agentic Maison 建立了帳戶。"
+        "footer": "你收到此郵件，是因為你在 Agentic Maison 建立了帳戶。"
       },
       "waitlist": {
-        "more": "用這個電郵地址建立帳戶，然後輸入邀請碼。",
+        "more": "用這個電子郵件地址建立帳戶，然後輸入邀請碼。",
         "action": "建立帳戶",
-        "footer": "你收到此電郵，是因為你加入了我們的候補名單。"
+        "footer": "你收到此郵件，是因為你加入了我們的候補名單。"
       }
     },
     "proposals": {
@@ -403,7 +336,7 @@
       "body": "我們已看過你的回答，並為你的團隊選出三個項目，每個都有價格和日期。",
       "more": "在{deadline}前預約通話，即享半價。",
       "action": "查看你的方案",
-      "footer": "你收到此電郵，是因為你完成了我們的訪談。"
+      "footer": "你收到此郵件，是因為你完成了我們的訪談。"
     }
   },
   "errors": {

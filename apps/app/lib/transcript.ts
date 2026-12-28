@@ -19,7 +19,7 @@ export const openQuestion = ({
   messages,
 }: Pick<Transcript, "interviewStatus" | "messages">): string | null => {
   const last = messages.at(-1);
-  return last?.role === "roald" && interviewStatus !== "complete"
+  return last?.role === "interviewer" && interviewStatus !== "complete"
     ? last.content
     : null;
 };

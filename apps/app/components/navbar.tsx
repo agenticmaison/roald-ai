@@ -27,7 +27,6 @@ const SIGNED_OUT = [
   "/create-account",
   "/forgot-password",
   "/reset-password",
-  "/invite",
   "/dev",
 ];
 

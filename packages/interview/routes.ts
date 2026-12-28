@@ -120,7 +120,7 @@ const turnSchema = z.object({
   recap: z.boolean().optional(),
 });
 
-/** POST /api/interview/turn: streams Roald's next turn as plain text. */
+/** POST /api/interview/turn: streams the interviewer's next turn as plain text. */
 export const handleTurn = async (
   request: Request,
   deps: RouteDeps
@@ -148,7 +148,7 @@ export const handleTurn = async (
       ...NO_STORE,
       "Content-Type": "text/plain; charset=utf-8",
       "X-Accel-Buffering": "no",
-      "X-Roald-Task": outcome.task,
+      "X-Interview-Task": outcome.task,
     },
   });
 };

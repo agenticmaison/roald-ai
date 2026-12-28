@@ -18,9 +18,9 @@ describe("proxy", () => {
   });
 
   it("remembers the language a link asks for, and drops it from the address", () => {
-    const response = visit("/invite?token=t&locale=zh-Hant");
+    const response = visit("/reset-password?token=t&locale=zh-Hant");
     expect(response.headers.get("location")).toBe(
-      "http://localhost:3000/invite?token=t"
+      "http://localhost:3000/reset-password?token=t"
     );
     expect(response.cookies.get("NEXT_LOCALE")?.value).toBe("zh-Hant");
     // An unknown one is ignored.

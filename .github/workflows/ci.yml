@@ -26,17 +26,17 @@ jobs:
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
-          POSTGRES_DB: roald_ci
+          POSTGRES_DB: maison_ci
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U ci -d roald_ci"
+          --health-cmd "pg_isready -U ci -d maison_ci"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      DATABASE_URL: postgres://ci:ci@localhost:5432/roald_ci
+      DATABASE_URL: postgres://ci:ci@localhost:5432/maison_ci
       # The apps validate their env at build time; CI has no real secrets.
       SKIP_ENV_VALIDATION: "true"
       NEXT_TELEMETRY_DISABLED: "1"

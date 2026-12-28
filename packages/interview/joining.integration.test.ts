@@ -38,7 +38,7 @@ const BUSINESS = {
 };
 
 describe.skipIf(!isLocal)("joining against local Postgres", () => {
-  const name = `roald_test_${randomBytes(4).toString("hex")}`;
+  const name = `maison_test_${randomBytes(4).toString("hex")}`;
   const admin = new Client({ connectionString: url });
   let pool: Pool;
   let store: JoiningStore;

@@ -21,7 +21,7 @@ const COLUMNS = `id, owner_user_id AS "ownerUserId", name, website, description,
   website_host AS "websiteHost", staff_count AS "staffCount", role,
   role_other AS "roleOther", created_at AS "createdAt"`;
 
-/** The user's business (one per invitation), or null. */
+/** The user's business (one per account), or null. */
 export const getBusinessForOwner = async (
   ownerUserId: string
 ): Promise<Business | null> => {

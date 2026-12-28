@@ -18,7 +18,7 @@ export interface Interview {
   lastActiveAt: Date;
   locale: InterviewLocale;
   needsWhatsappOrWechat: boolean;
-  /** Written and edited before the invitation. Null without a preparation. */
+  /** Written and edited before the interview. Null without a preparation. */
   questionBank: string | null;
   record: InterviewRecord | null;
   recordThroughSequence: number;
@@ -32,7 +32,7 @@ export interface Interview {
   websiteSummary: string | null;
 }
 
-export type MessageRole = "roald" | "user";
+export type MessageRole = "interviewer" | "user";
 export type MessageKind = "opening" | "reply" | "recap" | "answer";
 
 export interface InterviewMessage {
@@ -68,7 +68,7 @@ export interface Finding {
   url: string;
 }
 
-/** What Roald writes before an invitation goes out. */
+/** What we write before the interview. */
 export interface Preparation {
   findings: Finding[];
   opening: string;
@@ -105,7 +105,7 @@ export interface InterviewStore {
    */
   claimRecap(interviewId: string, gapMs: number): Promise<boolean>;
   /**
-   * Takes the reply lock. False when Roald is already writing a reply for
+   * Takes the reply lock. False when the interviewer is already writing a reply for
    * this interview (another tab, a double submit).
    */
   claimReply(interviewId: string, holdMs: number): Promise<boolean>;
@@ -152,7 +152,7 @@ export interface InterviewStore {
     summary: string | null
   ): Promise<boolean>;
   /**
-   * Starts from what was prepared for the invitation (the opening message is
+   * Starts from what was prepared for them (the opening message is
    * already there), or else enqueues the website read.
    */
   startInterview(

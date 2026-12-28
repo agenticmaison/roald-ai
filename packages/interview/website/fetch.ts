@@ -39,7 +39,7 @@ export interface FetchedPage {
 }
 
 const USER_AGENT =
-  "Mozilla/5.0 (compatible; RoaldBot/1.0; reads a business website before an interview)";
+  "Mozilla/5.0 (compatible; AgenticMaisonBot/1.0; reads a business website before an interview)";
 
 /** A DNS lookup that refuses any non-public address. */
 export const guardedLookup =
@@ -123,7 +123,7 @@ const requestOnce = (
           "User-Agent": USER_AGENT,
           Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
           "Accept-Encoding": "gzip, deflate, br",
-          "Accept-Language": "en,zh-HK;q=0.8,zh;q=0.7",
+          "Accept-Language": "en,zh;q=0.8",
         },
         lookup: guardedLookup(opts.devAllowHosts),
         timeout: opts.timeoutMs,

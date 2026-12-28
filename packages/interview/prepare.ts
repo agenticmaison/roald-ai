@@ -9,13 +9,13 @@ import { z } from "zod";
 import {
   type BusinessFacts,
   businessLines,
-  HOW_ROALD_ASKS,
+  HOW_WE_ASK,
   type InterviewLocale,
   LANGUAGE_RULE,
   NO_GUESSED_NUMBERS,
   NO_WEBSITE_SUMMARY,
   openingBrief,
-  WHAT_ROALD_COVERS,
+  WHAT_WE_COVER,
   WHO,
 } from "./prompt";
 import type { PreparationStore } from "./types";
@@ -47,7 +47,7 @@ export const preparationSchema = z.strictObject({
     z.strictObject({
       topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]),
       question: z.string(),
-      // What the answer tells Roald.
+      // What the answer tells the interviewer.
       why: z.string(),
     })
   ),
@@ -101,8 +101,8 @@ export const buildPreparationMessages = (input: {
     role: "system",
     content: [
       `${WHO} This is your preparation before the interview, which takes 30 to 45 minutes.`,
-      `## What you cover\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
-      `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
+      `## What you cover\n${WHAT_WE_COVER.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
+      `## How you ask\n${HOW_WE_ASK.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
       [
         "## What to write",
         `opening: your opening message, as the user will read it. ${openingBrief(input.business)} Use only the website and the known facts here, not the search results: they may be about another business. Any "The website doesn't say:" lines in the website summary are only for writing questions — never mention them in opening. Plain text, no headings, no lists, no emoji. ${LANGUAGE_RULE[input.locale]}`,
@@ -122,10 +122,10 @@ export const buildPreparationMessages = (input: {
   },
 ];
 
-// What the model wrote can't add headings of its own to Roald's prompt.
+// What the model wrote can't add headings of its own to the interviewer's prompt.
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** The bank as the operator edits it and Roald reads it: plain text. */
+/** The bank as the operator edits it and the interviewer reads it: plain text. */
 export const formatQuestionBank = (questions: Written["questions"]): string =>
   (Object.keys(TOPICS) as Topic[])
     .flatMap((topic) => {

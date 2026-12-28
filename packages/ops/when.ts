@@ -1,6 +1,6 @@
 // Dates and times as the admin pages write them, in Sean's time zone.
 
-const ZONE = "Asia/Hong_Kong";
+const ZONE = "Asia/Taipei";
 /** Ahead of UTC, all year: the zone has no summer time. */
 const ZONE_HOURS = 8;
 const DAY_MS = 24 * 60 * 60 * 1000;

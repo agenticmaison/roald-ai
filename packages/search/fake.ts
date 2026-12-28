@@ -27,7 +27,7 @@ export const CANNED: Canned[] = [
     results: [
       doc(
         "https://example.com/kitchen-suppliers",
-        "Kitchen equipment suppliers in Hong Kong",
+        "Kitchen equipment suppliers for restaurants",
         "Suppliers to restaurants take most orders by phone and WhatsApp."
       ),
     ],

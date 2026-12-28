@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { upload } from "@repo/proposals/fixtures";
@@ -19,9 +18,8 @@ import { createAccount, emails, PASSWORD, typeNumber } from "./helpers";
 // Screenshots go to e2e/.output/shots.
 
 const SHOTS = "e2e/.output/shots";
-const INVITE_LINK = /http\S+\/invite\?token=\S+/;
 const OPENING =
-  /Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong\./;
+  /Acme Trading supplies commercial kitchen equipment to restaurants\./;
 const PROPOSALS = /\/proposals$/;
 const SIGN_IN = /\/sign-in$/;
 // Hides the Next.js dev indicator in screenshots.
@@ -37,13 +35,6 @@ test.afterAll(async () => {
   await db.query("DELETE FROM access_codes WHERE code = $1", [CODE]);
   await db.end();
 });
-
-/** Opens an invitation link, sets the password and goes in. */
-const accept = async (page: Page, link: string) => {
-  await page.goto(link);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Continue" }).click();
-};
 
 const ANSWER_BOX = /Your answer|你的回答/;
 
@@ -130,22 +121,15 @@ test("from an invite code to three proposals", async ({ browser, page }) => {
   await db.query("DELETE FROM interviews WHERE website_host = $1", [HOST]);
   const email = `e2e-${Date.now()}@example.com`;
 
-  // The operator, an address in OPERATOR_EMAILS, gets in with the script's link.
+  // The operator, an address in OPERATOR_EMAILS, joins like anyone else.
+  await db.query("DELETE FROM attempts");
   await db.query('DELETE FROM "user" WHERE email = $1', [E2E.operatorEmail]);
-  const printed = execFileSync(
-    "node",
-    ["../../packages/ops/scripts/invite-operator.ts", E2E.operatorEmail],
-    {
-      encoding: "utf8",
-      env: { ...process.env, NEXT_PUBLIC_APP_URL: E2E.appUrl },
-    }
-  );
   const opsContext = await browser.newContext({
     baseURL: E2E.appUrl,
     viewport: { width: 1440, height: 1000 },
   });
   const ops = await opsContext.newPage();
-  await accept(ops, printed.match(INVITE_LINK)?.[0] as string);
+  await typeNumber(ops, await createAccount(ops, E2E.operatorEmail));
   await ops.waitForURL("**/ops");
 
   // Nobody gets in without signing in, or around the confirmed address.
@@ -159,7 +143,6 @@ test("from an invite code to three proposals", async ({ browser, page }) => {
 
   // They join with a code and tell us their website. Their questions are
   // prepared from it and from a search, and an email says so.
-  await db.query("DELETE FROM attempts");
   await db.query(
     "INSERT INTO access_codes (code, max_uses, created_by) VALUES ($1, 1, $2)",
     [CODE, E2E.operatorEmail]
@@ -202,7 +185,7 @@ test("from an invite code to three proposals", async ({ browser, page }) => {
     style: HIDE_DEV,
   });
 
-  // The mandate, then the number in Traditional Chinese: Roald mirrors it.
+  // The mandate, then the number in Traditional Chinese: the interviewer mirrors it.
   await answer(
     page,
     "Orders that come in on WhatsApp get lost before they reach the warehouse."
@@ -522,7 +505,7 @@ test("from an invite code to three proposals", async ({ browser, page }) => {
     `SELECT status, completed_at, needs_whatsapp_or_wechat, coverage, active_seconds,
             (SELECT count(*)::int FROM interview_messages WHERE interview_id = i.id) AS messages,
             (SELECT count(*)::int FROM interview_messages WHERE interview_id = i.id AND kind = 'recap') AS recaps,
-            (SELECT count(*)::int FROM interview_messages WHERE interview_id = i.id AND role = 'roald' AND model_usage_id IS NULL) AS unlinked
+            (SELECT count(*)::int FROM interview_messages WHERE interview_id = i.id AND role = 'interviewer' AND model_usage_id IS NULL) AS unlinked
        FROM interviews i WHERE id = $1`,
     [interviewId]
   );

@@ -13,7 +13,7 @@ export const givenAnswers = (
   const answers: GivenAnswer[] = [];
   let question = "";
   for (const message of messages) {
-    if (message.role === "roald") {
+    if (message.role === "interviewer") {
       question = message.content;
     } else {
       answers.push({ answer: message.content, id: message.id, question });

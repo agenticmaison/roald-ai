@@ -1,4 +1,4 @@
-# Roald
+# Agentic Maison app
 
 All agent instructions, coding guidelines (including Ponytail), repo layout, commands, and working rules live in [AGENTS.md](AGENTS.md).
 

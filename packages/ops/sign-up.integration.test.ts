@@ -49,7 +49,7 @@ const PASSWORD = "correct horse battery";
 const OTHER = "someone else's password";
 
 describe.skipIf(!isLocal)("sign-up against local Postgres", () => {
-  const name = `roald_test_${randomBytes(4).toString("hex")}`;
+  const name = `maison_test_${randomBytes(4).toString("hex")}`;
   const admin = new Client({ connectionString: url });
   let pool: Pool;
   let signUp: typeof import("@repo/auth/sign-up");

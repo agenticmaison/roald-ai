@@ -50,7 +50,7 @@ const json = (body: unknown, status = 200): Response =>
 
 const notFound = () => json({ error: "not_found" }, 404);
 
-// Only application/json: a page on another origin (roald.ai included) can't
+// Only application/json: a page on another origin (our public site included) can't
 // send that with the operator's cookies without a CORS preflight, which these
 // routes never answer.
 const readJson = async (request: Request): Promise<unknown> => {

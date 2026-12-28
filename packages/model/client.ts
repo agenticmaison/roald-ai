@@ -264,7 +264,7 @@ export const createModelClient = (deps: ModelClientDeps) => {
           headers: {
             Authorization: `Bearer ${deps.apiKey}`,
             "Content-Type": "application/json",
-            "X-Title": "Roald",
+            "X-Title": "Agentic Maison",
           },
           body: JSON.stringify(body),
           signal,

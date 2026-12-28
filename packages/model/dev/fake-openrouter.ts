@@ -7,13 +7,13 @@
 // Then point the app at it in apps/app/.env.local:
 //   OPENROUTER_API_KEY="sk-or-dev-fake"
 //   OPENROUTER_BASE_URL="http://127.0.0.1:4010/api/v1"
-//   MODEL_INTERVIEW="fakemaker/roald-dev" (and the other MODEL_* purposes)
+//   MODEL_INTERVIEW="fakemaker/dev" (and the other MODEL_* purposes)
 //
 // POST /api/v1/chat/completions, OpenAI-compatible, with SSE streaming and a
 // usage chunk. It echoes the requested model as the served model, so the
 // model layer's served-model check passes. Replies are scripted and
 // deterministic:
-//   - Roald's turns: an opening based on the website summary in the system
+//   - The interviewer's turns: an opening based on the website summary in the system
 //     prompt, then one question per turn, walking the interview in order:
 //     mandate, number, test, workflow, decisions, systems, sweep, playback.
 //     In Traditional Chinese when the latest user message is Chinese or the
@@ -21,7 +21,7 @@
 //   - Structured output (response_format json_schema): JSON generated from
 //     the schema. For the interview record, coverage follows the number of
 //     user answers so far (all five after eight answers).
-//   - A Roald turn whose latest user message contains "#fail" gets HTTP 500
+//   - An interviewer's turn whose latest user message contains "#fail" gets HTTP 500
 //     the first two times (the model layer retries once), so the chat shows
 //     its error and retry. Structured calls are never failed.
 
@@ -79,7 +79,7 @@ const between = (text: string, start: string, end: string): string | null => {
   return text.slice(from + start.length, to === -1 ? undefined : to).trim();
 };
 
-// ---------------------------------------------------------------- Roald's turns
+// ---------------------------------------------------------------- The interviewer's turns
 
 const EN_QUESTIONS = [
   "Thanks. Let me pin a number so I can size things properly. Roughly what is the business's annual revenue? If you'd rather not say, a number you run on, such as orders per week, works too. My guess from the site is a small team, so somewhere under HK$20M?",
@@ -140,7 +140,7 @@ const LINES = {
   },
 };
 
-const roaldReply = (messages: Message[]): string => {
+const interviewerReply = (messages: Message[]): string => {
   const system = messages.find((m) => m.role === "system")?.content ?? "";
   const userTurns = messages.filter(
     (m) => m.role === "user" && !m.content.startsWith("(The user has")
@@ -444,7 +444,7 @@ const handle = async (request: IncomingMessage, response: ServerResponse) => {
 
   const reply = body.response_format
     ? structuredReply(body)
-    : roaldReply(messages);
+    : interviewerReply(messages);
   const id = `gen-fake-${Date.now()}`;
 
   if (!body.stream) {

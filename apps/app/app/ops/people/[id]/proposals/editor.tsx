@@ -216,9 +216,7 @@ export const Editor = ({
                           })
                         }
                         value={
-                          fullPrice === 0
-                            ? ""
-                            : fullPrice.toLocaleString("en-HK")
+                          fullPrice === 0 ? "" : fullPrice.toLocaleString("en")
                         }
                       />
                     </label>
