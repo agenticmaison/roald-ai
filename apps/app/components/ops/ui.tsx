@@ -5,7 +5,6 @@ import { formatHkd } from "@repo/scope";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
-import { Page } from "@/components/page";
 
 // The operator screens' building blocks: dense, desktop-first, in the
 // Agentic Maison look. English only: only Sean uses these screens (see CLAUDE.md).
@@ -15,51 +14,37 @@ export const opsMetadata = (title: string): Metadata => ({
   robots: { index: false, follow: false },
 });
 
-const NAV = [
-  { href: "/ops", label: "Pipeline" },
-  { href: "/ops/usage", label: "Usage" },
-] as const;
-
-interface ShellProperties {
-  readonly children: ReactNode;
-  readonly current: (typeof NAV)[number]["href"];
-  readonly label?: string;
-  readonly title: string;
-}
-
-/** Every operator page: the ops nav, the title, then the content. */
-export const OpsShell = ({
+/** The way back, above a page's title. */
+export const BackLink = ({
   children,
-  current,
-  label,
-  title,
-}: ShellProperties) => (
-  <Page className="gap-8 pt-6 pb-16">
-    <nav aria-label="Operator" className="border-foreground border-y-2">
-      <ul className="flex flex-wrap gap-x-6 gap-y-1 py-2">
-        <li className="font-bold text-sm">Ops</li>
-        {NAV.map((item) => (
-          <li key={item.href}>
-            <Link
-              aria-current={item.href === current ? "page" : undefined}
-              className="text-sm underline-offset-4 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2"
-              href={item.href}
-            >
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-    <div className="flex flex-col gap-2">
-      {label ? <span className="text-sm">{label}</span> : null}
-      <DisplayHeading className="break-words" size="section">
-        {title}
-      </DisplayHeading>
-    </div>
+  href,
+}: {
+  readonly children: ReactNode;
+  readonly href: string;
+}) => (
+  <Link
+    className="-mt-3.5 mb-2.5 inline-flex min-h-11 items-center gap-3 self-start decoration-2 underline-offset-6 hover:underline"
+    href={href}
+  >
+    <svg aria-hidden="true" height="14" viewBox="0 0 9 14" width="9">
+      <path
+        d="M7.5 1.5 2 7l5.5 5.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
     {children}
-  </Page>
+  </Link>
 );
+
+export const OpsHeading = ({ children }: { readonly children: ReactNode }) => (
+  <DisplayHeading className="break-words text-[2.5rem]/[1.05] lg:text-[4rem]/[1.05] lg:tracking-[-0.04em]">
+    {children}
+  </DisplayHeading>
+);
+
+export const SECTION_TITLE = "font-[650] text-xl tracking-[-0.025em]";
 
 export const Section = ({
   children,
@@ -88,33 +73,6 @@ export const Section = ({
     </div>
     {children}
   </section>
-);
-
-export const Stat = ({
-  label,
-  value,
-  note,
-  testId,
-}: {
-  readonly label: string;
-  readonly note?: ReactNode;
-  readonly testId?: string;
-  readonly value: ReactNode;
-}) => (
-  <div
-    className="flex flex-col gap-1 border-border border-t pt-2"
-    data-testid={testId}
-  >
-    <dt className="text-muted-foreground text-sm">{label}</dt>
-    <dd className="text-2xl">{value}</dd>
-    {note ? <dd className="text-muted-foreground text-sm">{note}</dd> : null}
-  </div>
-);
-
-export const StatGrid = ({ children }: { readonly children: ReactNode }) => (
-  <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
-    {children}
-  </dl>
 );
 
 /** A table that scrolls sideways on a phone instead of squashing. */

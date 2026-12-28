@@ -25,6 +25,10 @@ export const parseOperatorEmails = (raw: string | undefined): Set<string> =>
       .filter(Boolean)
   );
 
+export const operatorEmails = (): string[] => [
+  ...parseOperatorEmails(keys().OPERATOR_EMAILS),
+];
+
 interface SessionLike {
   user: { email: string; emailVerified: boolean; id: string };
 }

@@ -35,6 +35,9 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: APP_URL,
+    // A step that can't be done fails here, instead of using up the test.
+    actionTimeout: 20_000,
+    navigationTimeout: 60_000,
     trace: "retain-on-failure",
     ...devices["Desktop Chrome"],
     // Optional: a Chromium already on this machine, instead of running

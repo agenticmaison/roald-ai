@@ -10,24 +10,11 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { TEXT_LINK } from "@/components/auth-shell";
 import { FormMessage } from "@/components/form-field";
-import { Table, Td, Th } from "@/components/ops/ui";
+import { SECTION_TITLE } from "@/components/ops/ui";
+import { sendOps, TRY_AGAIN } from "@/lib/ops-fetch";
+import { Cell, DashboardTable, HeadCell, NameCell } from "./table";
 
 type Code = Omit<AccessCode, "createdAt"> & { readonly created: string };
-
-const TRY_AGAIN = "That didn't work. Try again.";
-
-const send = async (method: "PATCH" | "POST", body: unknown) => {
-  try {
-    const response = await fetch("/api/ops/codes", {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    return response.status;
-  } catch {
-    return 0;
-  }
-};
 
 /** The shared invite codes: make one, turn it on or off, copy it. */
 export const InviteCodes = ({ codes }: { readonly codes: readonly Code[] }) => {
@@ -36,25 +23,25 @@ export const InviteCodes = ({ codes }: { readonly codes: readonly Code[] }) => {
   const [problem, setProblem] = useState<string | null>(null);
 
   const turn = async (code: string, active: boolean) => {
-    const status = await send("PATCH", { code, active });
+    const status = await sendOps("/api/ops/codes", { code, active }, "PATCH");
     setProblem(status === 200 ? null : TRY_AGAIN);
     router.refresh();
   };
 
   return (
-    <section aria-labelledby="codes-title" className="flex flex-col gap-3.5">
-      <div className="flex items-center justify-between gap-6">
-        <h2 className="font-semibold text-xl" id="codes-title">
+    <section aria-labelledby="codes-title" className="mt-9">
+      <div className="flex min-h-13 items-center justify-between gap-6">
+        <h2 className={SECTION_TITLE} id="codes-title">
           Invite codes
         </h2>
-        <button
+        <Button
           aria-expanded={open}
-          className={TEXT_LINK}
           onClick={() => setOpen(!open)}
           type="button"
+          variant="outline"
         >
           New code
-        </button>
+        </Button>
       </div>
       {open ? (
         <NewCode
@@ -67,42 +54,40 @@ export const InviteCodes = ({ codes }: { readonly codes: readonly Code[] }) => {
       ) : null}
       {problem ? <FormMessage tone="error">{problem}</FormMessage> : null}
       {codes.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="mt-3.5 text-muted-foreground">
           No codes yet. People need one to start an interview.
         </p>
       ) : (
-        <Table>
+        <DashboardTable columns={[464, 440, 180, 160, 100]}>
           <thead>
             <tr>
-              <Th scope="col">Code</Th>
-              <Th scope="col">Used</Th>
-              <Th scope="col">Created</Th>
-              <Th scope="col">Status</Th>
-              <Th scope="col">
+              <HeadCell>Code</HeadCell>
+              <HeadCell>Used</HeadCell>
+              <HeadCell>Created</HeadCell>
+              <HeadCell>Status</HeadCell>
+              <HeadCell>
                 <span className="sr-only">Copy</span>
-              </Th>
+              </HeadCell>
             </tr>
           </thead>
           <tbody>
             {codes.map((code) => (
               <tr key={code.code}>
-                <Td
+                <NameCell
                   className={cn(
-                    "whitespace-nowrap align-middle font-bold text-lg",
+                    "break-words font-bold text-[1.5rem] tracking-[0.01em]",
                     !code.active &&
-                      "font-medium text-muted-foreground line-through"
+                      "font-medium text-muted-foreground line-through decoration-2"
                   )}
                 >
                   {code.code}
-                </Td>
-                <Td className="whitespace-nowrap align-middle">
+                </NameCell>
+                <Cell>
                   {code.uses} of {code.maxUses} people
-                </Td>
-                <Td className="whitespace-nowrap align-middle">
-                  {code.created}
-                </Td>
-                <Td className="align-middle">
-                  <span className="flex min-h-11 items-center gap-3">
+                </Cell>
+                <Cell>{code.created}</Cell>
+                <Cell>
+                  <span className="flex min-h-11 items-center gap-3.5">
                     <Switch
                       aria-label={`${code.code} is on`}
                       checked={code.active}
@@ -110,14 +95,14 @@ export const InviteCodes = ({ codes }: { readonly codes: readonly Code[] }) => {
                     />
                     {code.active ? "On" : "Off"}
                   </span>
-                </Td>
-                <Td className="text-right align-middle">
+                </Cell>
+                <Cell className="text-right">
                   <CopyCode code={code.code} />
-                </Td>
+                </Cell>
               </tr>
             ))}
           </tbody>
-        </Table>
+        </DashboardTable>
       )}
     </section>
   );
@@ -155,8 +140,8 @@ const NewCode = ({
   const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setBusy(true);
-    const status = await send(
-      "POST",
+    const status = await sendOps(
+      "/api/ops/codes",
       Object.fromEntries(new FormData(event.currentTarget))
     );
     setBusy(false);
@@ -173,16 +158,16 @@ const NewCode = ({
 
   return (
     <form
-      className="flex flex-col gap-5 bg-card p-6 lg:flex-row lg:items-end"
+      className="mt-3.5 mb-8.5 grid items-end gap-5 bg-card p-6 lg:grid-cols-[30rem_18.75rem_auto_auto_1fr]"
       noValidate
       onSubmit={create}
     >
-      <div className="flex flex-1 flex-col gap-2">
+      <div className="flex flex-col gap-2">
         <Label htmlFor="new-code">Code</Label>
         <Input
           autoComplete="off"
           autoFocus
-          className="uppercase"
+          className="h-14 px-4 text-[1.25rem] uppercase"
           id="new-code"
           name="code"
           spellCheck={false}
@@ -191,19 +176,28 @@ const NewCode = ({
       <div className="flex flex-col gap-2">
         <Label htmlFor="new-code-uses">How many people can use it</Label>
         <Input
+          className="h-14 px-4 text-[1.25rem]"
           defaultValue="20"
           id="new-code-uses"
           inputMode="numeric"
           name="maxUses"
         />
       </div>
-      <Button disabled={busy} size="lg" type="submit">
+      <Button className="h-14 px-7" disabled={busy} type="submit">
         Create code
       </Button>
-      <button className={TEXT_LINK} onClick={onClose} type="button">
+      <button
+        className={cn(TEXT_LINK, "h-14 px-2")}
+        onClick={onClose}
+        type="button"
+      >
         Cancel
       </button>
-      {problem ? <FormMessage tone="error">{problem}</FormMessage> : null}
+      {problem ? (
+        <div className="lg:col-span-full">
+          <FormMessage tone="error">{problem}</FormMessage>
+        </div>
+      ) : null}
     </form>
   );
 };

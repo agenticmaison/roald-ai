@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import pg from "pg";
 import { E2E } from "../playwright.config";
+import { createAccount, emails, PASSWORD, typeNumber } from "./helpers";
 
 // The whole interview against the dev server, the fake model server and a
-// local business website: the operator invites someone from the waitlist,
-// Roald prepares from the website and a search, the operator edits the opening
-// and sends; the person sets a password and lands on that opening;
+// local business website: someone joins with an invite code, their questions
+// are prepared from the website and a search, and they land on the opening;
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
 // then synthesis (fake model, SEARCH_FAKE=1): held until the operator sends
@@ -16,8 +16,8 @@ import { E2E } from "../playwright.config";
 // and replaced, the others kept at their prices; then one objected to with
 // nothing workable to replace it, so the round keeps two options and says
 // why), choosing a build and its deposit invoice, and the options-ready
-// emails in the server log; then Sean's review screen (/ops): a 404 for the
-// user, the interview in full for the operator, a price review, invoiced
+// emails in the server log; then Sean's screens (/ops): a 404 for the user, the
+// person's page and transcript, the interview in full for the operator, a price review, invoiced
 // and paid marks, and the gate at 1 of 10. Screenshots go to
 // docs/interview/, docs/synthesis/ and docs/ops/.
 
@@ -26,38 +26,22 @@ const SYNTH_SHOTS = "../../docs/synthesis";
 const OPS_SHOTS = "../../docs/ops";
 const HTTPS = /^https:\/\//;
 const INVITE_LINK = /http\S+\/invite\?token=\S+/;
-const INVITE_PAGE = /\/ops\/invites\/(?!new)/;
 const OPENING =
   /Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong\./;
 const SIGN_IN = /\/sign-in$/;
 // Hides the Next.js dev indicator in screenshots.
 const HIDE_DEV = "nextjs-portal { display: none !important; }";
 const HOST = "acme-trading.localhost";
-const PASSWORD = "correct horse battery";
+const CODE = `E2E-IV-${Date.now()}`;
 
 process.loadEnvFile(".env.local");
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 
 test.afterAll(async () => {
+  await db.query("DELETE FROM access_code_uses WHERE code = $1", [CODE]);
+  await db.query("DELETE FROM access_codes WHERE code = $1", [CODE]);
   await db.end();
 });
-
-const devLines = (): { kind: string; url: string }[] =>
-  readFileSync(E2E.serverLog, "utf8")
-    .split("\n")
-    .filter((line) => line.includes('"email.dev_link"'))
-    .map(
-      (line) =>
-        JSON.parse(line.slice(line.indexOf("{"))) as {
-          kind: string;
-          url: string;
-        }
-    );
-
-const inviteLinks = (): string[] =>
-  devLines()
-    .filter((line) => line.kind === "invite")
-    .map((line) => line.url);
 
 /** Opens an invitation link, sets the password and goes in. */
 const accept = async (page: Page, link: string) => {
@@ -145,7 +129,7 @@ const signIn = async (browser: Browser, email: string, mobile: boolean) => {
   return page;
 };
 
-test("an interview from invitation to a chosen build", async ({
+test("an interview from an invite code to a chosen build", async ({
   browser,
   page,
 }) => {
@@ -172,58 +156,7 @@ test("an interview from invitation to a chosen build", async ({
   await accept(ops, printed.match(INVITE_LINK)?.[0] as string);
   await ops.waitForURL("**/ops");
 
-  // Someone on the waitlist: open from the unified pipeline, then invite.
-  await db.query(
-    "INSERT INTO waitlist (email, locale, website) VALUES ($1, 'en', $2)",
-    [email, E2E.siteUrl]
-  );
-  await ops.goto("/ops");
-  const waiting = ops.getByTestId("pipeline-row").filter({ hasText: email });
-  await expect(waiting).toContainText("Requested");
-  await waiting.getByRole("link", { name: email }).click();
-  await ops.waitForURL("**/ops/waitlist/*");
-  await ops.getByRole("link", { name: "Invite" }).click();
-  await ops.waitForURL("**/ops/invites/new?from=*");
-  await expect(ops.getByLabel("Email")).toHaveValue(email);
-  await expect(ops.getByLabel("Business website")).toHaveValue(E2E.siteUrl);
-  const inviteBtn = ops.getByRole("button", { name: "Invite" });
-  await inviteBtn.click();
-  await expect(ops.getByText("Fill this in.")).toBeVisible();
-  await ops.getByLabel("Business name").fill("Acme Trading");
-  await ops.getByLabel("Team size").selectOption("6-20");
-  await ops.getByLabel("Their role").selectOption("owner");
-  await inviteBtn.click();
-
-  // Roald prepares from the website and search, then automatically emails the invite.
-  await ops.waitForURL((url) => INVITE_PAGE.test(url.pathname));
-  await expect(ops.getByTestId("opening")).toContainText(OPENING, {
-    timeout: 30_000,
-  });
-  await expect(ops.getByTestId("findings")).toContainText(
-    "Kitchen equipment suppliers in Hong Kong"
-  );
-  await expect.poll(() => inviteLinks().length, { timeout: 30_000 }).toBe(1);
-  await ops.screenshot({
-    path: `${OPS_SHOTS}/invite-desktop.png`,
-    fullPage: true,
-    style: HIDE_DEV,
-  });
-  // Optional edit before the interview starts still works via the collapsible form.
-  await ops.getByText("View or edit opening & question bank").click();
-  // By name: the section above has the same id, so the label misses the field.
-  const openingBox = ops.locator('textarea[name="opening"]');
-  await openingBox.fill(`${await openingBox.inputValue()} Take your time.`);
-  const bankBox = ops.getByRole("textbox", { name: "Question bank" });
-  await bankBox.fill(`${await bankBox.inputValue()}\n- Who covers sick days?`);
-  await ops.getByRole("button", { name: "Save and send again" }).click();
-  await expect(ops.getByText("Sent.")).toBeVisible();
-  await expect.poll(() => inviteLinks().length).toBe(2);
-  const [firstLink, link] = inviteLinks() as [string, string];
-  await ops.goto("/ops");
-  const invited = ops.getByTestId("pipeline-row").filter({ hasText: email });
-  await expect(invited).toContainText("Invited");
-
-  // Nobody gets in without it, and nobody can make their own account.
+  // Nobody gets in without signing in, or around the confirmed address.
   await page.goto("/interview");
   await expect(page).toHaveURL(SIGN_IN);
   const signUp = await page.request.post("/api/auth/sign-up/email", {
@@ -232,26 +165,37 @@ test("an interview from invitation to a chosen build", async ({
   });
   expect(signUp.status()).toBe(400);
 
-  await page.goto(link);
-  await expectAligned(page, false, page.locator("h1"));
-  await expect(page.getByText(email)).toBeVisible();
-  await page.screenshot({
-    path: `${SHOTS}/invite-desktop.png`,
-    style: HIDE_DEV,
-  });
-  await accept(page, link);
+  // They join with a code and tell us their website. Their questions are
+  // prepared from it and from a search, and an email says so.
+  await db.query("DELETE FROM attempts");
+  await db.query(
+    "INSERT INTO access_codes (code, max_uses, created_by) VALUES ($1, 1, $2)",
+    [CODE, E2E.operatorEmail]
+  );
+  const told = emails("questions").length;
+  await typeNumber(page, await createAccount(page, email));
+  await page.waitForURL("**/code");
+  await page.getByLabel("Invite code").fill(CODE);
+  await page.getByRole("button", { name: "Start now" }).click();
+  await page.waitForURL("**/business");
+  await page.getByLabel("Business name").fill("Acme Trading");
+  await page.getByLabel("Website", { exact: true }).fill(E2E.siteUrl);
+  await page.getByLabel("Your role").selectOption("owner");
+  await page.getByLabel("Team size").selectOption("6-20");
+  await page.getByRole("button", { name: "Prepare my questions" }).click();
+  await expect
+    .poll(() => emails("questions").length, { timeout: 30_000 })
+    .toBe(told + 1);
+  await ops.goto("/ops");
+  const row = ops.getByTestId("person-row").filter({ hasText: "Acme Trading" });
+  await expect(row).toContainText("Questions ready");
 
-  // Straight into the interview: Roald's edited opening is already there.
+  // The page they are waiting on lets them start when the questions are there.
+  await page.getByRole("button", { name: "Start the interview" }).click();
   await page.waitForURL("**/interview");
   await expect(question(page)).toContainText(OPENING);
-  await expect(question(page)).toContainText("Take your time.");
-  // Setting the password used up every link sent to them.
-  await page.goto(firstLink);
-  await expect(
-    page.getByRole("heading", { name: "This invitation doesn't work any more" })
-  ).toBeVisible();
   await ops.reload();
-  await expect(invited).toContainText("Interviewing");
+  await expect(row).toContainText("Interviewing");
   // Home leads back to it, and there is nothing to read back yet.
   await page.goto("/");
   await page.waitForURL("**/interview");
@@ -383,8 +327,7 @@ test("an interview from invitation to a chosen build", async ({
 
   // Finished proposals wait for the operator: no email, and nothing for the
   // customer to open, until "Send proposals".
-  const readyEmails = () =>
-    devLines().filter((line) => line.kind === "options_ready");
+  const readyEmails = () => emails("options_ready");
   const sendRound = async (round: number) => {
     const send = ops.getByRole("button", { name: "Send proposals" });
     await expect(async () => {
@@ -671,7 +614,7 @@ test("an interview from invitation to a chosen build", async ({
     status: "complete",
     needs_whatsapp_or_wechat: true,
     recaps: 1,
-    // The opening: prepared before the interview and edited by the operator.
+    // The opening: prepared before the interview.
     unlinked: 1,
     messages: 18,
   });
@@ -759,20 +702,23 @@ test("an interview from invitation to a chosen build", async ({
 
   // The user who just chose a build is not an operator: every /ops page
   // and route is a plain 404.
+  const { rows: accounts } = await db.query<{ user_id: string }>(
+    "SELECT user_id FROM interviews WHERE id = $1",
+    [interviewId]
+  );
+  const userId = accounts[0]?.user_id;
   for (const path of [
     "/ops",
-    "/ops/invites/new",
     `/ops/interviews/${interviewId}`,
-    "/ops/usage",
+    `/ops/people/${userId}`,
   ]) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
   }
   for (const path of [
-    "/api/ops/invites",
-    "/api/ops/invites/prepare",
-    "/api/ops/invites/preparation",
-    "/api/ops/invites/send",
+    "/api/ops/people/code",
+    "/api/ops/people/prepare",
+    "/api/ops/people/questions",
     "/api/ops/choice",
     "/api/ops/price-review",
     "/api/ops/synthesis/retry",
@@ -788,12 +734,38 @@ test("an interview from invitation to a chosen build", async ({
     expect(response.status(), path).toBe(404);
   }
 
-  // The interview, from the unified pipeline (currently For Review).
+  const transcript = `/api/ops/people/${userId}/transcript`;
+  expect((await page.request.get(transcript)).status()).toBe(404);
+
+  // Their page: the whole interview, and the same as a file.
   await ops.goto("/ops");
-  const row = ops.getByTestId("pipeline-row").filter({ hasText: email });
-  await expect(row).toContainText("Acme Trading");
-  await expect(row).toContainText("For Review");
-  await row.getByRole("link", { name: email }).click();
+  await expect(row).toContainText("Proposals sent");
+  await expectAligned(ops, true);
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/dashboard-desktop.png`,
+    fullPage: true,
+    style: HIDE_DEV,
+  });
+  await row.getByRole("link").click();
+  await ops.waitForURL(`**/ops/people/${userId}`);
+  await expect(ops.getByRole("complementary")).toContainText(email);
+  await expect(
+    ops.getByRole("region", { name: "Interview" }).getByRole("listitem")
+  ).toHaveCount(8);
+  await ops.screenshot({
+    path: `${OPS_SHOTS}/person-desktop.png`,
+    style: HIDE_DEV,
+  });
+  const downloading = ops.waitForEvent("download");
+  await ops.getByRole("link", { name: "Download transcript" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe("acme-trading-interview.txt");
+  expect(readFileSync(await download.path(), "utf8")).toContain(
+    "Orders that come in on WhatsApp get lost"
+  );
+
+  // The proposals are still on the older review page.
+  await ops.getByRole("link", { name: "Open the proposals" }).click();
   await ops.waitForURL(`**/ops/interviews/${interviewId}`);
   await expect(ops.getByTestId("interview-facts")).toContainText(email);
   await expect(ops.getByTestId("transcript")).toContainText(
@@ -925,32 +897,6 @@ test("an interview from invitation to a chosen build", async ({
     data: { optionId: chosenOption.option_id },
   });
   expect(locked.status()).toBeGreaterThanOrEqual(400);
-
-  // The unified pipeline now shows Paid.
-  await ops.goto("/ops");
-  const paidRow = ops.getByTestId("pipeline-row").filter({ hasText: email });
-  await expect(paidRow).toContainText("Paid");
-  await expectAligned(ops, true);
-  await ops.screenshot({
-    path: `${OPS_SHOTS}/dashboard-desktop.png`,
-    fullPage: true,
-    style: HIDE_DEV,
-  });
-  await ops.setViewportSize({ width: 375, height: 812 });
-  await ops.screenshot({
-    path: `${OPS_SHOTS}/dashboard-phone.png`,
-    style: HIDE_DEV,
-  });
-  await ops.setViewportSize({ width: 1440, height: 1000 });
-
-  await ops.goto("/ops/usage");
-  await expect(ops.getByTestId("per-interview")).toContainText(HOST);
-  await expect(ops.getByTestId("model-purpose")).toContainText("synthesis");
-  await ops.screenshot({
-    path: `${OPS_SHOTS}/usage-desktop.png`,
-    fullPage: true,
-    style: HIDE_DEV,
-  });
 
   // Operator views are logged as JSON lines with ids only.
   const opsLines = readFileSync(E2E.serverLog, "utf8")

@@ -577,6 +577,20 @@
       "more": "You can stop at any point and come back on any device.",
       "action": "Start the interview",
       "footer": "You’re getting this email because you asked us to prepare an interview."
+    },
+    "code": {
+      "heading": "Your invite code",
+      "body": "Your invite code is {code}. It lets you start your interview straight away.",
+      "account": {
+        "more": "Sign in and enter it. We’ll then prepare your questions.",
+        "action": "Enter the code",
+        "footer": "You’re getting this email because you created an account with Agentic Maison."
+      },
+      "waitlist": {
+        "more": "Create an account with this email address, then enter it.",
+        "action": "Create your account",
+        "footer": "You’re getting this email because you joined our waitlist."
+      }
     }
   },
   "errors": {

@@ -31,17 +31,17 @@ Roald is a web app for business owners and department heads in Hong Kong.
 **Scope:**
 - Public landing page (`apps/web`) with waitlist form (no prices on the page).
 - Sign-up in the app with an emailed number and a shared invite code; without a code, a request for a call.
-- Operator-created invitations with pre-invite research & editable opening message + question bank (`/ops/invites`).
+- Research on the business before the interview, for the opening message and the question bank.
 - Bilingual text interview with Roald (`apps/app`), resumable across days and devices.
 - Background synthesis pipeline with web research, feasibility gate, deterministic pricing formula, and up to 3 rescope rounds.
 - Options page (`/options`) with "Choose this build" (no in-app payment; Sean invoices the deposit manually).
-- Operator review and gate dashboard (`/ops`).
+- Operator dashboard and a page per person (`/ops`).
 
 **Stage 1 Gate:** Invite 5–10 Hong Kong business owners Sean knows. Target: **3 paid deposits out of 10 invited** (`GATE_INVITED = 10`, `GATE_TARGET = 3`). "Paid" means a chosen build is marked invoiced and its deposit marked paid in `/ops`. "Abandoned" means an unfinished interview with no activity for 7 days (`ABANDONED_AFTER_DAYS = 7`).
 
 **Stage 1 measurements:**
 - Review every transcript, synthesis round, and price against what the build would really cost Sean (`price_reviews` calibration log).
-- Measure real AI model + search cost per finished interview (`/ops/usage`).
+- Measure real AI model + search cost per person (`/ops`).
 - Count how many interviews surface a need that depends on WhatsApp or WeChat (`needs_whatsapp_or_wechat`).
 
 ### Stage 2 — Payment and review (post-gate)
@@ -73,8 +73,8 @@ Opens Roald to the public after Stage 1 passes its gate:
 
 1. **Waitlist (`apps/web`):** Visitor at `roald.ai/en-hk` or `roald.ai/zh-hk` submits their email to join the waitlist. New sign-ups receive a confirmation email and redirect to `/waitlist` (`"You've joined the waitlist."` / `"We'll contact you soon."`) with an optional details form (`"Help us learn more about your business"`: name, phone, website). Navbar has one **Sign in** button and a language switcher. No prices on the page.
    **Joining (`apps/app`, Sean 2026-12-28):** `/create-account` → `/confirm` (a 6-digit emailed number) → `/code`. With an invite code: `/business` (name, website or one sentence, role, team size), then we prepare the questions and email when they are ready. Without one: `/interest` (optional details; we email to arrange a call; a code can be entered later). Sean makes codes and turns them on and off in `/ops`.
-2. **Invite & automatic preparation (`/ops`):** Sean manages all people in one unified `/ops` pipeline table (statuses: `Requested`, `Preparing`, `Prep Failed`, `Send Failed`, `Invited`, `Interviewing`, `Synthesizing`, `Synthesis Failed`, `Ready to send`, `Scoping`, `For Review`, `Invoiced`, `Paid`). Clicking **Invite** creates the account, runs `prepare_invite` (SSRF-guarded website read + Parallel web search for opening message and question bank), and automatically emails the 7-day `/invite` link once preparation finishes. Detail pages (`/ops/waitlist/[id]`, `/ops/invites/[userId]`, `/ops/interviews/[id]`) hold full details and actions.
-3. **Invite redemption (`/invite`):** The 7-day link (a Better Auth password-reset token) lets the user set a password, verifies their email, burns all invite tokens, and drops them straight into `/interview` with Roald's prepared opening already waiting. ("Forgot password?" sends nothing before an invite has gone out.)
+2. **The admin area (`/ops`, Sean's design, 2026-12-28):** The dashboard holds the invite codes and everyone in two groups: "Needs you" (needs proposals, ready to send, wants a call, couldn't prepare questions, email didn't go out) and "In progress". Proposals are due at 6 pm on the second working day after someone finishes. `/ops/people/[id]` shows one person: where they are, what Sean can do now (email the code after a call, prepare again with or without the website), the interview with a transcript download, their details and what they have cost. Sean no longer creates invitations or edits the questions.
+3. **Older invitations (`/invite`):** Links sent before people could join by themselves still work: the 7-day link (a Better Auth password-reset token) lets the user set a password, verifies their email, burns all invite tokens, and drops them straight into `/interview` with Roald's prepared opening already waiting. ("Forgot password?" sends nothing before an invite has gone out.)
 4. **Interview (`/interview`):** One question on screen at a time with one answer box (Sean's design, 2026-12-28). The next question appears when it is written and saved; the ring shows how many of the 5 topics are done; earlier answers can be read back; resumable with a short recap on return; active-time heartbeats. The interviewer has no name and speaks as "we". One free interview per business (keyed by normalised `website_host`).
 5. **Our review (`/interview/done`):** Thanks the user and says the proposals come within 2 working days. Finished proposals are held until Sean presses **Send proposals** on `/ops/interviews/[id]`; only then does the user get the email (in their locale) and see them (Sean, 2026-12-28).
 6. **Options & rescoping (`/options`, `/options/rescope`):** Lists 3 options (each solving a different problem, Roald's pick selected by default) beside the selected scope on desktop (below on mobile). User can click **Choose this build** (Stage 1: notifies/records choice for manual deposit invoicing) or **Not right? Tell Roald** (asks one follow-up and runs a new round; 3 rounds free).
