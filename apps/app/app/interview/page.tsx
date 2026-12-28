@@ -1,4 +1,3 @@
-import { getBusinessForOwner } from "@repo/auth/businesses";
 import { requireSession } from "@repo/auth/session";
 import { interviewState } from "@repo/interview/routes";
 import { interviewModel, interviewStore } from "@repo/interview/server";
@@ -8,7 +7,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getTranslations } from "next-intl/server";
-import { InterviewChat } from "./interview-chat";
+import { InterviewScreen } from "./interview-screen";
 
 // Signed-in, never cached (engineering conventions).
 export const dynamic = "force-dynamic";
@@ -31,8 +30,6 @@ const InterviewPage = async () => {
   if (interview.status === "complete") {
     redirect("/interview/done");
   }
-  const business = await getBusinessForOwner(session.user.id);
-  const t = await getTranslations("app.interview");
   const state = await interviewState(interview, store);
 
   // A record update that failed earlier is retried when the user comes back.
@@ -47,18 +44,8 @@ const InterviewPage = async () => {
     Date.now() - interview.lastActiveAt.getTime() > RECAP_GAP_MS;
 
   return (
-    <main className="flex h-[calc(100dvh-var(--navbar-height))] w-full flex-col overflow-hidden">
-      <div className="shrink-0 border-border border-b">
-        <div className="mx-auto flex w-full max-w-3xl items-baseline justify-between gap-4 px-5 py-3 sm:px-8">
-          <h1 className="text-foreground text-sm">
-            {business?.name ?? t("title")}
-          </h1>
-          <p className="hidden text-muted-foreground text-xs sm:block">
-            {t("savedNote")}
-          </p>
-        </div>
-      </div>
-      <InterviewChat initial={state} recapDue={recapDue} />
+    <main>
+      <InterviewScreen initial={state} recapDue={recapDue} />
     </main>
   );
 };

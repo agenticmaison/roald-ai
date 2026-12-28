@@ -76,6 +76,9 @@ export interface Preparation {
   websiteSummary: string | null;
 }
 
+/** What the preparation is doing, in order. */
+export type PreparationStep = "reading" | "searching" | "writing";
+
 export interface PreparationStore {
   /** The business to prepare for, or null when there is nothing to prepare. */
   getPreparing(userId: string): Promise<{
@@ -87,6 +90,8 @@ export interface PreparationStore {
     userId: string,
     preparation: Preparation | null
   ): Promise<boolean>;
+  /** Shown to the customer while they wait. */
+  setStep(userId: string, step: PreparationStep): Promise<void>;
 }
 
 /** Everything the interview needs from the database. */

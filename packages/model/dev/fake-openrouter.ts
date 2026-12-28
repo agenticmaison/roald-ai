@@ -97,8 +97,8 @@ const EN_QUESTIONS = [
   "Let's walk the order workflow. Who starts it when a customer orders, and what gets handed to whom until it's done? My guess: a customer messages sales, sales writes it into a spreadsheet, and the warehouse picks from that.",
   "When sales takes an order, what do they decide at that point, and what information do they decide it on? For example, whether the stock is there, or whether the customer's credit is good.",
   "Which systems does this workflow touch, and which plan or edition are you on? Where does the order data live, and in what form: a spreadsheet, a WhatsApp chat, an accounting system? And how many orders a week come through?",
-  "Before I play it back: is there anything that eats time that we haven't talked about? Quotes, chasing payment, stock counts?",
-  "Here's what I understood. Orders come in by WhatsApp to sales, get typed into a shared spreadsheet, and the warehouse picks from it; the pain is orders lost between the chat and the sheet. You run about the number you gave me. Is that right, or what did I get wrong?",
+  "Before we play it back: is there anything that eats time that we haven't talked about? Quotes, chasing payment, stock counts?",
+  "Here is what we understood. Orders come in by WhatsApp to sales, get typed into a shared spreadsheet, and the warehouse picks from it; the pain is orders lost between the chat and the sheet. You run about the number you gave me. Is that right, or what did we get wrong?",
 ];
 
 const ZH_QUESTIONS = [
@@ -112,9 +112,9 @@ const ZH_QUESTIONS = [
 ];
 
 const EN_DONE =
-  "Thank you, that's everything I need. You can finish the interview now, and I'll start working on your options.";
+  "Thank you, that's everything we need. We'll review your answers and send you our build proposals within 2 working days.";
 const ZH_DONE =
-  "多謝你，我需要嘅資料已經齊。你而家可以完成訪談，我會開始準備方案。";
+  "多謝你，我哋需要嘅資料已經齊。我哋會睇你嘅回答，兩個工作天內send方案俾你。";
 
 const FIRST_SENTENCE = /^(.{10,240}?[.!?。])(\s|$)/;
 const CHAT_APPS = /whatsapp|wechat|微信/i;
@@ -128,11 +128,10 @@ const firstSentence = (text: string): string => {
 const LINES = {
   en: {
     known: (site: string) =>
-      `Hello, I'm Roald. From your website, here's what I understood: ${site} Tell me if I've got that wrong. To start: what made you come to Roald, and where do you think the biggest pain or opportunity in the business is?`,
+      `We read your website. Here is what we understood: ${site} Tell us if we've got that wrong. To start: where do you think the biggest pain or opportunity in the business is?`,
     unknown:
-      "Hello, I'm Roald. I couldn't read your website, so I'll ask instead. To start: what made you come to Roald, and where do you think the biggest pain or opportunity in the business is?",
-    mandate:
-      "What made you come to Roald, and where is the biggest pain or opportunity?",
+      "We couldn't read your website, so we'll ask instead. To start: where do you think the biggest pain or opportunity in the business is?",
+    mandate: "Where is the biggest pain or opportunity?",
     recap: (question: string) =>
       `Welcome back. So far we've covered why you came and part of how the business runs. Where we left off: ${question}`,
     questions: EN_QUESTIONS,
@@ -140,10 +139,10 @@ const LINES = {
   },
   zh: {
     known: (site: string) =>
-      `你好，我係 Roald。我睇過你哋網站，理解係：${site} 如果有錯請話我知。咁你今次點解會搵 Roald？你覺得公司最大嘅痛點或者機會喺邊？`,
+      `我哋睇過你哋網站，理解係：${site} 如果有錯請話我哋知。你覺得公司最大嘅痛點或者機會喺邊？`,
     unknown:
-      "你好，我係 Roald。我未能讀到你哋網站，所以會直接問你。你今次點解會搵 Roald？你覺得公司最大嘅痛點或者機會喺邊？",
-    mandate: "你今次點解會搵 Roald？最大嘅痛點或者機會喺邊？",
+      "我哋未能讀到你哋網站，所以會直接問你。你覺得公司最大嘅痛點或者機會喺邊？",
+    mandate: "最大嘅痛點或者機會喺邊？",
     recap: (question: string) =>
       `歡迎返嚟。到目前為止，我哋講咗你嚟嘅原因同部分運作。我上次問到：${question}`,
     questions: ZH_QUESTIONS,

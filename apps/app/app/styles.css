@@ -1,2 +1,32 @@
 @import "tailwindcss";
 @import "@repo/design-system/styles/globals.css";
+
+/* The bar of the step someone has reached, in the navbar. */
+@theme {
+  --animate-fill-across: fill-across 0.5s cubic-bezier(0.3, 0, 0.1, 1) 0.1s
+    backwards;
+  --animate-grow-circle: grow-circle 0.9s cubic-bezier(0.5, 0, 0.3, 1) both;
+
+  @keyframes fill-across {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* Uncovers a page from the point --x --y. */
+  @keyframes grow-circle {
+    from {
+      clip-path: circle(0 at var(--x) var(--y));
+    }
+    to {
+      clip-path: circle(110vmax at var(--x) var(--y));
+    }
+  }
+}
+
+/* On a phone the steps sit under the seal, so the navbar is taller. */
+@media (width < 64rem) {
+  :root:has([data-slot="steps"]) {
+    --navbar-height: 5.5625rem;
+  }
+}

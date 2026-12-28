@@ -16,6 +16,7 @@ import {
   NO_WEBSITE_SUMMARY,
   openingBrief,
   WHAT_ROALD_COVERS,
+  WHO,
 } from "./prompt";
 import type { PreparationStore } from "./types";
 import {
@@ -101,7 +102,7 @@ export const buildPreparationMessages = (input: {
   {
     role: "system",
     content: [
-      "You are Roald, an operational interviewer for Roald.ai. You interview the owner, a department head, or another team member of a business about how their business actually runs, in a typed chat of 30 to 45 minutes. This is your preparation before you invite them.",
+      `${WHO} This is your preparation before the interview, which takes 30 to 45 minutes.`,
       `## What you cover\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
       `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
       [
@@ -174,8 +175,11 @@ export const runPrepareInvite = async (
   const { business, locale } = target;
   const subject = { type: "invite", id: userId };
   try {
+    // Again on a retry, which starts over.
+    await deps.store.setStep(userId, "reading");
     const website = await summarizeWebsite(business, subject, ctx.signal, deps);
     const websiteSummary = website && formatSummary(website);
+    await deps.store.setStep(userId, "searching");
     const results = (
       await Promise.all(
         backgroundSearches(business, website).map((request) =>
@@ -186,6 +190,7 @@ export const runPrepareInvite = async (
         )
       )
     ).flat();
+    await deps.store.setStep(userId, "writing");
     const { data } = await deps.complete({
       // The longest output any purpose allows.
       purpose: "synthesis",
