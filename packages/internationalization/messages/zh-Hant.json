@@ -105,58 +105,47 @@
       "description": "你與 Roald 的訪談。"
     },
     "home": {
-      "title": "你的業務",
-      "business": "業務",
-      "start": "開始訪談",
-      "startNote": "Roald 會先閱讀你的網站。訪談需時 30 至 45 分鐘，你可以隨時停下，之後用任何裝置繼續。",
       "signOut": "登出",
-      "starting": "開始中…",
       "startError": "未能開始訪談，請再試一次。",
-      "continue": "繼續訪談",
-      "continueNote": "Roald 會從你上次停下的地方繼續。",
-      "seeProgress": "查看下一步",
-      "completeNote": "訪談已完成。我們會在 2 個工作天內把方案發送給你。",
-      "viewProposals": "查看方案",
-      "proposalsReadyNote": "Roald 已為你準備好方案。",
-      "viewDeposit": "查看訂金發票",
-      "depositChosenNote": "你已選擇「{name}」。支付 {deposit} 訂金後，我們便會開始審視。",
-      "depositReportedNote": "你已通知我們為「{name}」轉帳 {deposit} 訂金，我們正在核實。",
-      "depositPaidNote": "我們已確認收到「{name}」的 {deposit} 訂金。",
       "takenTitle": "這間公司已經做過訪談",
       "takenBody": "每間公司有一次免費訪談，{host} 的訪談已由另一個帳戶開始。如果是你，請用那個帳戶登入。如果是公司裡的其他人，請他繼續。"
     },
     "interview": {
       "metaTitle": "訪談",
-      "title": "訪談",
-      "roald": "Roald",
-      "you": "你",
-      "readingTitle": "Roald 正在閱讀你的網站。",
-      "readingBody": "大約需要一分鐘，讀完便會開始訪談。",
-      "progressLabel": "進度",
-      "progress": "已完成 {covered} / {total}",
-      "savedNote": "自動儲存，隨時可回來繼續",
-      "thinking": "Roald 正在回覆…",
       "inputLabel": "你的回答",
-      "placeholder": "輸入你的回答",
-      "waiting": "請等 Roald 回覆完",
-      "hint": "按 Enter 傳送，Shift+Enter 換行。",
+      "placeholder": "輸入你的回答。",
+      "placeholderWide": "輸入你的回答。按 Enter 傳送，按 Shift + Enter 換行。",
+      "writing": "我們正在寫下一條問題。",
+      "last": "謝謝你。這是最後一條問題。",
+      "reading": "我們正在閱讀你的網站，大約需要一分鐘。",
       "send": "傳送",
-      "errorTitle": "Roald 未能回覆",
-      "errorBody": "你的回答已儲存，請稍後再試。",
+      "sendAgain": "再傳送一次",
+      "unsent": "回答未能傳送。內容還在這裡，沒有遺失。",
+      "noReply": "我們未能寫出下一條問題。你的回答已儲存。",
+      "notFinished": "你的回答已儲存，但未能完成訪談。",
       "retry": "再試一次",
-      "finishTitle": "Roald 已取得所需資料",
-      "finishBody": "完成訪談後，我們便會審閱你的回答。",
-      "finish": "完成訪談",
-      "finishing": "完成中…",
-      "finishError": "未能完成訪談，請再試一次。",
-      "startingSynthesis": "正在儲存你的回答…",
-      "synthesisError": "未能完成訪談，請再試一次。",
-      "retrySynthesis": "完成訪談"
+      "seeAnswers": "查看之前的回答",
+      "answers": "你之前的回答",
+      "topics": "已完成 {total} 個主題中的 {covered} 個",
+      "topic": "主題 {number}／{total}：{name}",
+      "topicNames": {
+        "mandate": "你的需要",
+        "number": "你的數字",
+        "workflows": "工作怎樣進行",
+        "feasibility_facts": "你用的系統",
+        "confirm_pass": "最後核對"
+      }
     },
     "reviewing": {
       "metaTitle": "我們正在審閱你的回答",
       "title": "感謝你抽時間回答我們的問題。",
       "body": "我們會審閱你的回答，並在 2 個工作天內把方案發送給你。",
+      "steps": {
+        "read": "我們審閱你的回答和各個方案。",
+        "email": "我們把方案的連結電郵給你。",
+        "call": "如果想繼續，就跟我們預約通話。"
+      },
+      "readBack": "重看你的回答",
       "saved": "你的回答已儲存，可以關閉這個頁面。"
     },
     "options": {
@@ -276,7 +265,11 @@
       "newTag": "本輪新方案",
       "rescopeIntro": "你保留了第 {round} 輪的 {kept} 個方案，內容和價格不變。{replaced, plural, =0 {} other {Roald 為其餘部分找到 # 個新方案。}}",
       "notFoundTitle": "Roald 未能為這個要求找到可行的項目",
-      "fewer": "{count, plural, =0 {所以這一輪沒有方案。告訴 Roald 更多資料，他會再找。} other {所以這一輪只有 # 個方案，而不是三個。}}"
+      "fewer": "{count, plural, =0 {所以這一輪沒有方案。告訴 Roald 更多資料，他會再找。} other {所以這一輪只有 # 個方案，而不是三個。}}",
+      "speakers": {
+        "roald": "Roald",
+        "you": "你"
+      }
     },
     "rescope": {
       "metaTitle": "告訴 Roald",
@@ -414,11 +407,27 @@
         },
         "submit": "準備我的問題",
         "taken": "這間公司已經用另一個帳戶開始了訪談。請同事繼續，或者用那個帳戶登入。"
-      },
-      "preparing": {
-        "title": "我們正在準備你的問題。",
-        "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會電郵通知你。"
       }
+    },
+    "progress": {
+      "label": "你的進度",
+      "interview": "1. 訪談",
+      "waiting": "2. 我們審閱",
+      "proposals": "3. 你的方案"
+    },
+    "preparing": {
+      "title": "我們正在準備你的問題。",
+      "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會電郵通知你。",
+      "reading": "閱讀你的網站",
+      "readingAbout": "了解你的業務",
+      "searching": "了解你的行業",
+      "writing": "撰寫你的問題",
+      "now": "進行中",
+      "next": "下一步",
+      "done": "完成",
+      "start": "開始訪談",
+      "ready": "你的問題已準備好。",
+      "ring": "已完成 3 步中的 {done} 步"
     }
   },
   "auth": {

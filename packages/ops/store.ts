@@ -792,7 +792,8 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
         ]);
         const { rowCount } = await tx.query(
           `UPDATE invites i
-              SET preparation = 'preparing', preparation_started_at = now()
+              SET preparation = 'preparing', preparation_step = 'reading',
+                  preparation_started_at = now()
             WHERE i.user_id = $1
               AND (i.preparation IN ('ready', 'failed')
                    OR (i.preparation = 'preparing' AND ${STUCK}))

@@ -159,6 +159,14 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
       }
       return true;
     }),
+
+  setStep: async (userId, step) => {
+    await pool.query(
+      `UPDATE invites SET preparation_step = $2
+        WHERE user_id = $1 AND preparation = 'preparing'`,
+      [userId, step]
+    );
+  },
 });
 
 export const createPgStore = (pool: Pool): InterviewStore => {

@@ -79,7 +79,6 @@ const ChatPanelBody = ({
   readonly turns: ChatTurn[];
 }) => {
   const t = useTranslations("app.options");
-  const tInterview = useTranslations("app.interview");
 
   const onKeyDown = (keyEvent: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
@@ -146,8 +145,8 @@ const ChatPanelBody = ({
                   }
                 >
                   {turn.role === "roald"
-                    ? tInterview("roald")
-                    : tInterview("you")}
+                    ? t("speakers.roald")
+                    : t("speakers.you")}
                 </span>
                 <p className="whitespace-pre-wrap text-foreground text-sm leading-relaxed">
                   {turn.content}
@@ -157,7 +156,7 @@ const ChatPanelBody = ({
             {busy ? (
               <li className="flex flex-col gap-1" data-role="roald-draft">
                 <span className="font-bold text-foreground text-sm">
-                  {tInterview("roald")}
+                  {t("speakers.roald")}
                 </span>
                 <p className="text-muted-foreground text-sm">
                   {t("chatThinking")}

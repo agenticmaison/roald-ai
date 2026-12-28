@@ -1,5 +1,4 @@
 import { requireSession } from "@repo/auth/session";
-import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { interviewStore } from "@repo/interview/server";
 import { createMetadata } from "@repo/seo/metadata";
 import { synthesisStore } from "@repo/synthesis/server";
@@ -7,7 +6,8 @@ import { isSent } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Page } from "@/components/page";
+import { givenAnswers } from "@/lib/answers";
+import { ReviewStory } from "../review-story";
 
 // After the interview: we review the answers, and Sean sends the proposals.
 // Until then the page says nothing about how far they are. Never cached.
@@ -28,18 +28,18 @@ const ReviewPage = async () => {
   if (interview.status !== "complete") {
     redirect("/interview");
   }
-  const rounds = await synthesisStore().listSyntheses(interview.id);
+  const [rounds, messages] = await Promise.all([
+    synthesisStore().listSyntheses(interview.id),
+    interviewStore().listMessages(interview.id),
+  ]);
   if (rounds.some(isSent)) {
     redirect("/proposals");
   }
-  const t = await getTranslations("app.reviewing");
 
   return (
-    <Page className="gap-8 pt-7 pb-16 lg:pt-11" invert>
-      <DisplayHeading className="max-w-5xl">{t("title")}</DisplayHeading>
-      <p className="max-w-prose text-lg">{t("body")}</p>
-      <p className="text-muted-foreground">{t("saved")}</p>
-    </Page>
+    <main className="swap-mode flex-1">
+      <ReviewStory answers={givenAnswers(messages)} />
+    </main>
   );
 };
 

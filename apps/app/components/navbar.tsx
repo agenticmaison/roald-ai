@@ -13,6 +13,7 @@ import { signOut } from "@/app/actions/auth";
 import { setLocale } from "@/app/actions/locale";
 import { PAGE_WIDTH } from "@/components/page";
 import { PhoneMenu } from "@/components/phone-menu";
+import { Steps, stepOf } from "@/components/steps";
 
 const changeLocale = (locale: Locale) =>
   startTransition(() => setLocale(locale));
@@ -40,6 +41,7 @@ export const Navbar = ({ siteUrl }: { readonly siteUrl: string }) => {
   const locale = useLocale() as Locale;
   const pathname = usePathname();
   const signedOut = isUnder(pathname, SIGNED_OUT);
+  const step = stepOf(pathname);
   const onChangeLocale = isUnder(pathname, ENGLISH_ONLY)
     ? undefined
     : changeLocale;
@@ -47,7 +49,10 @@ export const Navbar = ({ siteUrl }: { readonly siteUrl: string }) => {
   return (
     <header className="on-dark sticky top-0 z-30 h-(--navbar-height) shrink-0 border-border border-b print:hidden">
       <div
-        className={cn(PAGE_WIDTH, "flex h-full items-center justify-between")}
+        className={cn(
+          PAGE_WIDTH,
+          "flex h-17 items-center justify-between lg:h-full"
+        )}
       >
         {/* Before signing in the seal leads back to the public site, in the
             same language. After that it leads to the app's home. */}
@@ -58,7 +63,8 @@ export const Navbar = ({ siteUrl }: { readonly siteUrl: string }) => {
         >
           <AmSeal />
         </Link>
-        <div className="hidden items-center gap-6 lg:flex">
+        {step < 0 ? null : <Steps current={step} />}
+        <div className="hidden items-center gap-6 lg:ml-auto lg:flex">
           {onChangeLocale ? <LanguageMenu onSelect={onChangeLocale} /> : null}
           <ThemeToggle />
           {signedOut ? null : (

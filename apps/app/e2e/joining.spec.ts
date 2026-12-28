@@ -109,7 +109,7 @@ test("joining with a code, and without one", async ({ browser }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start the interview" }).click();
   await page.waitForURL("**/interview");
-  await expect(page.locator('li[data-role="roald"]')).toHaveCount(1);
+  await expect(page.getByTestId("question")).not.toBeEmpty();
 
   // Without one: a call, optional details, and a code later.
   const visitor = await newPage(browser);

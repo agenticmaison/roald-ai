@@ -105,58 +105,47 @@
       "description": "Your interview with Roald."
     },
     "home": {
-      "title": "Your business",
-      "business": "Business",
-      "start": "Start the interview",
-      "startNote": "Roald reads your website first. The interview takes 30 to 45 minutes, and you can stop and come back on any device.",
       "signOut": "Sign out",
-      "starting": "Starting…",
       "startError": "We couldn't start the interview. Try again.",
-      "continue": "Continue the interview",
-      "continueNote": "Roald picks up where you left off.",
-      "seeProgress": "See what happens next",
-      "completeNote": "Your interview is done. We'll send you our build proposals within 2 working days.",
-      "viewProposals": "View proposals",
-      "proposalsReadyNote": "Roald has prepared your proposals.",
-      "viewDeposit": "View deposit invoice",
-      "depositChosenNote": "You selected {name}. Pay the {deposit} deposit to start our review.",
-      "depositReportedNote": "You reported your {deposit} deposit transfer for {name}. We're verifying it now.",
-      "depositPaidNote": "We've confirmed your {deposit} deposit for {name}.",
       "takenTitle": "This business has already had its interview",
       "takenBody": "Each business gets one free interview, and one for {host} was started from another account. If that was you, sign in with that account. If it was someone else in your business, ask them to continue it."
     },
     "interview": {
       "metaTitle": "Interview",
-      "title": "Interview",
-      "roald": "Roald",
-      "you": "You",
-      "readingTitle": "Roald is reading your website.",
-      "readingBody": "This takes a minute. The interview starts when he's done.",
-      "progressLabel": "Progress",
-      "progress": "{covered} of {total} covered",
-      "savedNote": "Saved automatically — come back anytime",
-      "thinking": "Roald is writing…",
       "inputLabel": "Your answer",
-      "placeholder": "Type your answer",
-      "waiting": "Wait for Roald to finish",
-      "hint": "Enter sends. Shift+Enter starts a new line.",
+      "placeholder": "Type your answer.",
+      "placeholderWide": "Type your answer. Enter sends the message. Shift + Enter adds a new line.",
+      "writing": "We’re writing the next question.",
+      "last": "Thank you. That was the last question.",
+      "reading": "We’re reading your website. This takes about a minute.",
       "send": "Send",
-      "errorTitle": "Roald couldn't reply",
-      "errorBody": "Your answer is saved. Try again in a moment.",
+      "sendAgain": "Send again",
+      "unsent": "Your answer didn’t send. It’s still here, so nothing is lost.",
+      "noReply": "We couldn’t write the next question. Your answers are saved.",
+      "notFinished": "Your answers are saved, but we couldn’t finish the interview.",
       "retry": "Try again",
-      "finishTitle": "Roald has what he needs",
-      "finishBody": "Finish the interview and we'll review your answers.",
-      "finish": "Finish the interview",
-      "finishing": "Finishing…",
-      "finishError": "We couldn't finish the interview. Try again.",
-      "startingSynthesis": "Saving your answers…",
-      "synthesisError": "We couldn't finish the interview. Try again.",
-      "retrySynthesis": "Finish the interview"
+      "seeAnswers": "See your earlier answers",
+      "answers": "Your earlier answers",
+      "topics": "{covered} of {total} topics done",
+      "topic": "Topic {number} of {total}: {name}",
+      "topicNames": {
+        "mandate": "What you need",
+        "number": "Your numbers",
+        "workflows": "How the work runs",
+        "feasibility_facts": "Your systems",
+        "confirm_pass": "Final check"
+      }
     },
     "reviewing": {
-      "metaTitle": "We're reviewing your answers",
-      "title": "Thank you for taking the time to answer our questions.",
-      "body": "We'll review your answers and send you our build proposals within 2 working days.",
+      "metaTitle": "We’re reviewing your answers",
+      "title": "Thank you for taking the time\nto answer our questions.",
+      "body": "We’ll review your answers and send you our build proposals within 2 working days.",
+      "steps": {
+        "read": "We review your answers and the builds.",
+        "email": "We email you a link to your proposals.",
+        "call": "You book a call with us if you’d like to go ahead."
+      },
+      "readBack": "Read back your answers",
       "saved": "Your answers are saved. You can close this page."
     },
     "options": {
@@ -276,7 +265,11 @@
       "newTag": "New this round",
       "rescopeIntro": "You kept {kept, plural, =0 {none of your options} one {one option} other {# options}} from round {round}, unchanged and at the same price. {replaced, plural, =0 {} one {Roald found one new option for the rest.} other {Roald found # new options for the rest.}}",
       "notFoundTitle": "Roald couldn't find a workable build for that request",
-      "fewer": "{count, plural, =0 {So this round has no options. Tell Roald more and he'll look again.} one {So this round has one option, not three.} other {So this round has # options, not three.}}"
+      "fewer": "{count, plural, =0 {So this round has no options. Tell Roald more and he'll look again.} one {So this round has one option, not three.} other {So this round has # options, not three.}}",
+      "speakers": {
+        "roald": "Roald",
+        "you": "You"
+      }
     },
     "rescope": {
       "metaTitle": "Tell Roald",
@@ -414,11 +407,27 @@
         },
         "submit": "Prepare my questions",
         "taken": "This business has already started its interview from another account. Ask your colleague to continue it, or sign in with that account."
-      },
-      "preparing": {
-        "title": "We’re preparing your questions.",
-        "lead": "This can take a few minutes. You can close this page, and we’ll email you when they’re ready."
       }
+    },
+    "progress": {
+      "label": "Your progress",
+      "interview": "1. Interview",
+      "waiting": "2. Our review",
+      "proposals": "3. Your proposals"
+    },
+    "preparing": {
+      "title": "We’re preparing\nyour questions.",
+      "lead": "This can take a few minutes. You can close this page, and we’ll email you when they’re ready.",
+      "reading": "Reading your website",
+      "readingAbout": "Reading about your business",
+      "searching": "Looking up your industry",
+      "writing": "Writing your questions",
+      "now": "Working on it",
+      "next": "Next",
+      "done": "Done",
+      "start": "Start the interview",
+      "ready": "Your questions are ready.",
+      "ring": "{done} of 3 steps done"
     }
   },
   "auth": {

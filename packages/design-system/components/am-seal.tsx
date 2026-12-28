@@ -30,6 +30,15 @@ const LETTERS = [
   },
 ] as const;
 
+/** The A and M alone, for a seal whose ring shows progress. */
+export const SealLetters = () => (
+  <g fill="currentColor">
+    {LETTERS.map((letter) => (
+      <path d={letter.d} key={letter.d} transform={letter.transform} />
+    ))}
+  </g>
+);
+
 /** The AM seal, whole. Used in the navbar at 52px. */
 export const AmSeal = ({
   size = 52,
@@ -47,10 +56,6 @@ export const AmSeal = ({
     width={size}
   >
     <circle fill="none" r="1181.2" stroke="currentColor" strokeWidth="137.5" />
-    <g fill="currentColor">
-      {LETTERS.map((letter) => (
-        <path d={letter.d} key={letter.d} transform={letter.transform} />
-      ))}
-    </g>
+    <SealLetters />
   </svg>
 );

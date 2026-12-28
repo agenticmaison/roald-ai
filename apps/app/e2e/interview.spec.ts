@@ -68,20 +68,20 @@ const accept = async (page: Page, link: string) => {
 
 const ANSWER_BOX = /Your answer|你的回答/;
 
-const roaldTurns = (page: Page) =>
-  page.locator('[data-testid="transcript"] > li[data-role="roald"]');
+/** The one question on screen. */
+const question = (page: Page) => page.getByTestId("question");
 
 const answer = async (page: Page, text: string) => {
-  const before = await roaldTurns(page).count();
+  const before = (await question(page).textContent()) as string;
   const box = page.getByLabel(ANSWER_BOX);
-  await expect(box).toBeEnabled();
+  await expect(box).toBeEditable();
   await box.fill(text);
   await box.press("Enter");
-  await expect(roaldTurns(page)).toHaveCount(before + 1);
-  await expect(box).toBeEnabled();
+  await expect(question(page)).not.toHaveText(before);
+  await expect(box).toBeEditable();
 };
 
-// The interview page doesn't show coverage, so read what was stored.
+// The ring shows the same number a moment later, so read what was stored.
 const expectCovered = (count: number) =>
   expect
     .poll(
@@ -243,9 +243,8 @@ test("an interview from invitation to a chosen build", async ({
 
   // Straight into the interview: Roald's edited opening is already there.
   await page.waitForURL("**/interview");
-  await expect(roaldTurns(page)).toHaveCount(1);
-  await expect(roaldTurns(page).first()).toContainText(OPENING);
-  await expect(roaldTurns(page).first()).toContainText("Take your time.");
+  await expect(question(page)).toContainText(OPENING);
+  await expect(question(page)).toContainText("Take your time.");
   // Setting the password used up every link sent to them.
   await page.goto(firstLink);
   await expect(
@@ -253,10 +252,14 @@ test("an interview from invitation to a chosen build", async ({
   ).toBeVisible();
   await ops.reload();
   await expect(invited).toContainText("Interviewing");
+  // Home leads back to it, and there is nothing to read back yet.
   await page.goto("/");
-  await page.screenshot({ path: `${SHOTS}/home-desktop.png`, style: HIDE_DEV });
-  await page.getByRole("link", { name: "Continue" }).click();
   await page.waitForURL("**/interview");
+  await expectAligned(page, true, page.locator("main > div > div").last());
+  const readBack = page.getByRole("button", {
+    name: "See your earlier answers",
+  });
+  await expect(readBack).toHaveCount(0);
   await expectCovered(0);
   await page.screenshot({
     path: `${SHOTS}/opening-desktop.png`,
@@ -270,7 +273,7 @@ test("an interview from invitation to a chosen build", async ({
   );
   await expectCovered(1);
   await answer(page, "我哋每星期大約有四十張單。");
-  await expect(roaldTurns(page).last()).toContainText("有咩顯示問題");
+  await expect(question(page)).toContainText("有咩顯示問題");
   await expectCovered(2);
   await page.screenshot({
     path: `${SHOTS}/chinese-turn-desktop.png`,
@@ -282,23 +285,37 @@ test("an interview from invitation to a chosen build", async ({
   const box = page.getByLabel("Your answer");
   await box.fill("Customers complain about missing deliveries. #fail");
   await box.press("Enter");
-  await expect(page.getByTestId("turn-error")).toContainText(
-    "Roald couldn't reply"
+  await expect(page.getByTestId("problem")).toHaveText(
+    "We couldn’t write the next question. Your answers are saved."
   );
   await page.screenshot({
     path: `${SHOTS}/error-desktop.png`,
     style: HIDE_DEV,
   });
+  const failedOn = (await question(page).textContent()) as string;
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByTestId("turn-error")).toHaveCount(0);
-  await expect(roaldTurns(page)).toHaveCount(4);
+  await expect(page.getByTestId("problem")).toHaveCount(0);
+  await expect(question(page)).not.toHaveText(failedOn);
+
+  // Everything said so far can be read back.
+  await readBack.click();
+  const answers = page.getByTestId("answers").getByRole("listitem");
+  await expect(answers).toHaveCount(3);
+  await expect(answers.first()).toContainText(OPENING);
+  await expect(answers.first()).toContainText("get lost before they reach");
+  await page.screenshot({
+    path: `${SHOTS}/answers-desktop.png`,
+    style: HIDE_DEV,
+  });
+  await page.keyboard.press("Escape");
+  await expect(answers).toHaveCount(0);
   await answer(
     page,
     "A customer sends a WhatsApp to sales, sales copies it into Excel, the warehouse picks it, and it's done when it's delivered."
   );
   await expectCovered(3);
 
-  // Leave for two hours, come back on a phone: transcript and a recap.
+  // Leave for two hours, come back on a phone: a recap.
   const { rows } = await db.query<{ id: string }>(
     "UPDATE interviews SET last_active_at = now() - interval '2 hours' WHERE website_host = $1 RETURNING id",
     [HOST]
@@ -306,11 +323,9 @@ test("an interview from invitation to a chosen build", async ({
   const interviewId = rows[0]?.id;
   const phone = await signIn(browser, email, true);
   await phone.goto("/interview");
-  await expect(roaldTurns(phone).first()).toContainText(
-    "Acme Trading supplies"
-  );
-  await expect(roaldTurns(phone).last()).toContainText("Welcome back");
-  await expect(phone.getByLabel("Your answer")).toBeEnabled();
+  await expect(question(phone)).toContainText("Welcome back");
+  await expect(phone.getByLabel("Your answer")).toBeEditable();
+  await expect(phone.getByText("Topic 4 of 5: Your systems")).toBeVisible();
   await phone.screenshot({
     path: `${SHOTS}/resume-recap-phone.png`,
     fullPage: true,
@@ -338,11 +353,13 @@ test("an interview from invitation to a chosen build", async ({
   const phoneBox = phone.getByLabel("Your answer");
   await phoneBox.fill("Yes, that's right.");
   await phone.getByRole("button", { name: "Send" }).click();
-  await expect(phoneBox).toBeEnabled();
+  await expect(phone.getByTestId("problem")).toContainText(
+    "Your answer didn’t send."
+  );
   await expect(phoneBox).toHaveValue("Yes, that's right.");
   await expectCovered(4);
   // The text is still in the box; the last answer moves on by itself.
-  await phoneBox.press("Enter");
+  await phone.getByRole("button", { name: "Send again" }).click();
 
   // Once all five items are covered and saved, the interview ends and the
   // page says when to expect the proposals.
@@ -356,6 +373,9 @@ test("an interview from invitation to a chosen build", async ({
   });
   await page.goto("/interview/done");
   await expectAligned(page);
+  await page.getByRole("button", { name: "Read back your answers" }).click();
+  await expect(answers).toHaveCount(8);
+  await page.keyboard.press("Escape");
   await page.screenshot({
     path: `${SYNTH_SHOTS}/waiting-desktop.png`,
     style: HIDE_DEV,

@@ -3,6 +3,7 @@ import { enqueueJob } from "@repo/jobs/queue";
 import type { Pool, PoolClient } from "pg";
 import type { InterviewLocale } from "./prompt";
 import { enqueuePreparation, withTransaction } from "./store";
+import type { PreparationStep } from "./types";
 
 // What takes someone from a new account to their interview: an invite code
 // and the business form, or a request for a call when they have no code
@@ -53,8 +54,11 @@ export interface JoiningStore {
     userId: string
   ): Promise<{ email: string; locale: InterviewLocale } | null>;
   getCallDetails(userId: string): Promise<CallDetails | null>;
-  /** We are still writing their questions. */
-  isPreparing(userId: string): Promise<boolean>;
+  /** Null when nothing was prepared for them. */
+  preparation(userId: string): Promise<{
+    status: "preparing" | "ready" | "failed";
+    step: PreparationStep;
+  } | null>;
   /** Uses up one place on the code. Asking again with one already is fine. */
   redeemCode(userId: string, input: string): Promise<RedeemResult>;
   /**
@@ -119,12 +123,16 @@ export const createPgJoiningStore = (pool: Pool): JoiningStore => ({
     return rows[0] ?? null;
   },
 
-  isPreparing: async (userId) => {
-    const { rowCount } = await pool.query(
-      "SELECT 1 FROM invites WHERE user_id = $1 AND preparation = 'preparing'",
+  preparation: async (userId) => {
+    const { rows } = await pool.query<{
+      status: "preparing" | "ready" | "failed";
+      step: PreparationStep;
+    }>(
+      `SELECT preparation AS status, preparation_step AS step
+         FROM invites WHERE user_id = $1`,
       [userId]
     );
-    return rowCount === 1;
+    return rows[0] ?? null;
   },
 
   redeemCode: async (userId, input) => {

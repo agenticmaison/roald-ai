@@ -194,7 +194,10 @@ describe.skipIf(!isLocal)("joining against local Postgres", () => {
       ])
     ).toEqual(["ok", "ok"]);
     expect(await jobs()).toEqual([PREPARE_INVITE_JOB]);
-    expect(await store.isPreparing(userId)).toBe(true);
+    expect(await store.preparation(userId)).toEqual({
+      status: "preparing",
+      step: "reading",
+    });
   });
 
   it("starts an interview for businesses without a website", async () => {
@@ -212,13 +215,18 @@ describe.skipIf(!isLocal)("joining against local Postgres", () => {
         website: null,
         websiteHost: null,
       });
+      await preparation.setStep(userId, "writing");
+      expect(await store.preparation(userId)).toEqual({
+        status: "preparing",
+        step: "writing",
+      });
       await preparation.savePreparation(userId, {
         findings: [],
         opening: "Hello",
         questionBank: "- Who bakes?",
         websiteSummary: null,
       });
-      expect(await store.isPreparing(userId)).toBe(false);
+      expect((await store.preparation(userId))?.status).toBe("ready");
       const { rows } = await pool.query<{ id: string }>(
         "SELECT id FROM businesses WHERE owner_user_id = $1",
         [userId]
