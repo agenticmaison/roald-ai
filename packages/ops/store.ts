@@ -1,21 +1,7 @@
-import {
-  createInviteToken,
-  findActiveInviteToken,
-  INVITE_DAYS,
-} from "@repo/auth/invites";
-import type { InviteData } from "@repo/auth/schema";
+import { createInviteToken, findActiveInviteToken } from "@repo/auth/invites";
 import type { Locale } from "@repo/internationalization";
-import {
-  createPgStore,
-  enqueuePreparation,
-  SEND_INVITE_JOB,
-  withTransaction,
-} from "@repo/interview/store";
-import type {
-  Finding,
-  Interview,
-  InterviewMessage,
-} from "@repo/interview/types";
+import { createPgStore } from "@repo/interview/store";
+import type { Interview, InterviewMessage } from "@repo/interview/types";
 import { createPgSynthesisStore } from "@repo/synthesis/store";
 import type {
   FeedbackRecord,
@@ -23,11 +9,8 @@ import type {
   SynthesisRecord,
 } from "@repo/synthesis/types";
 import type { Pool } from "pg";
-import {
-  type InterviewFacts,
-  type PipelineStatus,
-  pipelineStatusOf,
-} from "./stats";
+import { createPgPeopleStore, type PeopleStore } from "./people";
+import type { InterviewFacts } from "./stats";
 
 // What the operator screens read and write, in Postgres. Takes the pool so a
 // test can point it at a throwaway database. Nothing here is logged.
@@ -71,41 +54,6 @@ export interface WaitlistDetail {
   website: string | null;
 }
 
-/** One row in the unified /ops pipeline table. */
-export interface PipelineRow {
-  businessName: string | null;
-  email: string;
-  href: string;
-  key: string;
-  name: string | null;
-  status: PipelineStatus;
-  updatedAt: Date;
-  website: string | null;
-}
-
-/** An account an operator created, and the business it is for. */
-export interface Invite {
-  accepted: boolean;
-  businessName: string;
-  createdAt: Date;
-  /** What the business does, when it has no website. */
-  description: string | null;
-  email: string;
-  /** The link in the last email is too old to work. */
-  expired: boolean;
-  /** Null when they created their own account. */
-  invitedBy: string | null;
-  name: string;
-  preparation: "preparing" | "ready" | "failed";
-  role: string | null;
-  roleOther: string | null;
-  /** Null when no email has gone out yet. */
-  sentAt: Date | null;
-  staffCount: string | null;
-  userId: string;
-  website: string | null;
-}
-
 /** A shared invite code, and how many people have used it. */
 export interface AccessCode {
   active: boolean;
@@ -113,21 +61,6 @@ export interface AccessCode {
   createdAt: Date;
   maxUses: number;
   uses: number;
-}
-
-/** One invitation, with what Roald prepared for it. */
-export interface InviteDetail extends Invite {
-  findings: Finding[];
-  /** Set once they have started: nothing can be edited any more. */
-  interviewId: string | null;
-  locale: Locale;
-  opening: string | null;
-  questionBank: string | null;
-  /** Automatic initial delivery job is still queued or running. */
-  sending: boolean;
-  /** Preparing has taken so long that it must have died. */
-  stuck: boolean;
-  websiteSummary: string | null;
 }
 
 /** What the invitation email needs. */
@@ -209,26 +142,6 @@ export interface InterviewDetail {
   summary: InterviewSummary;
 }
 
-export interface DayRow {
-  calls: number;
-  costUsd: number;
-  day: string;
-}
-
-export interface InterviewCost {
-  completedAt: Date;
-  interviewId: string;
-  modelCalls: number;
-  modelCostUsd: number;
-  websiteHost: string | null;
-}
-
-export interface UsageReport {
-  costPerFinished: InterviewCost[];
-  modelByDay: DayRow[];
-  modelByPurpose: UsageByPurpose[];
-}
-
 export const CHOICE_ACTIONS = [
   "mark_invoiced",
   "undo_invoiced",
@@ -244,7 +157,7 @@ export type RetryResult =
   | { status: "not_found" }
   | { status: "not_failed" };
 
-export interface OpsStore {
+export interface OpsStore extends PeopleStore {
   addPriceReview(input: {
     note: string;
     operatorEmail: string;
@@ -256,44 +169,20 @@ export interface OpsStore {
     input: { code: string; maxUses: number },
     operatorEmail: string
   ): Promise<boolean>;
-  /**
-   * Creates the account (no password yet) and its business, and queues
-   * Roald's preparation. Returns the new user's id, or null when the email
-   * already has an account.
-   */
-  createInvite(
-    input: InviteData,
-    operatorEmail: string
-  ): Promise<string | null>;
   interviewDetail(interviewId: string): Promise<InterviewDetail | null>;
-  inviteDetail(userId: string): Promise<InviteDetail | null>;
   /**
    * A fresh link for the automatic initial delivery job. Null once already
    * sent, accepted, or not ready.
    */
   issueInitialInviteLink(userId: string): Promise<InviteLink | null>;
-  /**
-   * A fresh link for manual send/resend. Null when there is no such
-   * invitation, it has been accepted, Roald is preparing, or automatic
-   * initial delivery is still queued or running.
-   */
-  issueInviteLink(userId: string): Promise<InviteLink | null>;
   /** Newest first. */
   listCodes(): Promise<AccessCode[]>;
-  /** Unified pipeline rows across waitlist, invites, interviews and choices. */
-  listPipeline(): Promise<PipelineRow[]>;
   markChoice(
     interviewId: string,
     action: ChoiceAction,
     operatorEmail: string
   ): Promise<MarkResult>;
   markInviteSent(userId: string): Promise<void>;
-  /**
-   * Queues the preparation again for any unstarted invite (ready, failed, or
-   * stuck) when no automatic initial delivery is pending. Leaves sent_at intact
-   * so an already-sent invite is not emailed again when preparation finishes.
-   */
-  prepareAgain(userId: string): Promise<boolean>;
   /**
    * Who to tell that their questions are ready: someone who created their own
    * account, hasn't been told and hasn't started. Null for anyone else.
@@ -309,15 +198,9 @@ export interface OpsStore {
     synthesisId: string,
     operatorEmail: string
   ): Promise<RetryResult>;
-  savePreparation(
-    userId: string,
-    input: { opening: string; questionBank: string }
-  ): Promise<boolean>;
-  /** The operator's edits. False before it is ready or once they started. */
   /** False when there is no such code. */
   setCodeActive(code: string, active: boolean): Promise<boolean>;
-  usage(): Promise<UsageReport>;
-  /** Full waitlist entry by id (for /ops/waitlist/[id] and pre-filling invites). */
+  /** Full waitlist entry by id, for its confirmation email. */
   waitlistDetail(id: string): Promise<WaitlistDetail | null>;
 }
 
@@ -481,39 +364,13 @@ const toSearch = (row: SearchRow): SearchByPurpose => ({
   costUsd: row.cost_usd,
 });
 
-// Days in Hong Kong time, newest first.
-const BY_DAY_SQL = (table: string) => `
-SELECT to_char(created_at AT TIME ZONE 'Asia/Hong_Kong', 'YYYY-MM-DD') AS day,
-       count(*)::int AS calls, coalesce(sum(cost_usd), 0)::float8 AS cost_usd
-  FROM ${table}
- GROUP BY 1 ORDER BY 1 DESC LIMIT 60`;
-
-// The model calls and searches made for an interview: the interview's own
-// calls (its turns, record, website read and "Not right?" follow-ups) and
-// every synthesis round's calls and searches.
 const INVITE_TABLES = `invites i
   JOIN "user" u ON u.id = i.user_id
   JOIN businesses b ON b.owner_user_id = u.id`;
 
-/** $1 is INVITE_DAYS. */
-const INVITE_COLUMNS = `u.id AS "userId", u.email, u.name,
-  u."emailVerified" AS accepted, b.name AS "businessName", b.website, b.description, b.role,
-  b.role_other AS "roleOther", b.staff_count AS "staffCount",
-  i.invited_by AS "invitedBy", i.created_at AS "createdAt",
-  i.sent_at AS "sentAt", i.preparation,
-  coalesce(i.sent_at < now() - $1 * interval '1 day', false) AS expired`;
-
-/** Longer than the job's three attempts take, with their waits. */
-const STUCK = "i.preparation_started_at < now() - interval '15 minutes'";
-
-/** True while automatic initial invite delivery is still queued or running. */
-const AUTO_SEND_PENDING = `EXISTS (
-  SELECT 1 FROM jobs j
-   WHERE j.kind = '${SEND_INVITE_JOB}'
-     AND j.payload->>'userId' = i.user_id
-     AND j.status IN ('queued', 'running')
-)`;
-
+// The model calls and searches made for an interview: the interview's own
+// calls (its turns, record, website read and "Not right?" follow-ups) and
+// every synthesis round's calls and searches.
 const SUBJECTS_SQL = `
 SELECT $1::text AS subject_id
  UNION ALL
@@ -572,171 +429,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
   };
 
   return {
-    listPipeline: async () => {
-      const [waitlistRes, invitedRes, orphanRes] = await Promise.all([
-        pool.query<{
-          created_at: Date;
-          email: string;
-          id: string;
-          name: string | null;
-          website: string | null;
-        }>(
-          `SELECT w.id, w.email, w.name, w.website, w.created_at
-             FROM waitlist w
-            WHERE NOT EXISTS (
-              SELECT 1 FROM "user" u WHERE lower(u.email) = lower(w.email)
-            )
-            ORDER BY w.created_at DESC`
-        ),
-        pool.query<{
-          accepted: boolean;
-          business_name: string;
-          choice_status: "chosen" | "invoiced" | null;
-          email: string;
-          interview_id: string | null;
-          interview_status: InterviewFacts["status"] | null;
-          invoiced_at: Date | null;
-          latest_synthesis_status: string | null;
-          name: string | null;
-          paid_at: Date | null;
-          preparation: Invite["preparation"];
-          sending: boolean;
-          sent_at: Date | null;
-          updated_at: Date;
-          user_id: string;
-          website: string | null;
-        }>(
-          `SELECT u.id AS user_id, u.email,
-                  coalesce(nullif(u.name, ''), w.name) AS name,
-                  u."emailVerified" AS accepted,
-                  b.name AS business_name, b.website,
-                  i.preparation, i.sent_at,
-                  ${AUTO_SEND_PENDING} AS sending,
-                  iv.id AS interview_id, iv.status AS interview_status,
-                  ls.status AS latest_synthesis_status,
-                  c.status AS choice_status, c.invoiced_at, c.paid_at,
-                  GREATEST(
-                    i.created_at, i.sent_at, i.preparation_started_at,
-                    iv.last_active_at, iv.completed_at,
-                    ls.updated_at, c.chosen_at, c.invoiced_at, c.paid_at
-                  ) AS updated_at
-             FROM ${INVITE_TABLES}
-             LEFT JOIN waitlist w ON lower(w.email) = lower(u.email)
-             LEFT JOIN LATERAL (
-               SELECT id, status, last_active_at, completed_at
-                 FROM interviews WHERE user_id = u.id
-                ORDER BY started_at DESC LIMIT 1
-             ) iv ON true
-             LEFT JOIN LATERAL (
-               SELECT ${ROUND_STATUS} AS status, updated_at FROM syntheses
-                WHERE interview_id = iv.id ORDER BY round DESC LIMIT 1
-             ) ls ON true
-             LEFT JOIN choices c ON c.interview_id = iv.id`
-        ),
-        pool.query<{
-          business_name: string | null;
-          choice_status: "chosen" | "invoiced" | null;
-          email: string | null;
-          interview_id: string;
-          interview_status: InterviewFacts["status"];
-          invoiced_at: Date | null;
-          latest_synthesis_status: string | null;
-          name: string | null;
-          paid_at: Date | null;
-          updated_at: Date;
-          website: string | null;
-        }>(
-          `SELECT iv.id AS interview_id, iv.status AS interview_status,
-                  coalesce(b.website, iv.website_host) AS website,
-                  b.name AS business_name,
-                  u.email, nullif(u.name, '') AS name,
-                  ls.status AS latest_synthesis_status,
-                  c.status AS choice_status, c.invoiced_at, c.paid_at,
-                  GREATEST(
-                    iv.last_active_at, iv.completed_at,
-                    ls.updated_at, c.chosen_at, c.invoiced_at, c.paid_at
-                  ) AS updated_at
-             FROM interviews iv
-             LEFT JOIN businesses b ON b.id = iv.business_id
-             LEFT JOIN "user" u ON u.id = iv.user_id
-             LEFT JOIN LATERAL (
-               SELECT ${ROUND_STATUS} AS status, updated_at FROM syntheses
-                WHERE interview_id = iv.id ORDER BY round DESC LIMIT 1
-             ) ls ON true
-             LEFT JOIN choices c ON c.interview_id = iv.id
-            WHERE iv.user_id IS NULL
-               OR NOT EXISTS (SELECT 1 FROM invites inv WHERE inv.user_id = iv.user_id)`
-        ),
-      ]);
-
-      const rows: PipelineRow[] = [
-        ...waitlistRes.rows.map((w) => ({
-          key: `waitlist:${w.id}`,
-          email: w.email,
-          name: w.name,
-          businessName: null,
-          website: w.website,
-          status: "requested" as const,
-          updatedAt: w.created_at,
-          href: `/ops/waitlist/${w.id}`,
-        })),
-        ...invitedRes.rows.map((r) => ({
-          key: `user:${r.user_id}`,
-          email: r.email,
-          name: r.name,
-          businessName: r.business_name,
-          website: r.website,
-          status: pipelineStatusOf({
-            invite: {
-              accepted: r.accepted,
-              preparation: r.preparation,
-              sending: r.sending,
-              sentAt: r.sent_at,
-            },
-            interview: r.interview_status
-              ? {
-                  status: r.interview_status,
-                  latestSynthesisStatus: r.latest_synthesis_status,
-                }
-              : null,
-            choice: r.choice_status
-              ? {
-                  status: r.choice_status,
-                  invoicedAt: r.invoiced_at,
-                  paidAt: r.paid_at,
-                }
-              : null,
-          }),
-          updatedAt: r.updated_at,
-          href: r.interview_id
-            ? `/ops/interviews/${r.interview_id}`
-            : `/ops/invites/${r.user_id}`,
-        })),
-        ...orphanRes.rows.map((r) => ({
-          key: `interview:${r.interview_id}`,
-          email: r.email ?? "—",
-          name: r.name,
-          businessName: r.business_name,
-          website: r.website,
-          status: pipelineStatusOf({
-            interview: {
-              status: r.interview_status,
-              latestSynthesisStatus: r.latest_synthesis_status,
-            },
-            choice: r.choice_status
-              ? {
-                  status: r.choice_status,
-                  invoicedAt: r.invoiced_at,
-                  paidAt: r.paid_at,
-                }
-              : null,
-          }),
-          updatedAt: r.updated_at,
-          href: `/ops/interviews/${r.interview_id}`,
-        })),
-      ];
-      return rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
-    },
+    ...createPgPeopleStore(pool),
 
     waitlistDetail: async (id) => {
       // Compared as text: the id comes from the address bar.
@@ -752,97 +445,6 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
       );
       return rows[0] ?? null;
     },
-
-    inviteDetail: async (userId) => {
-      const { rows } = await pool.query<InviteDetail>(
-        `SELECT ${INVITE_COLUMNS}, b.locale, i.findings, i.opening,
-                i.question_bank AS "questionBank",
-                i.website_summary AS "websiteSummary",
-                (SELECT id FROM interviews WHERE user_id = i.user_id LIMIT 1) AS "interviewId",
-                ${AUTO_SEND_PENDING} AS sending,
-                i.preparation = 'preparing' AND ${STUCK} AS stuck
-           FROM ${INVITE_TABLES} WHERE i.user_id = $2`,
-        [INVITE_DAYS, userId]
-      );
-      return rows[0] ?? null;
-    },
-
-    savePreparation: (userId, { opening, questionBank }) =>
-      withTransaction(pool, async (tx) => {
-        // The lock startInterview takes, in a statement of its own: the update
-        // then sees an interview that started while this waited.
-        await tx.query("SELECT 1 FROM invites WHERE user_id = $1 FOR UPDATE", [
-          userId,
-        ]);
-        const { rowCount } = await tx.query(
-          `UPDATE invites SET opening = $2, question_bank = $3
-          WHERE user_id = $1 AND preparation = 'ready'
-            AND NOT EXISTS (SELECT 1 FROM interviews WHERE user_id = $1)`,
-          [userId, opening, questionBank]
-        );
-        return rowCount === 1;
-      }),
-
-    prepareAgain: (userId) =>
-      withTransaction(pool, async (tx) => {
-        // The lock startInterview takes, in a statement of its own: the update
-        // then sees an interview that started while this waited.
-        await tx.query("SELECT 1 FROM invites WHERE user_id = $1 FOR UPDATE", [
-          userId,
-        ]);
-        const { rowCount } = await tx.query(
-          `UPDATE invites i
-              SET preparation = 'preparing', preparation_step = 'reading',
-                  preparation_started_at = now()
-            WHERE i.user_id = $1
-              AND (i.preparation IN ('ready', 'failed')
-                   OR (i.preparation = 'preparing' AND ${STUCK}))
-              AND NOT ${AUTO_SEND_PENDING}
-              AND NOT EXISTS (SELECT 1 FROM interviews WHERE user_id = $1)`,
-          [userId]
-        );
-        if (rowCount !== 1) {
-          return false;
-        }
-        await enqueuePreparation(tx, userId);
-        return true;
-      }),
-
-    createInvite: (input, operatorEmail) =>
-      withTransaction(pool, async (tx) => {
-        const { rows } = await tx.query<{ user_id: string }>(
-          `WITH account AS (
-           INSERT INTO "user" ("id", "name", "email", "emailVerified")
-           VALUES (gen_random_uuid()::text, $1, $2, false)
-           ON CONFLICT ("email") DO NOTHING
-           RETURNING "id"
-         ), business AS (
-           INSERT INTO businesses
-             (owner_user_id, name, website, website_host, staff_count, role, role_other, locale)
-           SELECT id, $3, $4, $5, $6, $7, $8, $9 FROM account
-         )
-         INSERT INTO invites (user_id, invited_by)
-         SELECT id, $10 FROM account
-         RETURNING user_id`,
-          [
-            input.name,
-            input.email,
-            input.businessName,
-            input.website,
-            input.websiteHost,
-            input.staffCount,
-            input.role,
-            input.roleOther,
-            input.locale,
-            operatorEmail,
-          ]
-        );
-        const userId = rows[0]?.user_id ?? null;
-        if (userId) {
-          await enqueuePreparation(tx, userId);
-        }
-        return userId;
-      }),
 
     listCodes: async () => {
       const { rows } = await pool.query<AccessCode>(
@@ -900,21 +502,6 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
         rows[0] &&
         ((await findActiveInviteToken(pool, userId)) ??
           (await createInviteToken(pool, userId)));
-      return rows[0] && token ? { ...rows[0], token } : null;
-    },
-
-    issueInviteLink: async (userId) => {
-      const { rows } = await pool.query<Omit<InviteLink, "token">>(
-        `SELECT u.email, b.locale
-           FROM invites i
-           JOIN "user" u ON u.id = i.user_id
-           JOIN businesses b ON b.owner_user_id = u.id
-          WHERE i.user_id = $1
-            AND i.preparation <> 'preparing'
-            AND NOT ${AUTO_SEND_PENDING}`,
-        [userId]
-      );
-      const token = rows[0] && (await createInviteToken(pool, userId));
       return rows[0] && token ? { ...rows[0], token } : null;
     },
 
@@ -1066,57 +653,6 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
         [optionId, operatorEmail, realCostHkd, note]
       );
       return rows[0] ? { interviewId: rows[0].interview_id } : null;
-    },
-
-    usage: async () => {
-      const [modelByPurpose, modelByDay, costs] = await Promise.all([
-        pool.query<UsageRow>(USAGE_BY_PURPOSE_SQL("")),
-        pool.query<{ calls: number; cost_usd: number; day: string }>(
-          BY_DAY_SQL("model_usage")
-        ),
-        pool.query<{
-          completed_at: Date;
-          id: string;
-          model_calls: number;
-          model_cost: number;
-          website_host: string | null;
-        }>(
-          `WITH subjects AS (
-             SELECT i.id AS interview_id, i.id::text AS subject_id
-               FROM interviews i WHERE i.status = 'complete'
-             UNION ALL
-             SELECT i.id, i.user_id
-               FROM interviews i WHERE i.status = 'complete' AND i.user_id IS NOT NULL
-             UNION ALL
-             SELECT s.interview_id, s.id::text
-               FROM syntheses s JOIN interviews i ON i.id = s.interview_id
-              WHERE i.status = 'complete'
-           )
-           SELECT i.id, i.website_host, i.completed_at,
-                  (SELECT count(*)::int FROM model_usage m
-                    WHERE m.subject_id IN (SELECT subject_id FROM subjects WHERE interview_id = i.id)) AS model_calls,
-                  (SELECT coalesce(sum(m.cost_usd), 0)::float8 FROM model_usage m
-                    WHERE m.subject_id IN (SELECT subject_id FROM subjects WHERE interview_id = i.id)) AS model_cost
-             FROM interviews i WHERE i.status = 'complete'
-            ORDER BY i.completed_at DESC`
-        ),
-      ]);
-      const day = (r: { calls: number; cost_usd: number; day: string }) => ({
-        day: r.day,
-        calls: r.calls,
-        costUsd: r.cost_usd,
-      });
-      return {
-        modelByPurpose: modelByPurpose.rows.map(toUsage),
-        modelByDay: modelByDay.rows.map(day),
-        costPerFinished: costs.rows.map((r) => ({
-          interviewId: r.id,
-          websiteHost: r.website_host,
-          completedAt: r.completed_at,
-          modelCalls: r.model_calls,
-          modelCostUsd: r.model_cost,
-        })),
-      };
     },
   };
 };

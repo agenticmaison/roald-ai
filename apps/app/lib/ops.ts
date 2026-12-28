@@ -1,7 +1,8 @@
 import "server-only";
+import { sendCodeEmail } from "@repo/email/send";
 import { currentOperator, logOps } from "@repo/ops/access";
 import type { OpsRouteDeps } from "@repo/ops/routes";
-import { opsStore, sendInvite } from "@repo/ops/server";
+import { opsStore } from "@repo/ops/server";
 import { sendProposals } from "@repo/synthesis/server";
 // Registers the job kinds, so a kick from an operator route runs synthesis.
 import { kickPreparationAfterResponse } from "@/lib/interview";
@@ -12,6 +13,6 @@ export const opsRouteDeps = (): OpsRouteDeps => ({
   store: opsStore(),
   log: logOps,
   kick: kickPreparationAfterResponse,
-  sendInvite,
+  sendCode: sendCodeEmail,
   sendProposals,
 });

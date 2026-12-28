@@ -209,6 +209,49 @@ export const sendStepEmail = async ({
   });
 };
 
+export interface CodeEmailInput {
+  readonly code: string;
+  /** Without one, the button leads to creating it. */
+  readonly hasAccount: boolean;
+  readonly locale: Locale;
+  readonly to: string;
+}
+
+/** The invite code, from Sean, for someone who asked for a call. */
+export const sendCodeEmail = async ({
+  code,
+  hasAccount,
+  locale,
+  to,
+}: CodeEmailInput): Promise<void> => {
+  const messages = await loadMessages(locale);
+  const text = messages.email.code;
+  const next = hasAccount ? text.account : text.waitlist;
+  const body = text.body.replace("{code}", code);
+  const url = appLink(hasAccount ? "/code" : "/create-account", locale);
+  await deliver({
+    dev: devLine(url),
+    html: () =>
+      render(
+        MessageEmail({
+          action: next.action,
+          body: [body, next.more],
+          brand: messages.common.brand,
+          footer: next.footer,
+          heading: text.heading,
+          lang: locale,
+          preview: body,
+          seal: appLink("/icon.png", locale),
+          url,
+        })
+      ),
+    kind: "code",
+    locale,
+    subject: text.heading,
+    to,
+  });
+};
+
 export const sendAuthEmail = (
   input: SendEmailInput<AuthEmailKind>
 ): Promise<void> => sendEmail(input);

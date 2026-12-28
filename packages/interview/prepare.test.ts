@@ -149,6 +149,14 @@ describe("prepare_invite job", () => {
     expect(saved[0]).toMatchObject({ websiteSummary: null, findings: [] });
   });
 
+  it("goes on without the website when Sean asks for that", async () => {
+    const { calls, deps } = setup();
+    await runPrepareInvite({ userId: "u1", withoutWebsite: true }, ctx, deps);
+    // Only the call that writes the questions: nothing read the website.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.messages[1]?.content).toContain("could not be read");
+  });
+
   it("retries a failed model call, then marks it failed", async () => {
     const { deps, saved } = setup({
       complete: () => Promise.reject(new Error("model down")),

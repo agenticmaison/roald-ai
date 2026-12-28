@@ -1,14 +1,13 @@
-import { readFileSync } from "node:fs";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, test } from "@playwright/test";
 import pg from "pg";
 import { E2E } from "../playwright.config";
+import { createAccount, emails, typeNumber } from "./helpers";
 
 // Joining against the dev server: Sean makes an invite code; someone creates
 // an account, types the emailed number and the code, and tells us about a
 // business without a website; someone else has no code, asks for a call and
-// gets a code later.
+// Sean emails them one from their page.
 
-const PASSWORD = "correct horse battery";
 const CODE = `E2E-${Date.now()}`;
 
 process.loadEnvFile(".env.local");
@@ -25,40 +24,9 @@ test.afterAll(async () => {
   await db.end();
 });
 
-const logged = (msg: string) =>
-  readFileSync(E2E.serverLog, "utf8")
-    .split("\n")
-    .filter((line) => line.includes(`"${msg}"`))
-    .map(
-      (line) =>
-        JSON.parse(line.slice(line.indexOf("{"))) as Record<string, string>
-    );
-
 const newPage = async (browser: Browser) => {
   const context = await browser.newContext({ baseURL: E2E.appUrl });
   return context.newPage();
-};
-
-const typeNumber = async (page: Page, number: string) => {
-  await page.getByLabel("Digit 1").click();
-  // One key at a time: each digit moves on to the next box.
-  await page.keyboard.type(number);
-  await page.getByRole("button", { name: "Continue" }).click();
-};
-
-/** Creates an account and leaves the page where home sends it. */
-const createAccount = async (page: Page, email: string) => {
-  const before = logged("email.dev_number").length;
-  await page.goto("/create-account");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await page.getByRole("button", { name: "Continue" }).click();
-  await page.waitForURL("**/confirm");
-  await expect(page.getByText(email)).toBeVisible();
-  await expect
-    .poll(() => logged("email.dev_number").length)
-    .toBeGreaterThan(before);
-  return logged("email.dev_number").at(-1)?.number as string;
 };
 
 test("joining with a code, and without one", async ({ browser }) => {
@@ -101,11 +69,7 @@ test("joining with a code, and without one", async ({ browser }) => {
   await expect(
     page.getByRole("heading", { name: "We’re preparing your questions." })
   ).toBeVisible();
-  await expect
-    .poll(() =>
-      logged("email.dev_link").some((line) => line.kind === "questions")
-    )
-    .toBe(true);
+  await expect.poll(() => emails("questions").length).toBeGreaterThan(0);
   await page.goto("/");
   await page.getByRole("button", { name: "Start the interview" }).click();
   await page.waitForURL("**/interview");
@@ -121,19 +85,30 @@ test("joining with a code, and without one", async ({ browser }) => {
   await visitor.getByLabel("Your name").fill("Ivy Moreau");
   await visitor.getByRole("button", { name: "Save" }).click();
   await expect(visitor.getByText("Saved. Thank you.")).toBeVisible();
-  await expect
-    .poll(() =>
-      logged("email.dev_link").some((line) => line.kind === "interest")
-    )
-    .toBe(true);
+  await expect.poll(() => emails("interest").length).toBeGreaterThan(0);
   // Home leads back to the same step, with what they saved.
   await visitor.goto("/");
   await visitor.waitForURL("**/interest");
   await expect(visitor.getByLabel("Your name")).toHaveValue("Ivy Moreau");
   await visitor.getByRole("link", { name: "Enter it here" }).click();
 
-  // A code that is off, then on again.
+  // Sean sees that they want a call, and emails them the code from their page.
   await ops.reload();
+  const row = ops.getByTestId("person-row").filter({ hasText: second });
+  await expect(row).toContainText("Wants a call");
+  await row.getByRole("link").click();
+  await ops.waitForURL("**/ops/people/*");
+  await expect(
+    ops.getByRole("heading", { level: 1, name: "Ivy Moreau" })
+  ).toBeVisible();
+  const codes = emails("code").length;
+  await ops.getByRole("button", { name: "Email the code" }).click();
+  await expect(ops.getByText("They haven’t used it yet.")).toBeVisible();
+  expect(emails("code")).toHaveLength(codes + 1);
+  await ops.getByRole("link", { name: "Dashboard" }).click();
+  await expect(row).toContainText("Has a code");
+
+  // A code that is off, then on again.
   await expect(code).toContainText("1 of 2 people");
   await code.getByRole("switch").click();
   await expect(code).toContainText("Off");

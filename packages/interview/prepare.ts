@@ -26,11 +26,9 @@ import {
   type WebsiteSummary,
 } from "./website/read-job";
 
-// The prepare_invite job: what Roald does before an operator sends an
-// invitation. He reads the business's website, searches the web for the
-// business and its industry, then writes a question bank and his opening
-// message. The operator edits both (/ops/invites/[userId]); the interview
-// starts from them.
+// The prepare_invite job, before someone's interview: reads the business's
+// website, searches the web for the business and its industry, then writes a
+// question bank and the opening message. The interview starts from them.
 
 const TOPICS = {
   mandate: "The mandate",
@@ -159,7 +157,11 @@ const searchOrNothing = async (
   }
 };
 
-const payloadSchema = z.object({ userId: z.string() });
+const payloadSchema = z.object({
+  userId: z.string(),
+  /** Sean chose to go on as if the website couldn't be read. */
+  withoutWebsite: z.boolean().optional(),
+});
 
 /** The job handler. `lastAttempt`: mark it failed, so the operator can act. */
 export const runPrepareInvite = async (
@@ -167,7 +169,7 @@ export const runPrepareInvite = async (
   ctx: { signal: AbortSignal; lastAttempt: boolean },
   deps: PrepareDeps
 ): Promise<{ status: string }> => {
-  const { userId } = payloadSchema.parse(payload);
+  const { userId, withoutWebsite } = payloadSchema.parse(payload);
   const target = await deps.store.getPreparing(userId);
   if (!target) {
     return { status: "skipped" };
@@ -177,7 +179,9 @@ export const runPrepareInvite = async (
   try {
     // Again on a retry, which starts over.
     await deps.store.setStep(userId, "reading");
-    const website = await summarizeWebsite(business, subject, ctx.signal, deps);
+    const website = withoutWebsite
+      ? null
+      : await summarizeWebsite(business, subject, ctx.signal, deps);
     const websiteSummary = website && formatSummary(website);
     await deps.store.setStep(userId, "searching");
     const results = (

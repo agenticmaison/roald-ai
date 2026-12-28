@@ -112,8 +112,21 @@ const websiteStatusOf = (summary: string | null): Interview["websiteStatus"] =>
   summary === null ? "unreadable" : "read";
 
 /** Queues Roald's preparation for an invitation. Use the write's transaction. */
-export const enqueuePreparation = (tx: Queryable, userId: string) =>
-  enqueueJob(tx, PREPARE_INVITE_JOB, { userId }, { maxAttempts: 3 });
+export const enqueuePreparation = (
+  tx: Queryable,
+  userId: string,
+  options: { withoutWebsite?: boolean } = {}
+) =>
+  enqueueJob(
+    tx,
+    PREPARE_INVITE_JOB,
+    { userId, ...options },
+    { maxAttempts: 3 }
+  );
+
+/** The email that says the questions are ready. */
+export const enqueueQuestionsEmail = (tx: Queryable, userId: string) =>
+  enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
 
 export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
   getPreparing: async (userId) => {
@@ -155,7 +168,7 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
         return false;
       }
       if (preparation && rows[0].sent_at === null) {
-        await enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
+        await enqueueQuestionsEmail(tx, userId);
       }
       return true;
     }),

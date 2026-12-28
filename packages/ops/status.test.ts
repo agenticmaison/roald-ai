@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { type PersonFacts, statusOf, statusText } from "./status";
+
+const NOW = new Date("2026-12-28T12:00:00+08:00");
+const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000);
+
+const person = (facts: Partial<PersonFacts> = {}): PersonFacts => ({
+  askedAt: null,
+  codeSentAt: null,
+  codeUsed: null,
+  coveredCount: 0,
+  finishedAt: null,
+  hasBusiness: false,
+  interviewStatus: null,
+  joinedAt: ago(60 * 24),
+  lastActiveAt: ago(60),
+  preparation: null,
+  preparationStartedAt: null,
+  preparationStep: null,
+  proposals: "none",
+  proposalsSentAt: null,
+  telling: false,
+  toldAt: null,
+  ...facts,
+});
+const business = (facts: Partial<PersonFacts>) =>
+  person({ codeUsed: "MAISON-26", hasBusiness: true, ...facts });
+
+describe("where someone is", () => {
+  it("follows them from signing up to the proposals", () => {
+    const at = (facts: PersonFacts) => statusOf(facts, NOW);
+    expect(at(person())).toBe("signed_up");
+    expect(at(person({ askedAt: ago(60) }))).toBe("wants_call");
+    expect(at(person({ askedAt: ago(60), codeSentAt: ago(5) }))).toBe(
+      "code_sent"
+    );
+    expect(at(person({ askedAt: ago(60), codeUsed: "MAISON-26" }))).toBe(
+      "signed_up"
+    );
+    expect(
+      at(business({ preparation: "preparing", preparationStartedAt: ago(2) }))
+    ).toBe("preparing");
+    expect(at(business({ preparation: "ready", telling: true }))).toBe(
+      "preparing"
+    );
+    expect(at(business({ preparation: "ready", toldAt: ago(1) }))).toBe(
+      "questions_ready"
+    );
+    expect(at(business({ interviewStatus: "in_progress" }))).toBe(
+      "interviewing"
+    );
+    const finished = {
+      finishedAt: ago(60),
+      interviewStatus: "complete",
+    } as const;
+    expect(at(business(finished))).toBe("needs_proposals");
+    expect(at(business({ ...finished, proposals: "to_send" }))).toBe(
+      "ready_to_send"
+    );
+    expect(at(business({ ...finished, proposals: "sent" }))).toBe("sent");
+  });
+
+  it("asks for Sean when a job failed, died, or couldn't email", () => {
+    expect(statusOf(business({ preparation: "failed" }), NOW)).toBe(
+      "not_prepared"
+    );
+    expect(
+      statusOf(
+        business({ preparation: "preparing", preparationStartedAt: ago(16) }),
+        NOW
+      )
+    ).toBe("not_prepared");
+    expect(statusOf(business({ preparation: "ready" }), NOW)).toBe("not_told");
+  });
+
+  it("says when proposals are due, and when they are late", () => {
+    const facts = (finishedAt: Date) =>
+      business({ finishedAt, interviewStatus: "complete" });
+    expect(statusText(facts(ago(60)), NOW)).toEqual({
+      detail: "Due 6:00 pm, Wed 30 Dec",
+      label: "Needs proposals",
+      problem: false,
+    });
+    expect(statusText(facts(ago(60 * 24 * 7)), NOW)).toMatchObject({
+      detail: "Was due 6:00 pm, Wed 23 Dec",
+      problem: true,
+    });
+  });
+});

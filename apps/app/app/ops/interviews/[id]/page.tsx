@@ -11,9 +11,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import {
+  BackLink,
   Facts,
   None,
-  OpsShell,
+  OpsHeading,
   opsMetadata,
   PipelineStatusTag,
   roleLabel,
@@ -22,6 +23,7 @@ import {
   Tag,
   when,
 } from "@/components/ops/ui";
+import { Page } from "@/components/page";
 import { RecordView } from "./record";
 import { RoundView } from "./round";
 import { ChoiceSection, UsageSection } from "./sections";
@@ -74,11 +76,17 @@ const InterviewPage = async ({
   const latestRound = rounds.at(-1);
 
   return (
-    <OpsShell
-      current="/ops"
-      label={["Interview", summary.websiteHost].filter(Boolean).join(" · ")}
-      title={summary.businessName ?? summary.websiteHost ?? "No name"}
-    >
+    <Page className="gap-8 pt-13 pb-16">
+      <div className="flex flex-col">
+        <BackLink
+          href={interview.userId ? `/ops/people/${interview.userId}` : "/ops"}
+        >
+          Back
+        </BackLink>
+        <OpsHeading>
+          {summary.businessName ?? summary.websiteHost ?? "No name"}
+        </OpsHeading>
+      </div>
       <div className="grid gap-6 lg:grid-cols-2" data-testid="interview-facts">
         <Facts
           items={[
@@ -226,7 +234,7 @@ const InterviewPage = async ({
       </Section>
 
       <UsageSection detail={detail} />
-    </OpsShell>
+    </Page>
   );
 };
 

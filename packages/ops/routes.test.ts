@@ -1,14 +1,14 @@
 import { setLogWriter } from "@repo/log";
 import { describe, expect, it, vi } from "vitest";
+import type { PersonDetail } from "./people";
 import {
   handleCreateCode,
-  handleInvite,
+  handleEmailCode,
+  handleEmailQuestions,
   handleMarkChoice,
   handlePrepareAgain,
   handlePriceReview,
   handleRetrySynthesis,
-  handleSavePreparation,
-  handleSendInvite,
   handleSendProposals,
   handleSetCodeActive,
   type OpsRouteDeps,
@@ -17,28 +17,20 @@ import {
 const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 const SEAN = { email: "sean@example.com", userId: "u1" };
 
-const LINK = {
-  email: "owner@example.com",
-  locale: "zh-Hant" as const,
-  token: "t",
-};
-const INVITE = {
-  email: "owner@example.com",
-  name: "",
-  businessName: "Acme",
-  website: "acme.hk",
-  staffCount: "",
-  role: "",
-  roleOther: "",
-  locale: "zh-Hant",
-};
+const PERSON = {
+  codeUsed: null,
+  email: "ivy@example.com",
+  hasBusiness: false,
+  locale: "en",
+  onWaitlist: false,
+} as PersonDetail;
 const SYNTHESIS = "0b8e2f4a-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 
 const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   operator: async () => operator,
   log: vi.fn(),
   kick: vi.fn(),
-  sendInvite: vi.fn(async () => undefined),
+  sendCode: vi.fn(async () => undefined),
   sendProposals: vi.fn(async () => ({
     status: "ok" as const,
     interviewId: ID,
@@ -46,11 +38,11 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   store: {
     createCode: vi.fn(async () => true),
     setCodeActive: vi.fn(async () => true),
-    createInvite: vi.fn(async () => "u2"),
-    issueInviteLink: vi.fn(async () => LINK),
-    markInviteSent: vi.fn(async () => undefined),
+    emailQuestionsAgain: vi.fn(async () => true),
+    markCodeSent: vi.fn(async () => undefined),
+    openCode: vi.fn(async () => "MAISON-26"),
+    person: vi.fn(async () => PERSON),
     prepareAgain: vi.fn(async () => true),
-    savePreparation: vi.fn(async () => true),
     markChoice: vi.fn(async () => "ok" as const),
     addPriceReview: vi.fn(async () => ({ interviewId: ID })),
     retrySynthesis: vi.fn(async () => ({
@@ -70,12 +62,11 @@ const post = (body: unknown) =>
 describe("ops routes", () => {
   it("are a 404 for anyone but an operator, before reading anything", async () => {
     for (const handler of [
-      handleInvite,
+      handleEmailCode,
+      handleEmailQuestions,
       handleMarkChoice,
       handlePriceReview,
       handlePrepareAgain,
-      handleSavePreparation,
-      handleSendInvite,
       handleRetrySynthesis,
       handleSendProposals,
     ]) {
@@ -83,8 +74,10 @@ describe("ops routes", () => {
       const response = await handler(post({ synthesisId: SYNTHESIS }), d);
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-      expect(d.store.createInvite).not.toHaveBeenCalled();
-      expect(d.store.issueInviteLink).not.toHaveBeenCalled();
+      expect(d.store.person).not.toHaveBeenCalled();
+      expect(d.store.prepareAgain).not.toHaveBeenCalled();
+      expect(d.store.emailQuestionsAgain).not.toHaveBeenCalled();
+      expect(d.sendCode).not.toHaveBeenCalled();
       expect(d.store.markChoice).not.toHaveBeenCalled();
       expect(d.store.addPriceReview).not.toHaveBeenCalled();
       expect(d.store.retrySynthesis).not.toHaveBeenCalled();
@@ -95,92 +88,82 @@ describe("ops routes", () => {
 
   it("refuse a body that isn't sent as JSON, as a cross-origin form would be", async () => {
     const d = deps(SEAN);
-    const response = await handleInvite(
+    const response = await handlePrepareAgain(
       new Request("http://localhost/api/ops/x", {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify(INVITE),
+        body: JSON.stringify({ id: "u2" }),
       }),
       d
     );
     expect(response.status).toBe(400);
-    expect(d.store.createInvite).not.toHaveBeenCalled();
-  });
-
-  it("creates an account and has Roald prepare, without emailing anyone", async () => {
-    const d = deps(SEAN);
-    const response = await handleInvite(post(INVITE), d);
-    expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ userId: "u2" });
-    expect(d.store.createInvite).toHaveBeenCalledWith(
-      expect.objectContaining({ websiteHost: "acme.hk", role: null }),
-      SEAN.email
-    );
-    expect(d.kick).toHaveBeenCalledOnce();
-    expect(d.sendInvite).not.toHaveBeenCalled();
-    expect(d.log).toHaveBeenCalledExactlyOnceWith(SEAN, "invite", {
-      subject_user_id: "u2",
-    });
-  });
-
-  it("names the fields to fix, and an email that already has an account", async () => {
-    const d = deps(SEAN);
-    const invalid = await handleInvite(post({ ...INVITE, website: "" }), d);
-    expect(invalid.status).toBe(400);
-    expect(await invalid.json()).toEqual({
-      error: "invalid",
-      fields: { website: "required" },
-    });
-    vi.mocked(d.store.createInvite).mockResolvedValueOnce(null);
-    expect((await handleInvite(post(INVITE), d)).status).toBe(409);
-    expect(d.kick).not.toHaveBeenCalled();
-  });
-
-  it("sends the link, says when the email failed, and refuses when there is none", async () => {
-    const d = deps(SEAN);
-    const sent = await handleSendInvite(post({ userId: "u2" }), d);
-    expect(await sent.json()).toEqual({ ok: true, emailed: true });
-    expect(d.sendInvite).toHaveBeenCalledWith(LINK);
-    expect(d.store.markInviteSent).toHaveBeenCalledExactlyOnceWith("u2");
-
-    vi.mocked(d.sendInvite).mockRejectedValueOnce(new Error("refused"));
-    const failed = await handleSendInvite(post({ userId: "u2" }), d);
-    expect(await failed.json()).toEqual({ ok: true, emailed: false });
-    expect(d.store.markInviteSent).toHaveBeenCalledOnce();
-
-    vi.mocked(d.store.issueInviteLink).mockResolvedValueOnce(null);
-    const refused = await handleSendInvite(post({ userId: "u2" }), d);
-    expect(refused.status).toBe(409);
-    expect(d.sendInvite).toHaveBeenCalledTimes(2);
-  });
-
-  it("saves edits, not empty ones, and refuses once they have started", async () => {
-    const d = deps(SEAN);
-    const edits = { userId: "u2", opening: " Hi ", questionBank: "- Why?" };
-    expect((await handleSavePreparation(post(edits), d)).status).toBe(200);
-    expect(d.store.savePreparation).toHaveBeenCalledExactlyOnceWith("u2", {
-      opening: "Hi",
-      questionBank: "- Why?",
-    });
-    const empty = await handleSavePreparation(
-      post({ ...edits, opening: " " }),
-      d
-    );
-    expect(empty.status).toBe(400);
-    vi.mocked(d.store.savePreparation).mockResolvedValueOnce(false);
-    expect((await handleSavePreparation(post(edits), d)).status).toBe(409);
+    expect(d.store.prepareAgain).not.toHaveBeenCalled();
   });
 
   it("prepares again only when the store allows it", async () => {
     const d = deps(SEAN);
-    expect((await handlePrepareAgain(post({ userId: "u2" }), d)).status).toBe(
+    const again = await handlePrepareAgain(
+      post({ id: "u2", withoutWebsite: true }),
+      d
+    );
+    expect(again.status).toBe(200);
+    expect(d.store.prepareAgain).toHaveBeenCalledWith("u2", {
+      withoutWebsite: true,
+    });
+    vi.mocked(d.store.prepareAgain).mockResolvedValueOnce(false);
+    expect((await handlePrepareAgain(post({ id: "u2" }), d)).status).toBe(409);
+    expect(d.kick).toHaveBeenCalledOnce();
+  });
+
+  it("tries the questions email again only when the store allows it", async () => {
+    const d = deps(SEAN);
+    expect((await handleEmailQuestions(post({ id: "u2" }), d)).status).toBe(
       200
     );
-    vi.mocked(d.store.prepareAgain).mockResolvedValueOnce(false);
-    expect((await handlePrepareAgain(post({ userId: "u2" }), d)).status).toBe(
+    vi.mocked(d.store.emailQuestionsAgain).mockResolvedValueOnce(false);
+    expect((await handleEmailQuestions(post({ id: "u2" }), d)).status).toBe(
       409
     );
     expect(d.kick).toHaveBeenCalledOnce();
+  });
+
+  it("emails the open code, and records it only when the email went", async () => {
+    const d = deps(SEAN);
+    expect((await handleEmailCode(post({ id: "u2" }), d)).status).toBe(200);
+    expect(d.sendCode).toHaveBeenCalledExactlyOnceWith({
+      code: "MAISON-26",
+      hasAccount: true,
+      locale: "en",
+      to: PERSON.email,
+    });
+    expect(d.store.markCodeSent).toHaveBeenCalledExactlyOnceWith("u2");
+    expect(JSON.stringify(vi.mocked(d.log).mock.calls)).not.toContain(
+      PERSON.email
+    );
+
+    const lines: string[] = [];
+    const restore = setLogWriter((line) => {
+      lines.push(line);
+    });
+    vi.mocked(d.sendCode).mockRejectedValueOnce(new Error("refused"));
+    expect((await handleEmailCode(post({ id: "u2" }), d)).status).toBe(502);
+    setLogWriter(restore);
+    expect(lines.join()).not.toContain(PERSON.email);
+    expect(d.store.markCodeSent).toHaveBeenCalledOnce();
+  });
+
+  it("emails no code to someone who has one, or when none is open", async () => {
+    const d = deps(SEAN);
+    vi.mocked(d.store.person).mockResolvedValueOnce({
+      ...PERSON,
+      codeUsed: "MAISON-26",
+    });
+    expect((await handleEmailCode(post({ id: "u2" }), d)).status).toBe(409);
+    vi.mocked(d.store.openCode).mockResolvedValueOnce(null);
+    expect((await handleEmailCode(post({ id: "u2" }), d)).status).toBe(409);
+    vi.mocked(d.store.person).mockResolvedValueOnce(null);
+    expect((await handleEmailCode(post({ id: "u2" }), d)).status).toBe(404);
+    expect(d.sendCode).not.toHaveBeenCalled();
   });
 
   it("re-queues a failed synthesis round with the operator's email, logs who, and kicks the jobs", async () => {
