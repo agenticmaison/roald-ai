@@ -1,8 +1,8 @@
 import { inviteEmail } from "@repo/auth/invites";
 import { getPool } from "@repo/database";
 import { Button } from "@repo/design-system/components/ui/button";
+import { keys } from "@repo/proposals/keys";
 import { createMetadata } from "@repo/seo/metadata";
-import { keys as synthesisKeys } from "@repo/synthesis/keys";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -36,7 +36,7 @@ const InvitePage = async ({ searchParams }: InvitePageProperties) => {
     return (
       <AuthShell invert title={t("invalidTitle")}>
         <p className="text-pretty text-[1.1875rem] lg:text-lg">
-          {t("invalidBody", { email: synthesisKeys().CONTACT_EMAIL })}
+          {t("invalidBody", { email: keys().CONTACT_EMAIL })}
         </p>
         <Button asChild className="mt-7.5 lg:mt-9" size="lg">
           <Link href="/sign-in">{t("signIn")}</Link>

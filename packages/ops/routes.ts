@@ -7,7 +7,7 @@ import type { ProposalsStore, SendOutcome } from "@repo/proposals/store";
 import { readUpload } from "@repo/proposals/upload";
 import { z } from "zod";
 import type { Operator } from "./access";
-import { CHOICE_ACTIONS, type OpsStore } from "./store";
+import type { OpsStore } from "./store";
 
 // The bodies of the operator route handlers (/api/ops/*). Each starts with
 // the operator check, read from the database; anyone else gets a 404, the
@@ -22,9 +22,7 @@ export interface OpsRouteDeps {
     fields?: {
       action?: string;
       interview_id?: string;
-      option_id?: string;
       subject_user_id?: string;
-      synthesis_id?: string;
     }
   ) => void;
   /** The signed-in operator from a database session check, or null. */
@@ -35,15 +33,12 @@ export interface OpsRouteDeps {
   sendProposals: (interviewId: string, version: number) => Promise<SendOutcome>;
   store: Pick<
     OpsStore,
-    | "addPriceReview"
     | "createCode"
     | "emailQuestionsAgain"
-    | "markChoice"
     | "markCodeSent"
     | "openCode"
     | "person"
     | "prepareAgain"
-    | "retrySynthesis"
     | "setCodeActive"
   >;
 }
@@ -68,113 +63,6 @@ const readJson = async (request: Request): Promise<unknown> => {
   } catch {
     return null;
   }
-};
-
-const markSchema = z.object({
-  interviewId: z.uuid(),
-  action: z.enum(CHOICE_ACTIONS),
-});
-
-/** POST /api/ops/choice: mark invoiced or paid, or undo either. */
-export const handleMarkChoice = async (
-  request: Request,
-  deps: OpsRouteDeps
-): Promise<Response> => {
-  const operator = await deps.operator();
-  if (!operator) {
-    return notFound();
-  }
-  const body = markSchema.safeParse(await readJson(request));
-  if (!body.success) {
-    return json({ error: "invalid" }, 400);
-  }
-  const { interviewId, action } = body.data;
-  const result = await deps.store.markChoice(
-    interviewId,
-    action,
-    operator.email
-  );
-  if (result === "not_found") {
-    return notFound();
-  }
-  if (result === "conflict") {
-    return json({ error: "conflict" }, 409);
-  }
-  deps.log(operator, "choice_mark", { interview_id: interviewId, action });
-  return json({ ok: true });
-};
-
-/** The most a review may say a build costs, in HK$. */
-export const MAX_REAL_COST_HKD = 100_000_000;
-
-const reviewSchema = z.object({
-  optionId: z.uuid(),
-  realCostHkd: z.int().min(0).max(MAX_REAL_COST_HKD),
-  note: z.string().trim().min(1).max(4000),
-});
-
-/** POST /api/ops/price-review: what the build would really cost. */
-export const handlePriceReview = async (
-  request: Request,
-  deps: OpsRouteDeps
-): Promise<Response> => {
-  const operator = await deps.operator();
-  if (!operator) {
-    return notFound();
-  }
-  const body = reviewSchema.safeParse(await readJson(request));
-  if (!body.success) {
-    return json({ error: "invalid" }, 400);
-  }
-  const saved = await deps.store.addPriceReview({
-    ...body.data,
-    operatorEmail: operator.email,
-  });
-  if (!saved) {
-    return notFound();
-  }
-  deps.log(operator, "price_review", {
-    interview_id: saved.interviewId,
-    option_id: body.data.optionId,
-  });
-  return json({ ok: true }, 201);
-};
-
-const roundSchema = z.object({ synthesisId: z.uuid() });
-
-/**
- * POST /api/ops/synthesis/retry: "Retry synthesis" on a failed round. The
- * round goes back in the queue with a new job and resumes from its saved
- * steps, so finished steps aren't paid for again. Logged with who and when.
- */
-export const handleRetrySynthesis = async (
-  request: Request,
-  deps: OpsRouteDeps
-): Promise<Response> => {
-  const operator = await deps.operator();
-  if (!operator) {
-    return notFound();
-  }
-  const body = roundSchema.safeParse(await readJson(request));
-  if (!body.success) {
-    return json({ error: "invalid" }, 400);
-  }
-  const result = await deps.store.retrySynthesis(
-    body.data.synthesisId,
-    operator.email
-  );
-  if (result.status === "not_found") {
-    return notFound();
-  }
-  if (result.status === "not_failed") {
-    return json({ error: "conflict" }, 409);
-  }
-  deps.log(operator, "synthesis_retry", {
-    interview_id: result.interviewId,
-    synthesis_id: body.data.synthesisId,
-  });
-  deps.kick();
-  return json({ ok: true });
 };
 
 const uploadSchema = z.object({ interviewId: z.uuid(), file: z.string() });

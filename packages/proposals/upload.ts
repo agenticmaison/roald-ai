@@ -3,8 +3,7 @@ import {
   channels,
   connectionDifficulties,
   formatHkd,
-  type PricingConfig,
-  priceScope,
+  priceBuild,
   pricingConfig,
 } from "@repo/scope";
 import { z } from "zod";
@@ -74,9 +73,6 @@ const uploadSchema = z.strictObject({
 });
 type UploadedBuild = z.infer<typeof uploadedBuildSchema>;
 
-// The design adds the price up without the free months.
-const PRICING: PricingConfig = { ...pricingConfig, includedMonths: 0 };
-
 const MONTHLY_FEE: Record<Locale, (months: number, fee: string) => string> = {
   en: (months, fee) => `Free for ${months} months, then ${fee}`,
   "zh-Hant": (months, fee) => `首 ${months} 個月免費，之後每月 ${fee}`,
@@ -87,15 +83,13 @@ const readBuild = (
   locale: Locale
 ): { build: Build; notes: BuildNotes } => {
   const named = (names: string[]) => names.map((name) => ({ name }));
-  const { breakdown, originalPrice, outOfBounds } = priceScope(
+  const { breakdown, originalPrice, outOfBounds } = priceBuild(
     {
-      pricingInputs: {
-        ...price,
-        dataSources: named(price.dataSources),
-        userRoles: named(price.userRoles),
-      },
+      ...price,
+      dataSources: named(price.dataSources),
+      userRoles: named(price.userRoles),
     },
-    PRICING
+    pricingConfig
   );
   return {
     build: {
@@ -103,7 +97,7 @@ const readBuild = (
       fullPrice: originalPrice,
       monthlyFee: MONTHLY_FEE[locale](
         pricingConfig.includedMonths,
-        formatHkd(pricingConfig.monthlyBaseFee.standard, locale)
+        formatHkd(pricingConfig.monthlyFee, locale)
       ),
     },
     notes: {

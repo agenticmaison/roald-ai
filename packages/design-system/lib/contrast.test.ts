@@ -34,14 +34,30 @@ const pairs: [string, string, number, string][] = [
   ["accent", "background", LARGE_OR_UI, "brass marks"],
 ];
 
-for (const [mode, selector] of [
-  ["light", ":root"],
-  ["dark", ".dark"],
-] as const) {
-  const tokens = readTokens(css, selector);
+// The three proposals have a ground of their own, and a tinted column.
+const tablePairs: typeof pairs = [
+  ...pairs.filter(([, bg]) => bg === "background" || bg === "primary"),
+  ["foreground", "pick", TEXT, "ink on our pick"],
+  ["muted-foreground", "pick", TEXT, "soft text on our pick"],
+  ["primary-foreground", "pick-line", TEXT, "the tag on our pick"],
+];
 
+const light = readTokens(css, ":root");
+const dark = readTokens(css, ".dark");
+const table = readTokens(css, ".on-table");
+
+for (const [mode, tokens, checked] of [
+  ["light", light, pairs],
+  ["dark", dark, pairs],
+  ["light proposals", { ...light, ...table }, tablePairs],
+  [
+    "dark proposals",
+    { ...dark, ...table, ...readTokens(css, ".dark .on-table") },
+    tablePairs,
+  ],
+] as const) {
   describe(`contrast in ${mode} mode`, () => {
-    for (const [fg, bg, minimum, label] of pairs) {
+    for (const [fg, bg, minimum, label] of checked) {
       it(`${label} (${fg} on ${bg}) is at least ${minimum}:1`, () => {
         expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(
           minimum

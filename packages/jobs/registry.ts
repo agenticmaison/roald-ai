@@ -35,7 +35,7 @@ export const registerJob = (
   registry.set(kind, handler);
 };
 
-/** The app's handlers. Real kinds (website read, synthesis, review) come later. */
+/** The app's handlers. */
 export const registry: JobRegistry = createRegistry();
 
 // Does nothing and returns its payload. Used by tests and to check the runner.

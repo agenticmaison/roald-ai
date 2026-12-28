@@ -4,7 +4,7 @@ import { currentOperator, logOps } from "@repo/ops/access";
 import type { OpsRouteDeps } from "@repo/ops/routes";
 import { opsStore } from "@repo/ops/server";
 import { proposalsStore, sendProposals } from "@repo/proposals/server";
-// Registers the job kinds, so a kick from an operator route runs synthesis.
+// Registers the job kinds, so a kick from an operator route can run them.
 import { kickPreparationAfterResponse } from "@/lib/interview";
 
 /** The operator routes' dependencies, wired to the real services. */

@@ -68,6 +68,5 @@ export const registerInterviewJobs = (): void => {
 export { CALL_REQUEST_EMAIL_JOB } from "./joining";
 export {
   SEND_INVITE_JOB,
-  SYNTHESIS_JOB,
   WEBSITE_READ_JOB,
 } from "./store";

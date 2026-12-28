@@ -18,7 +18,6 @@ import type {
 export const PREPARE_INVITE_JOB = "prepare_invite";
 export const SEND_INVITE_JOB = "send_invite";
 export const WEBSITE_READ_JOB = "website_read";
-export const SYNTHESIS_JOB = "synthesis";
 
 /** The longest a single heartbeat may add, in seconds. */
 export const MAX_HEARTBEAT_SECONDS = 30;

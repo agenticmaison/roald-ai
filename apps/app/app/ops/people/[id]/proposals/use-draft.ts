@@ -53,7 +53,6 @@ export const useDraft = (
         return false;
       }
       setState("saving");
-      // biome-ignore lint/performance/noAwaitInLoops: one save at a time, in order.
       const { data, status } = await callOps(
         "/api/ops/proposals",
         { interviewId, shown, version: version.current },

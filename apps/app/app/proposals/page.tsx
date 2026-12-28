@@ -1,9 +1,9 @@
 import { requireSession } from "@repo/auth/session";
 import type { Locale } from "@repo/internationalization";
 import { interviewStore } from "@repo/interview/server";
+import { keys } from "@repo/proposals/keys";
 import { proposalsStore } from "@repo/proposals/server";
 import { createMetadata } from "@repo/seo/metadata";
-import { keys as synthesisKeys } from "@repo/synthesis/keys";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -33,7 +33,7 @@ const ProposalsPage = async () => {
   return (
     <ProposalsView
       {...proposals}
-      book={`mailto:${synthesisKeys().CONTACT_EMAIL}`}
+      book={`mailto:${keys().CONTACT_EMAIL}`}
       locale={(await getLocale()) as Locale}
     />
   );

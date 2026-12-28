@@ -37,9 +37,9 @@ describe("policy record", () => {
   });
 
   it("rejects an unset model, a malformed slug and a bad price", () => {
-    expect(() => resolvePolicy("research", testEnv())).toThrow(
-      "MODEL_RESEARCH"
-    );
+    expect(() =>
+      resolvePolicy("synthesis", testEnv({ MODEL_SYNTHESIS: "" }))
+    ).toThrow("MODEL_SYNTHESIS");
     expect(() =>
       resolvePolicy("interview", testEnv({ MODEL_INTERVIEW: "nope" }))
     ).toThrow("maker/model");

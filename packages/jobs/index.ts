@@ -37,7 +37,7 @@ export const runJobs = (opts: {
  * Starts due jobs right away instead of waiting for the next cron tick.
  * Call it inside Next's `after()` right after enqueueing:
  * `after(kickJobs)`. It runs inside the calling function, so a route that
- * kicks long jobs (synthesis) needs a long enough `maxDuration`. Never throws.
+ * kicks long jobs (a preparation) needs a long enough `maxDuration`. Never throws.
  */
 export const kickJobs = async (): Promise<void> => {
   try {

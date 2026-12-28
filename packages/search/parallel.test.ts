@@ -23,7 +23,7 @@ const setup = (
 };
 
 const request = {
-  purpose: "system_connection_docs" as const,
+  purpose: "business_background" as const,
   objective: "Find Xero's documented API.",
   queries: ["Xero accounting API", "Xero API plan"],
   includeDomains: ["developer.xero.com"],
@@ -92,7 +92,7 @@ describe("Parallel search client", () => {
     expect(usage).toEqual([
       expect.objectContaining({
         provider: "parallel",
-        purpose: "system_connection_docs",
+        purpose: "business_background",
         resultsCount: 2,
         ok: true,
         error: null,
@@ -149,7 +149,7 @@ describe("Parallel search client", () => {
 });
 
 describe("fake search", () => {
-  it("returns canned documentation for known systems and nothing otherwise", async () => {
+  it("returns canned background on a business and nothing otherwise", async () => {
     const usage: SearchUsageRow[] = [];
     const fake = createFakeSearch({
       recordUsage: (row) => {
@@ -157,8 +157,11 @@ describe("fake search", () => {
         return Promise.resolve();
       },
     });
-    const xero = await fake.search(request);
-    expect(xero.results[0]?.url).toContain("developer.xero.com");
+    const known = await fake.search({
+      ...request,
+      objective: "Find background on the business Acme Trading",
+    });
+    expect(known.results[0]?.url).toContain("kitchen-suppliers");
     const unknown = await fake.search({
       ...request,
       objective: "Find the API of SomeLocalPOS",

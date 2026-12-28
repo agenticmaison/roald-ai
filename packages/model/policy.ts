@@ -10,8 +10,6 @@ export const PURPOSES = [
   "interview",
   "interview_record",
   "synthesis",
-  "research",
-  "review_objections",
 ] as const;
 
 export type Purpose = (typeof PURPOSES)[number];
@@ -106,31 +104,15 @@ export const POLICY: Record<Purpose, PurposeSettings> = {
     onMismatch: "throw",
     requireParameters: true,
   },
-  // Background job: turns the interview into three priced build options.
+  // Background job: writes the interview's opening and questions before it
+  // starts. Named for the automatic proposals it was first set up for.
   synthesis: {
     env: envNames("SYNTHESIS"),
-    // The scopes step writes all three scopes in one reply, and a reasoning
-    // model's thinking counts against this too: 8000 ran out mid-JSON.
+    // A reasoning model's thinking counts against this too: 8000 ran out
+    // mid-JSON.
     maxTokens: 16_000,
     temperature: 0.3,
     timeoutMs: 240_000,
-    onMismatch: "throw",
-    requireParameters: true,
-  },
-  research: {
-    env: envNames("RESEARCH"),
-    maxTokens: 4000,
-    temperature: 0.2,
-    timeoutMs: 120_000,
-    onMismatch: "throw",
-    requireParameters: false,
-  },
-  // Background job: the second-opinion pass at review.
-  review_objections: {
-    env: envNames("REVIEW_OBJECTIONS"),
-    maxTokens: 4000,
-    temperature: 0.3,
-    timeoutMs: 180_000,
     onMismatch: "throw",
     requireParameters: true,
   },

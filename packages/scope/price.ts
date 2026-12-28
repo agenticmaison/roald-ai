@@ -1,10 +1,13 @@
 import type { PricingConfig } from "./pricing-config.ts";
-import type { Channel, ConnectionDifficulty } from "./schema.ts";
-import { channels as channelOrder } from "./schema.ts";
+
+export const channels = ["web", "email", "whatsapp", "telegram"] as const;
+export type Channel = (typeof channels)[number];
+
+export const connectionDifficulties = ["standard", "complex"] as const;
+export type ConnectionDifficulty = (typeof connectionDifficulties)[number];
 
 export type LineItem =
   | { kind: "base"; name: null; amount: number }
-  | { kind: "includedMonths"; name: null; amount: number }
   | {
       kind: "connection";
       name: string;
@@ -17,13 +20,6 @@ export type LineItem =
 
 export interface Price {
   breakdown: LineItem[];
-  /** The launch discount as a fraction, e.g. 0.5. */
-  discountRate: number;
-  /** Fee to export the code, a share of the original price. */
-  exportFee: number;
-  /** What the customer pays while the launch offer applies. */
-  launchPrice: number;
-  monthlyBaseFee: { introductory: number; standard: number };
   /** The subtotal rounded per config: the price before any discount. */
   originalPrice: number;
   /** The original price is above the cap: propose a smaller first build. */
@@ -62,14 +58,11 @@ const groupByName = <T extends { name: string }>(items: readonly T[]) => {
     .map(([, group]) => group);
 };
 
-const percentOf = (amount: number, percent: number) =>
-  Math.round((amount * percent) / 100);
-
 const roundToNearest = (amount: number, step: number) =>
   Math.floor(amount / step + 0.5) * step;
 
-/** What the price depends on. A scope's own inputs hold more about each. */
-interface PricedInputs {
+/** What the price of a build depends on. */
+export interface PricingInputs {
   channels: readonly Channel[];
   connections: readonly { difficulty: ConnectionDifficulty; system: string }[];
   dataSources: readonly { name: string }[];
@@ -77,27 +70,21 @@ interface PricedInputs {
 }
 
 /**
- * Prices a scope. Pure and deterministic: the same scope gives the same price
+ * Prices a build. Pure and deterministic: the same inputs give the same price
  * whatever the order of its arrays, and an item listed twice counts once (a
  * connection listed twice with different difficulties counts as complex).
  */
-export const priceScope = (
-  scope: { pricingInputs: PricedInputs },
+export const priceBuild = (
+  {
+    channels: usedChannels,
+    connections,
+    dataSources,
+    userRoles,
+  }: PricingInputs,
   config: PricingConfig
 ): Price => {
-  const { connections, dataSources, userRoles, channels } = scope.pricingInputs;
-
   const breakdown: LineItem[] = [
     { kind: "base", name: null, amount: config.baseAmount },
-    ...(config.includedMonths > 0
-      ? [
-          {
-            kind: "includedMonths" as const,
-            name: null,
-            amount: config.includedMonths * config.monthlyBaseFee.standard,
-          },
-        ]
-      : []),
   ];
 
   for (const group of groupByName(
@@ -129,8 +116,8 @@ export const priceScope = (
       amount: config.perUserRole,
     });
   }
-  const used = new Set(channels);
-  for (const channel of channelOrder) {
+  const used = new Set(usedChannels);
+  for (const channel of channels) {
     if (used.has(channel)) {
       breakdown.push({
         kind: "channel",
@@ -146,11 +133,6 @@ export const priceScope = (
   return {
     subtotal,
     originalPrice,
-    launchPrice:
-      originalPrice - percentOf(originalPrice, config.launchDiscountPercent),
-    discountRate: config.launchDiscountPercent / 100,
-    exportFee: percentOf(originalPrice, config.exportFeePercent),
-    monthlyBaseFee: { ...config.monthlyBaseFee },
     breakdown,
     outOfBounds: originalPrice > config.cap,
   };

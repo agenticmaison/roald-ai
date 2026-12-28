@@ -247,11 +247,11 @@ export const Editor = ({
         >
           <div className="min-w-80 flex-1">
             <h2
+              aria-live="polite"
               className={cn(
                 "font-bold text-[1.3125rem]/[1.3] tracking-[-0.02em]",
                 PROBLEM[state] && "text-destructive"
               )}
-              role="status"
             >
               {STATUS[state]}
             </h2>
