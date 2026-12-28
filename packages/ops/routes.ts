@@ -1,4 +1,6 @@
 import { fieldErrors, inviteSchema } from "@repo/auth/schema";
+import { errorFields, log } from "@repo/log";
+import type { SendResult } from "@repo/synthesis/server";
 import { z } from "zod";
 import type { Operator } from "./access";
 import { CHOICE_ACTIONS, type InviteLink, type OpsStore } from "./store";
@@ -24,6 +26,8 @@ export interface OpsRouteDeps {
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
   sendInvite: (link: InviteLink) => Promise<void>;
+  /** Emails a finished round to the customer. Throws if the email fails. */
+  sendProposals: (synthesisId: string) => Promise<SendResult>;
   store: Pick<
     OpsStore,
     | "addPriceReview"
@@ -129,7 +133,7 @@ export const handlePriceReview = async (
   return json({ ok: true }, 201);
 };
 
-const retrySchema = z.object({ synthesisId: z.uuid() });
+const roundSchema = z.object({ synthesisId: z.uuid() });
 
 /**
  * POST /api/ops/synthesis/retry: "Retry synthesis" on a failed round. The
@@ -144,7 +148,7 @@ export const handleRetrySynthesis = async (
   if (!operator) {
     return notFound();
   }
-  const body = retrySchema.safeParse(await readJson(request));
+  const body = roundSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
@@ -163,6 +167,46 @@ export const handleRetrySynthesis = async (
     synthesis_id: body.data.synthesisId,
   });
   deps.kick();
+  return json({ ok: true });
+};
+
+/**
+ * POST /api/ops/synthesis/send: "Send proposals" on a finished round. The
+ * customer gets the email and can open the proposals. A failed email is a
+ * 502 and leaves the round unsent.
+ */
+export const handleSendProposals = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = roundSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { synthesisId } = body.data;
+  let result: SendResult;
+  try {
+    result = await deps.sendProposals(synthesisId);
+  } catch (error) {
+    log.error("ops.proposals_email_failed", {
+      synthesis_id: synthesisId,
+      ...errorFields(error),
+    });
+    return json({ error: "email_failed" }, 502);
+  }
+  if (result.status !== "ok") {
+    return result.status === "not_found"
+      ? notFound()
+      : json({ error: "conflict" }, 409);
+  }
+  deps.log(operator, "proposals_send", {
+    interview_id: result.interviewId,
+    synthesis_id: synthesisId,
+  });
   return json({ ok: true });
 };
 

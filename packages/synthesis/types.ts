@@ -155,7 +155,6 @@ export interface SynthesisStore {
   listFeedback(interviewId: string): Promise<FeedbackRecord[]>;
   listOptions(synthesisId: string): Promise<OptionRecord[]>;
   listSyntheses(interviewId: string): Promise<SynthesisRecord[]>;
-  markNotified(synthesisId: string): Promise<void>;
   /** A failed attempt that will be retried. */
   recordError(synthesisId: string, code: string): Promise<void>;
   /** Records the user's self-reported deposit transfer details. */
@@ -179,6 +178,15 @@ export interface SynthesisStore {
     value: unknown,
     currentStep?: Step
   ): Promise<void>;
+  /**
+   * Shows a finished round to the customer: runs `email`, then marks it sent,
+   * holding the row so two presses send one email. A failed email leaves it
+   * unsent. False if the round isn't finished or was already sent.
+   */
+  send(
+    synthesisId: string,
+    email: (synthesis: SynthesisRecord) => Promise<void>
+  ): Promise<boolean>;
   setFollowUp(
     feedbackId: string,
     followUp: string,

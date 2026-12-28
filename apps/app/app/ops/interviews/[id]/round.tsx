@@ -13,7 +13,7 @@ import {
   when,
 } from "@/components/ops/ui";
 import { PriceReviewForm } from "./price-review-form";
-import { RetrySynthesis } from "./retry-synthesis";
+import { RoundAction } from "./round-action";
 
 // One synthesis round as the reviewer reads it: the record check, the
 // current-state map, every candidate with its scores and reasoning and the
@@ -102,11 +102,37 @@ export const RoundView = ({
       <p className="text-muted-foreground text-sm">
         Created {when(synthesis.createdAt)} · completed{" "}
         {when(synthesis.completedAt)}
+        {synthesis.notifiedAt ? ` · sent ${when(synthesis.notifiedAt)}` : ""}
       </p>
 
       {synthesis.status === "failed" ? (
         <div className="flex flex-col gap-2" data-testid="retry">
-          <RetrySynthesis round={synthesis.round} synthesisId={synthesis.id} />
+          <RoundAction
+            conflict="That round isn't failed any more. Reload the page."
+            label="Retry synthesis"
+            path="/api/ops/synthesis/retry"
+            synthesisId={synthesis.id}
+          >
+            Retry round {synthesis.round}? It goes back in the queue and resumes
+            from its saved steps: finished steps aren't run (or paid for) again.
+          </RoundAction>
+        </div>
+      ) : null}
+      {synthesis.status === "complete" && !synthesis.notifiedAt ? (
+        <div className="flex flex-col gap-2" data-testid="send">
+          <p className="text-sm">
+            The customer hasn't seen these proposals. Nothing reaches them until
+            you send.
+          </p>
+          <RoundAction
+            conflict="These proposals were already sent. Reload the page."
+            label="Send proposals"
+            path="/api/ops/synthesis/send"
+            synthesisId={synthesis.id}
+          >
+            Send round {synthesis.round}? The customer gets an email with a link
+            to the proposals. You can't take it back.
+          </RoundAction>
         </div>
       ) : null}
       {retries.length > 0 ? (

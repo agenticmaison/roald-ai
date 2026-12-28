@@ -10,8 +10,8 @@ import { E2E } from "../playwright.config";
 // and sends; the person sets a password and lands on that opening;
 // turns until all five are covered (one in Traditional Chinese, one that
 // fails and is retried), a resume on a fresh 375px browser with a recap;
-// then synthesis (fake model, SEARCH_FAKE=1): the waiting page's steps, the
-// proposals page with Roald's pick first and selected, another option, both
+// then synthesis (fake model, SEARCH_FAKE=1): held until the operator sends
+// it, the proposals page with Roald's pick first and selected, another option, both
 // languages, the two free revisions through the chat (one option objected to
 // and replaced, the others kept at their prices; then one objected to with
 // nothing workable to replace it, so the round keeps two options and says
@@ -344,34 +344,57 @@ test("an interview from invitation to a chosen build", async ({
   // The text is still in the box; the last answer moves on by itself.
   await phoneBox.press("Enter");
 
-  // Once all five items are covered and saved, synthesis starts automatically
-  // and moves to the waiting page: Roald's steps with the current one marked.
+  // Once all five items are covered and saved, the interview ends and the
+  // page says when to expect the proposals.
   await phone.waitForURL("**/interview/done");
   await expect(
-    phone.getByRole("heading", { name: "Preparing your proposals" })
+    phone.getByRole("heading", { name: "Thank you for taking the time" })
   ).toBeVisible();
-  await expect(phone.getByText("Feel free to close this tab")).toBeVisible();
-  await expect(phone.getByTestId("steps").locator("li")).toHaveCount(7);
-  await expect(
-    phone.locator('[data-testid="steps"] li[aria-current="step"]')
-  ).toHaveCount(1);
   await phone.screenshot({
     path: `${SYNTH_SHOTS}/waiting-phone.png`,
     style: HIDE_DEV,
   });
   await page.goto("/interview/done");
   await expectAligned(page);
-  await expect(
-    page.locator('[data-testid="steps"] li[data-state="done"]').first()
-  ).toBeVisible();
   await page.screenshot({
     path: `${SYNTH_SHOTS}/waiting-desktop.png`,
     style: HIDE_DEV,
   });
 
-  // Both pages move to the proposals when synthesis is done.
-  await page.waitForURL("**/proposals", { timeout: 60_000 });
-  await phone.waitForURL("**/proposals", { timeout: 60_000 });
+  // Finished proposals wait for the operator: no email, and nothing for the
+  // customer to open, until "Send proposals".
+  const readyEmails = () =>
+    devLines().filter((line) => line.kind === "options_ready");
+  const sendRound = async (round: number) => {
+    const send = ops.getByRole("button", { name: "Send proposals" });
+    await expect(async () => {
+      await ops.goto(`/ops/interviews/${interviewId}`);
+      await expect(send).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 60_000 });
+    expect(readyEmails()).toHaveLength(round - 1);
+    await expect(ops.getByTestId("interview-facts")).toContainText(
+      "Ready to send"
+    );
+    await send.click();
+    await ops.getByRole("button", { name: "Confirm: send proposals" }).click();
+    await expect(send).toHaveCount(0);
+    await expect
+      .poll(() => readyEmails().length, { timeout: 10_000 })
+      .toBe(round);
+  };
+  const finishedRound = async () => {
+    const { rows: finished } = await db.query(
+      "SELECT 1 FROM syntheses WHERE interview_id = $1 AND status = 'complete'",
+      [interviewId]
+    );
+    return finished.length;
+  };
+  await expect.poll(finishedRound, { timeout: 60_000 }).toBe(1);
+  await page.goto("/proposals");
+  await page.waitForURL("**/interview/done");
+  await sendRound(1);
+  await page.goto("/proposals");
+  await phone.goto("/proposals");
 
   // The proposals page: three options, Roald's pick first and selected, its
   // scope beside.
@@ -510,19 +533,7 @@ test("an interview from invitation to a chosen build", async ({
     path: `${SYNTH_SHOTS}/rescope-desktop.png`,
     style: HIDE_DEV,
   });
-  // A rescoping round reads the feedback instead of mapping again.
-  const waitingTab = await page.context().newPage();
-  await waitingTab.goto("/interview/done");
-  await expect(
-    waitingTab.getByRole("heading", { name: "Drafting new proposals" })
-  ).toBeVisible();
-  await expect(waitingTab.getByTestId("steps")).toContainText(
-    "Reading what you told Roald"
-  );
-  await expect(waitingTab.getByTestId("steps")).not.toContainText(
-    "Mapping how things run today"
-  );
-  await waitingTab.close();
+  await sendRound(2);
   // The new round replaces the old one in place. The new option scores
   // highest, so it becomes the pick and comes first.
   await expect(options.nth(0)).toContainText("Reorder alert", {
@@ -555,6 +566,7 @@ test("an interview from invitation to a chosen build", async ({
     "Deliveries.",
     true
   );
+  await sendRound(3);
   const note = page.getByTestId("rescope-note");
   await expect(note).toContainText(
     "Roald couldn't find a workable build for that request",
@@ -618,9 +630,7 @@ test("an interview from invitation to a chosen build", async ({
   ).toBeVisible();
 
   // The options-ready email, once per round, links to the options page.
-  const readyLinks = devLines()
-    .filter((line) => line.kind === "options_ready")
-    .map((line) => line.url);
+  const readyLinks = readyEmails().map((line) => line.url);
   expect(readyLinks).toEqual([
     `${E2E.appUrl}/proposals?locale=en`,
     `${E2E.appUrl}/proposals?locale=en`,
@@ -746,6 +756,7 @@ test("an interview from invitation to a chosen build", async ({
     "/api/ops/choice",
     "/api/ops/price-review",
     "/api/ops/synthesis/retry",
+    "/api/ops/synthesis/send",
   ]) {
     const response = await page.request.post(path, {
       data: {

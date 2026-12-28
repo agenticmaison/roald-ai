@@ -71,12 +71,12 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
     t.deps.interviews = createPgStore(pool);
     const synthesis = await store.ensureFirstRound(interviewId);
     await runSynthesis(synthesis.id, t.deps);
-    return { synthesis, notices: t.notices, deps: t.deps };
+    return { synthesis, deps: t.deps };
   };
 
   it("stores the result, three priced options and fixes them once created", async () => {
     const { interviewId, userId } = await finishedInterview();
-    const { synthesis, notices, deps } = await runRound(interviewId);
+    const { synthesis, deps } = await runRound(interviewId);
     const done = await store.getSynthesis(synthesis.id);
     expect(done).toMatchObject({
       status: "complete",
@@ -84,8 +84,7 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
       round: 1,
       error: null,
     });
-    expect(done?.notifiedAt).not.toBeNull();
-    expect(notices).toHaveLength(1);
+    expect(done?.notifiedAt).toBeNull();
     expect(done?.rejectedCandidates.length).toBe(3);
     const options = await store.listOptions(synthesis.id);
     expect(options.map((o) => [o.position, o.isPick])).toEqual([
@@ -107,10 +106,33 @@ describe.skipIf(!isLocal)("synthesis store against local Postgres", () => {
     await expect(runSynthesis(synthesis.id, deps)).resolves.toEqual({
       status: "already_complete",
     });
-    expect(notices).toHaveLength(1);
     expect(await store.listOptions(synthesis.id)).toHaveLength(3);
     expect(await store.userEmail(userId)).toBe(`${userId}@example.com`);
     expect(pricingConfig.cap).toBe(60_000);
+  });
+
+  it("sends a finished round once, and leaves it unsent when the email fails", async () => {
+    const { interviewId } = await finishedInterview();
+    const unfinished = await store.ensureFirstRound(interviewId);
+    let emails = 0;
+    const email = () => {
+      emails++;
+      return Promise.resolve();
+    };
+    expect(await store.send(unfinished.id, email)).toBe(false);
+    const { synthesis } = await runRound(interviewId);
+    await expect(
+      store.send(synthesis.id, () => Promise.reject(new Error("mail down")))
+    ).rejects.toThrow("mail down");
+    expect((await store.getSynthesis(synthesis.id))?.notifiedAt).toBeNull();
+    // Two presses at once: one email.
+    const results = await Promise.all([
+      store.send(synthesis.id, email),
+      store.send(synthesis.id, email),
+    ]);
+    expect(results.sort()).toEqual([false, true]);
+    expect(emails).toBe(1);
+    expect((await store.getSynthesis(synthesis.id))?.notifiedAt).not.toBeNull();
   });
 
   it("records a choice, changeable until invoiced, and only for this interview's options", async () => {

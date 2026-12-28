@@ -92,14 +92,21 @@ export interface StatusView {
   step: Step;
 }
 
-export const statusView = (synthesis: SynthesisRecord | null): StatusView =>
-  synthesis
-    ? {
-        round: synthesis.round,
-        status: synthesis.status,
-        step: synthesis.currentStep,
-      }
-    : { round: 1, status: "queued", step: "record" };
+/** The customer may see a round only after Sean has sent it. */
+export const isSent = (
+  synthesis: Pick<SynthesisRecord, "notifiedAt" | "status"> | null | undefined
+): boolean => synthesis?.status === "complete" && synthesis.notifiedAt !== null;
+
+/** What the customer is told: a finished round Sean hasn't sent is still running. */
+export const statusView = (synthesis: SynthesisRecord | null): StatusView => {
+  if (!synthesis) {
+    return { round: 1, status: "queued", step: "record" };
+  }
+  const { currentStep: step, round, status } = synthesis;
+  return status === "complete" && !isSent(synthesis)
+    ? { round, status: "running", step: "price" }
+    : { round, status, step };
+};
 
 /** The Stage 1 deposit, paid by FPS or bank transfer against an invoice. */
 export const DEPOSIT_HKD = 3000;
@@ -211,9 +218,7 @@ export const optionsPageData = (input: {
     pendingSynthesis: input.pendingSynthesis
       ? {
           id: input.pendingSynthesis.id,
-          round: input.pendingSynthesis.round,
-          status: input.pendingSynthesis.status,
-          step: input.pendingSynthesis.currentStep,
+          ...statusView(input.pendingSynthesis),
         }
       : null,
     rescope: rescope

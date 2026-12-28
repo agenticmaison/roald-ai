@@ -3,7 +3,7 @@ import { interviewStore } from "@repo/interview/server";
 import { createMetadata } from "@repo/seo/metadata";
 import { keys as synthesisKeys } from "@repo/synthesis/keys";
 import { synthesisStore } from "@repo/synthesis/server";
-import { launchOfferOpen, optionsPageData } from "@repo/synthesis/view";
+import { isSent, launchOfferOpen, optionsPageData } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -30,19 +30,14 @@ const ProposalsPage = async () => {
     redirect("/interview");
   }
   const store = synthesisStore();
-  const latest = await store.latestSynthesis(interview.id);
-  let synthesis = latest?.status === "complete" ? latest : null;
+  // The last round Sean sent stays visible while a newer one is written and
+  // checked.
+  const rounds = await store.listSyntheses(interview.id);
+  const synthesis = rounds.filter(isSent).at(-1);
+  const latest = rounds.at(-1);
   const pendingSynthesis =
-    latest && (latest.status === "queued" || latest.status === "running")
-      ? latest
-      : null;
-  if (!synthesis && pendingSynthesis) {
-    // Keep the previous completed round visible while a revision runs.
-    const all = await store.listSyntheses(interview.id);
-    synthesis = [...all].reverse().find((s) => s.status === "complete") ?? null;
-  }
+    latest && !isSent(latest) && latest.status !== "failed" ? latest : null;
   if (!synthesis) {
-    // No completed round yet (or failed): the waiting page says which.
     redirect("/interview/done");
   }
   const [options, choice, feedback] = await Promise.all([

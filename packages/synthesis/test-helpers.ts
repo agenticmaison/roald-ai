@@ -7,7 +7,7 @@ import { ModelResponseError } from "@repo/model/errors";
 import { createFakeSearch } from "@repo/search/fake";
 import type { SearchUsageRow } from "@repo/search/types";
 import { synthesisReply } from "../model/dev/fake-synthesis.ts";
-import type { Notice, RunDeps, SynthesisModel } from "./run";
+import type { RunDeps, SynthesisModel } from "./run";
 import type {
   ChoiceRecord,
   FeedbackRecord,
@@ -173,9 +173,14 @@ export const memorySynthesisStore = () => {
       }
       return Promise.resolve(true);
     },
-    markNotified: (id) => {
-      get(id).notifiedAt ??= new Date();
-      return Promise.resolve();
+    send: async (id, email) => {
+      const s = syntheses.get(id);
+      if (s?.status !== "complete" || s.notifiedAt) {
+        return false;
+      }
+      await email(clone(s));
+      s.notifiedAt = new Date();
+      return true;
     },
     listOptions: (synthesisId) =>
       Promise.resolve(
@@ -378,7 +383,6 @@ export const setup = (
   const interviews = new Map([[interview.id, interview]]);
   const scripted = scriptedSynthesisModel(options.override);
   const searchUsage: SearchUsageRow[] = [];
-  const notices: Notice[] = [];
   const deps: RunDeps = {
     store: memory.store,
     interviews: {
@@ -392,10 +396,6 @@ export const setup = (
         return Promise.resolve();
       },
     }),
-    notify: (notice) => {
-      notices.push(notice);
-      return Promise.resolve();
-    },
     today: () => new Date("2026-12-17T04:00:00Z"),
   };
   return {
@@ -405,6 +405,5 @@ export const setup = (
     deps,
     calls: scripted.calls,
     searchUsage,
-    notices,
   };
 };

@@ -1,3 +1,4 @@
+import { setLogWriter } from "@repo/log";
 import { describe, expect, it, vi } from "vitest";
 import {
   handleInvite,
@@ -7,6 +8,7 @@ import {
   handleRetrySynthesis,
   handleSavePreparation,
   handleSendInvite,
+  handleSendProposals,
   type OpsRouteDeps,
 } from "./routes";
 
@@ -35,6 +37,10 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   log: vi.fn(),
   kick: vi.fn(),
   sendInvite: vi.fn(async () => undefined),
+  sendProposals: vi.fn(async () => ({
+    status: "ok" as const,
+    interviewId: ID,
+  })),
   store: {
     createInvite: vi.fn(async () => "u2"),
     issueInviteLink: vi.fn(async () => LINK),
@@ -67,6 +73,7 @@ describe("ops routes", () => {
       handleSavePreparation,
       handleSendInvite,
       handleRetrySynthesis,
+      handleSendProposals,
     ]) {
       const d = deps(null);
       const response = await handler(post({ synthesisId: SYNTHESIS }), d);
@@ -77,6 +84,7 @@ describe("ops routes", () => {
       expect(d.store.markChoice).not.toHaveBeenCalled();
       expect(d.store.addPriceReview).not.toHaveBeenCalled();
       expect(d.store.retrySynthesis).not.toHaveBeenCalled();
+      expect(d.sendProposals).not.toHaveBeenCalled();
       expect(d.kick).not.toHaveBeenCalled();
     }
   });
@@ -209,6 +217,26 @@ describe("ops routes", () => {
       (await handleRetrySynthesis(post({ synthesisId: "nope" }), d)).status
     ).toBe(400);
     expect(d.store.retrySynthesis).not.toHaveBeenCalled();
+  });
+
+  it("sends proposals and logs who, and says when it can't", async () => {
+    const d = deps(SEAN);
+    const send = () => handleSendProposals(post({ synthesisId: SYNTHESIS }), d);
+    expect((await send()).status).toBe(200);
+    expect(d.sendProposals).toHaveBeenCalledWith(SYNTHESIS);
+    expect(d.log).toHaveBeenCalledExactlyOnceWith(SEAN, "proposals_send", {
+      interview_id: ID,
+      synthesis_id: SYNTHESIS,
+    });
+    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_ready" });
+    expect((await send()).status).toBe(409);
+    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_found" });
+    expect((await send()).status).toBe(404);
+    const restore = setLogWriter(() => undefined);
+    vi.mocked(d.sendProposals).mockRejectedValueOnce(new Error("mail down"));
+    expect((await send()).status).toBe(502);
+    setLogWriter(restore);
+    expect(d.log).toHaveBeenCalledOnce();
   });
 
   it("marks a choice with the operator's email and logs no content", async () => {

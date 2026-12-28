@@ -3,6 +3,7 @@ import { kickJobs } from "@repo/jobs";
 import { currentOperator, logOps } from "@repo/ops/access";
 import type { OpsRouteDeps } from "@repo/ops/routes";
 import { opsStore, sendInvite } from "@repo/ops/server";
+import { sendProposals } from "@repo/synthesis/server";
 import { after } from "next/server";
 // Registers the job kinds, so a kick from an operator route runs synthesis.
 import "@/lib/interview";
@@ -22,4 +23,5 @@ export const opsRouteDeps = (): OpsRouteDeps => ({
     });
   },
   sendInvite,
+  sendProposals,
 });
