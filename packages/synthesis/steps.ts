@@ -1,4 +1,4 @@
-// The steps the waiting page shows, in order. No imports: safe in the browser.
+// The steps of a round, in order. No imports: safe in the browser.
 export const STEPS = [
   "record",
   "map",
@@ -27,7 +27,3 @@ export type Step =
   | (typeof STEPS)[number]
   | (typeof RESCOPE_STEPS)[number]
   | "done";
-
-/** The steps a round's waiting page shows. */
-export const stepsFor = (round: number): readonly Step[] =>
-  round > 1 ? RESCOPE_STEPS : STEPS;

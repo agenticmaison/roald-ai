@@ -2,18 +2,26 @@
 
 import { Button } from "@repo/design-system/components/ui/button";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 /**
- * "Retry synthesis" on a failed round, with a confirm step. The round goes
- * back in the queue and resumes from its saved steps; the server records
- * who and when.
+ * A button on one synthesis round with a confirm step: "Retry synthesis" on
+ * a failed round, "Send proposals" on a finished one. The server records who
+ * and when.
  */
-export const RetrySynthesis = ({
-  round,
+export const RoundAction = ({
+  children,
+  conflict,
+  label,
+  path,
   synthesisId,
 }: {
-  readonly round: number;
+  /** What confirming does. */
+  readonly children: ReactNode;
+  /** Shown when the round has moved on since the page loaded. */
+  readonly conflict: string;
+  readonly label: string;
+  readonly path: string;
   readonly synthesisId: string;
 }) => {
   const router = useRouter();
@@ -21,20 +29,18 @@ export const RetrySynthesis = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const retry = async () => {
+  const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch("/api/ops/synthesis/retry", {
+      const response = await fetch(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ synthesisId }),
       });
       if (!response.ok) {
         setError(
-          response.status === 409
-            ? "That round isn't failed any more. Reload the page."
-            : "That didn't work. Try again."
+          response.status === 409 ? conflict : "That didn't work. Try again."
         );
         return;
       }
@@ -57,23 +63,19 @@ export const RetrySynthesis = ({
         }}
         type="button"
       >
-        Retry synthesis
+        {label}
       </Button>
     );
   }
   return (
     <div
       className="flex flex-col gap-3 border-foreground border-l-2 pl-3"
-      data-testid="confirm-retry"
+      data-testid="confirm-round-action"
     >
-      <p className="text-sm">
-        Retry round {round}? It goes back in the queue and resumes from its
-        saved steps: finished steps aren't run (or paid for) again. The user's
-        waiting page shows it working.
-      </p>
+      <p className="text-sm">{children}</p>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={retry} type="button">
-          Confirm: retry synthesis
+        <Button disabled={busy} onClick={run} type="button">
+          Confirm: {label.toLowerCase()}
         </Button>
         <Button
           disabled={busy}

@@ -122,19 +122,10 @@ export interface SynthesisModel {
   ): Promise<CompleteResult<T>>;
 }
 
-export interface Notice {
-  interviewId: string;
-  locale: "en" | "zh-Hant";
-  synthesisId: string;
-  userId: string;
-}
-
 export interface RunDeps {
   config?: PricingConfig;
   interviews: Pick<InterviewStore, "getInterview" | "getBusiness">;
   model: SynthesisModel;
-  /** Emails the user that their options are ready. */
-  notify: (notice: Notice) => Promise<void>;
   search: SearchClient;
   store: SynthesisStore;
   today?: () => Date;
@@ -1296,14 +1287,7 @@ export const runSynthesis = async (
     throw new SynthesisFailure("no_synthesis", true);
   }
   const loaded = await loadInput(synthesis, deps);
-  const notice: Notice = {
-    synthesisId,
-    interviewId: synthesis.interviewId,
-    userId: loaded.userId,
-    locale: loaded.locale,
-  };
   if (synthesis.status === "complete") {
-    await notifyOnce(synthesis, notice, deps);
     return { status: "already_complete" };
   }
   if (synthesis.status === "failed") {
@@ -1359,23 +1343,7 @@ export const runSynthesis = async (
     systems: done.research.length,
     options: done.options.length,
   });
-  const finished = await store.getSynthesis(synthesisId);
-  if (finished) {
-    await notifyOnce(finished, notice, deps);
-  }
   return { status: "complete" };
-};
-
-const notifyOnce = async (
-  synthesis: SynthesisRecord,
-  notice: Notice,
-  deps: RunDeps
-) => {
-  if (synthesis.notifiedAt) {
-    return;
-  }
-  await deps.notify(notice);
-  await deps.store.markNotified(synthesis.id);
 };
 
 /** Error code safe to store and log. */

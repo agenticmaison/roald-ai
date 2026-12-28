@@ -68,6 +68,7 @@ export const PIPELINE_STATUSES = [
   "interviewing",
   "synthesizing",
   "synthesis_failed",
+  "to_send",
   "scoping",
   "for_review",
   "invoiced",
@@ -85,6 +86,7 @@ export const PIPELINE_STATUS_LABEL: Record<PipelineStatus, string> = {
   interviewing: "Interviewing",
   synthesizing: "Synthesizing",
   synthesis_failed: "Synthesis Failed",
+  to_send: "Ready to send",
   scoping: "Scoping",
   for_review: "For Review",
   invoiced: "Invoiced",
@@ -99,6 +101,7 @@ export const PIPELINE_STATUS_ORDER: Record<PipelineStatus, number> =
 export interface PipelineStatusInput {
   choice?: ChoiceFacts | null;
   interview?: {
+    /** The round's status, or "to_send" when finished but not sent. */
     latestSynthesisStatus: string | null;
     status: InterviewFacts["status"];
   } | null;
@@ -118,6 +121,9 @@ const interviewStage = (
   }
   if (interview.latestSynthesisStatus === "failed") {
     return "synthesis_failed";
+  }
+  if (interview.latestSynthesisStatus === "to_send") {
+    return "to_send";
   }
   return interview.latestSynthesisStatus === "complete"
     ? "scoping"

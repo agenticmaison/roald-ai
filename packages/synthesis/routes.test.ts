@@ -34,7 +34,12 @@ const post = (path: string, body: unknown) =>
     body: JSON.stringify(body),
   });
 
-const routeSetup = async (signedInAs: string | null = "user-a") => {
+const noEmail = () => Promise.resolve();
+
+const routeSetup = async (
+  signedInAs: string | null = "user-a",
+  { sent = true } = {}
+) => {
   const t = setup();
   const other = finishedInterview({ userId: "user-b", websiteHost: "b.hk" });
   t.interviews.set(other.id, other);
@@ -42,6 +47,10 @@ const routeSetup = async (signedInAs: string | null = "user-a") => {
   await runSynthesis(synthesis.id, t.deps);
   const otherSynthesis = await t.store.ensureFirstRound(other.id);
   await runSynthesis(otherSynthesis.id, t.deps);
+  if (sent) {
+    await t.store.send(synthesis.id, noEmail);
+    await t.store.send(otherSynthesis.id, noEmail);
+  }
   const followUps: CallInput[] = [];
   let kicks = 0;
   const forUser = (userId: string): Interview | null =>
@@ -179,6 +188,35 @@ describe("status", () => {
       step: "done",
     });
     expect(t.kicks()).toBe(0);
+  });
+});
+
+describe("a finished round Sean hasn't sent", () => {
+  it("looks unfinished to the customer, and can't be chosen or discussed", async () => {
+    const t = await routeSetup("user-a", { sent: false });
+    const status = await handleStatus(
+      new Request(`http://app.test/api/synthesis/status?id=${t.synthesis.id}`),
+      t.deps
+    );
+    expect(await status.json()).toEqual({
+      round: 1,
+      status: "running",
+      step: "price",
+    });
+    const optionId = t.options[0]?.id;
+    const responses = await Promise.all([
+      handleChoose(post("/api/options/choose", { optionId }), t.deps),
+      handleFeedback(
+        post("/api/options/feedback", { whatIsWrong: "No." }),
+        t.deps
+      ),
+      handleOptionsChat(
+        post("/api/options/chat", { selectedOptionId: optionId, message: "?" }),
+        t.deps
+      ),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([404, 409, 409]);
+    expect(t.followUps).toHaveLength(0);
   });
 });
 
@@ -328,6 +366,7 @@ describe("Not right? Tell Roald", () => {
       );
       const latest = await t.store.latestSynthesis(t.interview.id);
       await runSynthesis(latest?.id as string, t.runDeps);
+      await t.store.send(latest?.id as string, noEmail);
     }
     expect((await t.store.latestSynthesis(t.interview.id))?.round).toBe(3);
     const third = await handleFeedback(
@@ -576,6 +615,7 @@ describe("options page chat and auto-regenerate", () => {
     );
     const round2 = await t.store.latestSynthesis(t.interview.id);
     await runSynthesis(round2?.id as string, t.runDeps);
+    await t.store.send(round2?.id as string, noEmail);
 
     await handleOptionsChat(
       post("/api/options/chat", {

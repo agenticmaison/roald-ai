@@ -7,7 +7,7 @@ import { currentOperator } from "@repo/ops/access";
 import { type FormatLocale, formatHkd } from "@repo/scope/format";
 import { createMetadata } from "@repo/seo/metadata";
 import { synthesisStore } from "@repo/synthesis/server";
-import { DEPOSIT_HKD } from "@repo/synthesis/view";
+import { DEPOSIT_HKD, isSent } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -56,7 +56,7 @@ const resolveCompletedCta = async (
       secondaryProposalsLink: true,
     };
   }
-  if (allSyntheses.some((s) => s.status === "complete")) {
+  if (allSyntheses.some(isSent)) {
     return {
       primaryHref: "/proposals",
       primaryLabel: t("viewProposals"),

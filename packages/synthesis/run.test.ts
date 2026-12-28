@@ -88,10 +88,8 @@ describe("runSynthesis", () => {
       "synthesis_research",
       "synthesis_research",
     ]);
-    expect(t.notices).toEqual([
-      expect.objectContaining({ synthesisId: synthesis.id, locale: "en" }),
-    ]);
-    expect(done?.notifiedAt).not.toBeNull();
+    // Finished, and held until Sean sends it.
+    expect(done?.notifiedAt).toBeNull();
   });
 
   it("refuses a record without the mandate or the number, for good", async () => {
@@ -393,25 +391,14 @@ describe("runSynthesis", () => {
     expect(await t.store.listOptions(first.id)).toHaveLength(3);
   });
 
-  it("does nothing more for a round already complete, but still sends a missed email", async () => {
+  it("does nothing more for a round already complete", async () => {
     const t = setup();
     const synthesis = await t.store.ensureFirstRound(t.interview.id);
-    t.deps.notify = () => Promise.reject(new Error("mail down"));
-    await expect(runSynthesis(synthesis.id, t.deps)).rejects.toThrow(
-      "mail down"
-    );
-    expect((await t.store.getSynthesis(synthesis.id))?.status).toBe("complete");
+    await runSynthesis(synthesis.id, t.deps);
     const calls = t.calls.length;
-    let sent = 0;
-    t.deps.notify = () => {
-      sent++;
-      return Promise.resolve();
-    };
     await expect(runSynthesis(synthesis.id, t.deps)).resolves.toEqual({
       status: "already_complete",
     });
-    await runSynthesis(synthesis.id, t.deps);
-    expect(sent).toBe(1);
     expect(t.calls.length).toBe(calls);
   });
 

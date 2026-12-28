@@ -14,6 +14,7 @@ import type { ChoiceRecord, OptionRecord, SynthesisStore } from "./types";
 import {
   DEPOSIT_HKD,
   invoiceNumberOf,
+  isSent,
   launchOfferOpen,
   proposalList,
   roundsView,
@@ -140,9 +141,7 @@ export const handleChoose = async (
   }
   const latest = await deps.store.latestSynthesis(owned.interview.id);
   const options =
-    latest?.status === "complete"
-      ? await deps.store.listOptions(latest.id)
-      : [];
+    latest && isSent(latest) ? await deps.store.listOptions(latest.id) : [];
   const chosenOption = options.find((o) => o.id === body.data.optionId);
   if (!chosenOption) {
     return notFound();
@@ -277,7 +276,7 @@ export const handleFeedback = async (
   }
   const { interview } = owned;
   const latest = await deps.store.latestSynthesis(interview.id);
-  if (latest?.status !== "complete") {
+  if (!(latest && isSent(latest))) {
     return json({ error: "not_ready" }, 409);
   }
   const feedback = await deps.store.listFeedback(interview.id);
@@ -522,7 +521,7 @@ export const handleOptionsChat = async (
   }
   const { interview } = owned;
   const latest = await deps.store.latestSynthesis(interview.id);
-  if (latest?.status !== "complete") {
+  if (!(latest && isSent(latest))) {
     return json({ error: "not_ready" }, 409);
   }
   const [rawOptions, feedback, choice] = await Promise.all([

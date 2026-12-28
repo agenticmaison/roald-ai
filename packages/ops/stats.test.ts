@@ -155,6 +155,11 @@ describe("pipelineStatusOf", () => {
     ).toBe("synthesis_failed");
     expect(
       pipelineStatusOf({
+        interview: { status: "complete", latestSynthesisStatus: "to_send" },
+      })
+    ).toBe("to_send");
+    expect(
+      pipelineStatusOf({
         interview: { status: "complete", latestSynthesisStatus: "complete" },
       })
     ).toBe("scoping");

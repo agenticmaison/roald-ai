@@ -63,6 +63,7 @@ const ROUTES = [
   "app/api/ops/invites/send/route.ts",
   "app/api/ops/price-review/route.ts",
   "app/api/ops/synthesis/retry/route.ts",
+  "app/api/ops/synthesis/send/route.ts",
 ];
 /** Imports an app file by its path from apps/app. */
 const load = (file: string): Promise<unknown> =>

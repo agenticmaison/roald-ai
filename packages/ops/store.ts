@@ -295,6 +295,10 @@ export interface OpsStore {
 
 // ------------------------------------------------------------------- SQL
 
+/** A round's status, with a finished one Sean hasn't sent told apart. */
+const ROUND_STATUS =
+  "CASE WHEN status = 'complete' AND notified_at IS NULL THEN 'to_send' ELSE status END";
+
 const SUMMARY_SQL = `
 SELECT i.id, i.status, i.locale, i.website_host, i.started_at, i.last_active_at,
        i.completed_at, i.active_seconds, i.needs_whatsapp_or_wechat,
@@ -317,7 +321,7 @@ SELECT i.id, i.status, i.locale, i.website_host, i.started_at, i.last_active_at,
      ORDER BY e.created_at DESC LIMIT 1
   ) ll ON true
   LEFT JOIN LATERAL (
-    SELECT s.status, s.round FROM syntheses s
+    SELECT ${ROUND_STATUS} AS status, s.round FROM syntheses s
      WHERE s.interview_id = i.id ORDER BY s.round DESC LIMIT 1
   ) ls ON true
   LEFT JOIN choices c ON c.interview_id = i.id
@@ -596,7 +600,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
                 ORDER BY started_at DESC LIMIT 1
              ) iv ON true
              LEFT JOIN LATERAL (
-               SELECT status, updated_at FROM syntheses
+               SELECT ${ROUND_STATUS} AS status, updated_at FROM syntheses
                 WHERE interview_id = iv.id ORDER BY round DESC LIMIT 1
              ) ls ON true
              LEFT JOIN choices c ON c.interview_id = iv.id`
@@ -628,7 +632,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
              LEFT JOIN businesses b ON b.id = iv.business_id
              LEFT JOIN "user" u ON u.id = iv.user_id
              LEFT JOIN LATERAL (
-               SELECT status, updated_at FROM syntheses
+               SELECT ${ROUND_STATUS} AS status, updated_at FROM syntheses
                 WHERE interview_id = iv.id ORDER BY round DESC LIMIT 1
              ) ls ON true
              LEFT JOIN choices c ON c.interview_id = iv.id

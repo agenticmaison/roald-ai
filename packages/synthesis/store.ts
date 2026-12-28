@@ -271,12 +271,24 @@ export const createPgSynthesisStore = (pool: Pool): SynthesisStore => {
         return true;
       }),
 
-    markNotified: async (id) => {
-      await pool.query(
-        "UPDATE syntheses SET notified_at = now() WHERE id = $1 AND notified_at IS NULL",
-        [id]
-      );
-    },
+    send: (id, email) =>
+      withTransaction(pool, async (tx) => {
+        const { rows } = await tx.query<SynthesisRow>(
+          `SELECT * FROM syntheses
+            WHERE id = $1 AND status = 'complete' AND notified_at IS NULL
+              FOR UPDATE`,
+          [id]
+        );
+        if (!rows[0]) {
+          return false;
+        }
+        await email(toSynthesis(rows[0]));
+        await tx.query(
+          "UPDATE syntheses SET notified_at = now(), updated_at = now() WHERE id = $1",
+          [id]
+        );
+        return true;
+      }),
 
     listOptions: async (synthesisId) => {
       const { rows } = await pool.query<OptionRow>(

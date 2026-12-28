@@ -3,7 +3,7 @@ import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { interviewStore } from "@repo/interview/server";
 import { createMetadata } from "@repo/seo/metadata";
 import { synthesisStore } from "@repo/synthesis/server";
-import { roundsView } from "@repo/synthesis/view";
+import { isSent, roundsView } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -28,7 +28,7 @@ const RescopePage = async () => {
   }
   const store = synthesisStore();
   const synthesis = await store.latestSynthesis(interview.id);
-  if (synthesis?.status !== "complete") {
+  if (!(synthesis && isSent(synthesis))) {
     redirect("/interview/done");
   }
   const feedback = await store.listFeedback(interview.id);
