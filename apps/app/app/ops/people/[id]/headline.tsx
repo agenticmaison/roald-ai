@@ -111,6 +111,17 @@ export const Headline = ({
           : "They haven’t entered an invite code yet."}
       </>
     ),
+    call_booked: () => {
+      const at = person.callStartsAt ?? now;
+      return (
+        <>
+          <b>Call booked</b> for <b>{momentOf(at, now)}</b>
+          {at.getTime() > now.getTime()
+            ? null
+            : ". It has started, or is over."}
+        </>
+      );
+    },
     sent: () => (
       <>
         <b>Proposals sent</b>

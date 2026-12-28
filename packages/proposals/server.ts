@@ -1,6 +1,7 @@
 import "server-only";
 import { getPool } from "@repo/database";
 import { sendProposalsEmail } from "@repo/email/send";
+import { type BookingEvent, recordBooking } from "./calls";
 import {
   createPgProposalsStore,
   type ProposalsStore,
@@ -15,6 +16,10 @@ export const proposalsStore = (): ProposalsStore => {
   store ??= createPgProposalsStore(getPool());
   return store;
 };
+
+/** Saves what Cal.com tells us about a call. */
+export const saveBooking = (event: BookingEvent): Promise<boolean> =>
+  recordBooking(getPool(), event);
 
 /** Sean's "Send now". Throws if the email fails, and then nothing is sent. */
 export const sendProposals = (

@@ -17,6 +17,37 @@ const LANGUAGE: Record<Locale, string> = {
   "zh-Hant": "zh-Hant-TW",
 };
 
+const DAY = { day: "numeric", month: "long", weekday: "long" } as const;
+const TIME = { hour: "numeric", hour12: true, minute: "2-digit" } as const;
+
+/** "Tuesday 5 January" and "10:00 am", for sentences that place them. */
+export const dayAndTime = (
+  date: Date,
+  { locale, timeZone }: { locale: Locale; timeZone: string | null }
+): { day: string; time: string } => {
+  const parts = (options: Intl.DateTimeFormatOptions) => {
+    const format = new Intl.DateTimeFormat(LANGUAGE[locale], {
+      ...options,
+      timeZone: timeZone ?? "UTC",
+    });
+    const found = Object.fromEntries(
+      format.formatToParts(date).map(({ type, value }) => [type, value])
+    );
+    return { found, whole: format.format(date) };
+  };
+  const day = parts(DAY);
+  const time = parts(TIME);
+  if (locale === "zh-Hant") {
+    return { day: day.whole, time: time.whole };
+  }
+  const { dayPeriod = "", hour, minute } = time.found;
+  return {
+    day: `${day.found.weekday} ${day.found.day} ${day.found.month}`,
+    // Noon and midnight are 12, which en-GB writes as 0.
+    time: `${Number(hour) || 12}:${minute} ${dayPeriod.toLowerCase()}`,
+  };
+};
+
 /**
  * A deadline as the customer reads it: "6:00 pm, Tuesday 29 December". An
  * email can be opened anywhere, so it names the time zone as well.
@@ -29,30 +60,19 @@ export const deadlineText = (
     timeZone,
   }: { locale: Locale; nameZone?: boolean; timeZone: string | null }
 ): string => {
-  const read = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(LANGUAGE[locale], {
-      ...options,
-      timeZone: timeZone ?? "UTC",
-    });
-  const part = (
-    type: Intl.DateTimeFormatPartTypes,
-    options: Intl.DateTimeFormatOptions
-  ) =>
-    read(options)
-      .formatToParts(date)
-      .find((found) => found.type === type)?.value ?? "";
-
-  const zone = timeZone
-    ? part("timeZoneName", { timeZoneName: "longGeneric" })
-    : "UTC";
-  const time = { hour: "numeric", hour12: true, minute: "2-digit" } as const;
-  const day = { day: "numeric", month: "long", weekday: "long" } as const;
-  if (locale === "zh-Hant") {
-    const moment = read({ ...day, ...time }).format(date);
-    return nameZone ? `${moment}（${zone}）` : moment;
+  const { day, time } = dayAndTime(date, { locale, timeZone });
+  const chinese = locale === "zh-Hant";
+  const moment = chinese ? `${day} ${time}` : `${time}, ${day}`;
+  if (!nameZone) {
+    return moment;
   }
-  // Noon and midnight are 12, which en-GB writes as 0.
-  const hour = Number(part("hour", time)) || 12;
-  const moment = `${hour}:${part("minute", time)} ${part("dayPeriod", time).toLowerCase()}, ${part("weekday", day)} ${part("day", day)} ${part("month", day)}`;
-  return nameZone ? `${moment} (${zone})` : moment;
+  const zone = timeZone
+    ? new Intl.DateTimeFormat(LANGUAGE[locale], {
+        timeZone,
+        timeZoneName: "longGeneric",
+      })
+        .formatToParts(date)
+        .find(({ type }) => type === "timeZoneName")?.value
+    : "UTC";
+  return chinese ? `${moment}（${zone}）` : `${moment} (${zone})`;
 };

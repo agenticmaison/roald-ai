@@ -4,6 +4,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 import { upload } from "@repo/proposals/fixtures";
 import pg from "pg";
 import { E2E } from "../playwright.config";
+import { standInForCal, tellBooking } from "./cal";
 import { createAccount, emails, PASSWORD, typeNumber } from "./helpers";
 
 // The whole path against the dev server, the fake model server and a local
@@ -14,6 +15,7 @@ import { createAccount, emails, PASSWORD, typeNumber } from "./helpers";
 // (/ops, a 404 for everyone else): the file to work from, a bad and a good
 // upload, an edit and "Send now"; then the customer's proposals, which nobody
 // else can open and nothing of Sean's reaches, at 50% off for 24 hours.
+// They book a call, which keeps the 50%, change its time and cancel it.
 // Screenshots go to e2e/.output/shots.
 
 const SHOTS = "e2e/.output/shots";
@@ -445,11 +447,63 @@ test("from an invite code to three proposals", async ({ browser, page }) => {
   await ops.goto("/proposals");
   await expect(ops).not.toHaveURL(PROPOSALS);
 
-  // In Traditional Chinese, once the 24 hours are over: the full price.
+  // Booking: Cal.com's calendar in our page, then its news about the booking.
+  await standInForCal(page);
+  await page.getByRole("link", { name: "Book a call" }).click();
+  await expect(page.getByText("to keep 50% off")).toBeVisible();
+  await expect(page.getByTestId("cal")).toContainText("maison/builds");
+  await expect(page.getByTestId("cal")).toContainText(interviewId);
+  await page.screenshot({ path: `${SHOTS}/book.png`, style: HIDE_DEV });
+  const startsAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const first = { interviewId, startsAt, uid: `${interviewId}-1` };
+  expect(await tellBooking(page, "CREATED", first, "someone else's")).toBe(401);
+  expect(await tellBooking(page, "CREATED", first)).toBe(200);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.waitForURL("**/proposals/booked");
+  await expect(page.getByRole("listitem")).toContainText([
+    "calendar invitation",
+    "go through the builds",
+    "50% off is saved",
+  ]);
+  await page.screenshot({ path: `${SHOTS}/booked.png`, style: HIDE_DEV });
+
+  // Another time, once the 24 hours are over: still half price.
   await db.query(
     "UPDATE proposals SET offer_ends_at = now() WHERE interview_id = $1",
     [interviewId]
   );
+  await page.getByRole("link", { name: "Change the time" }).click();
+  await expect(page.getByTestId("cal")).toContainText(
+    `reschedule/${first.uid}`
+  );
+  const second = {
+    interviewId,
+    replaces: first.uid,
+    startsAt: new Date(startsAt.getTime() + 60 * 60 * 1000),
+    uid: `${interviewId}-2`,
+  };
+  expect(await tellBooking(page, "RESCHEDULED", second)).toBe(200);
+  await page.getByRole("button", { name: "Confirm" }).click();
+  await page.waitForURL("**/proposals/booked");
+  await page.getByRole("link", { name: "See your proposals" }).click();
+  await expect(page.getByRole("region", { name: "Your call" })).toContainText(
+    "Your 50% off is saved."
+  );
+  await expect(builds.nth(0)).toContainText("HK$10,000");
+  await page.screenshot({
+    path: `${SHOTS}/proposals-booked.png`,
+    style: HIDE_DEV,
+  });
+  await ops.goto("/ops");
+  await expect(row).toContainText("Call booked");
+  await row.getByRole("link").click();
+  await expect(
+    ops.getByRole("link", { name: "Join the call" })
+  ).toHaveAttribute("href", "https://app.cal.com/video/e2e");
+  await ops.screenshot({ path: `${SHOTS}/person-call.png`, style: HIDE_DEV });
+
+  // Cancelled, and the 24 hours are over: the full price, in Chinese.
+  expect(await tellBooking(page, "CANCELLED", second)).toBe(200);
   await page
     .context()
     .addCookies([{ name: "NEXT_LOCALE", value: "zh-Hant", url: E2E.appUrl }]);

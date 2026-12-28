@@ -18,6 +18,10 @@ import { type PersonFacts, STUCK_AFTER_MINUTES } from "./status";
 
 export interface Person extends PersonFacts {
   businessName: string | null;
+  callEndsAt: Date | null;
+  /** They booked in time to keep the 50% off. */
+  callSaved: boolean | null;
+  callVideoUrl: string | null;
   contactName: string | null;
   cost: { interview: number; preparing: number; proposals: number };
   /** Which topics the interview has covered. */
@@ -101,6 +105,9 @@ SELECT u.id, false AS "onWaitlist", u.email,
             WHEN p.sent_at IS NULL THEN 'to_send'
             ELSE 'sent' END AS proposals,
        p.sent_at AS "proposalsSentAt", p.offer_ends_at AS "offerEndsAt",
+       c.starts_at AS "callStartsAt", c.ends_at AS "callEndsAt",
+       c.video_url AS "callVideoUrl",
+       c.booked_at < p.offer_ends_at AS "callSaved",
        greatest(u."createdAt", cr.created_at, cu.used_at, b.created_at,
                 iv.last_active_at, iv.completed_at) AS "lastActiveAt",
        json_build_object(
@@ -122,6 +129,7 @@ SELECT u.id, false AS "onWaitlist", u.email,
      ORDER BY started_at DESC LIMIT 1
   ) iv ON true
   LEFT JOIN proposals p ON p.interview_id = iv.id
+  LEFT JOIN calls c ON c.interview_id = iv.id AND c.cancelled_at IS NULL
  WHERE $1::text IS NULL OR u.id = $1`;
 
 const WAITLIST_SQL = `
@@ -147,6 +155,10 @@ const fromWaitlist = (row: WaitlistRow): Person => ({
   ...row,
   askedAt: row.joinedAt,
   businessName: null,
+  callEndsAt: null,
+  callSaved: null,
+  callStartsAt: null,
+  callVideoUrl: null,
   codeUsed: null,
   cost: { interview: 0, preparing: 0, proposals: 0 },
   coverage: null,

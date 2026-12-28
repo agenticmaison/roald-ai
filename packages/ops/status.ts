@@ -9,6 +9,8 @@ export const STUCK_AFTER_MINUTES = 15;
 export interface PersonFacts {
   /** They asked for a call, or joined the waitlist. */
   askedAt: Date | null;
+  /** Their call with Sean, once they've booked one. */
+  callStartsAt: Date | null;
   /** Sean emailed them an invite code. */
   codeSentAt: Date | null;
   codeUsed: string | null;
@@ -50,6 +52,7 @@ export const PERSON_STATUSES = [
   "code_sent",
   "signed_up",
   "sent",
+  "call_booked",
 ] as const;
 export type PersonStatus = (typeof PERSON_STATUSES)[number];
 
@@ -82,7 +85,7 @@ const preparationStatus = (person: PersonFacts, now: Date): PersonStatus => {
 export const statusOf = (person: PersonFacts, now: Date): PersonStatus => {
   if (person.interviewStatus === "complete") {
     if (person.proposals === "sent") {
-      return "sent";
+      return person.callStartsAt ? "call_booked" : "sent";
     }
     return person.proposals === "to_send" ? "ready_to_send" : "needs_proposals";
   }
@@ -119,6 +122,11 @@ const NOT_PREPARED: Record<PreparationStep, string> = {
   reading: "Stopped at their website",
   searching: "Stopped at the web search",
   writing: "Stopped at writing them",
+};
+
+const callText = (startsAt: Date, now: Date) => {
+  const moment = momentOf(startsAt, now, "short");
+  return startsAt.getTime() > now.getTime() ? moment : `Was ${moment}`;
 };
 
 const offerText = (endsAt: Date, now: Date) =>
@@ -172,6 +180,10 @@ export const statusText = (person: PersonFacts, now: Date): StatusText => {
     sent: () => ({
       detail: person.offerEndsAt ? offerText(person.offerEndsAt, now) : "",
       label: "Proposals sent",
+    }),
+    call_booked: () => ({
+      detail: person.callStartsAt ? callText(person.callStartsAt, now) : "",
+      label: "Call booked",
     }),
   };
   return text[statusOf(person, now)]();

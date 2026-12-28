@@ -12,6 +12,11 @@ describe("proxy", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 
+  it("lets Cal.com tell us about a booking without a session", () => {
+    // The route checks its signature.
+    expect(visit("/api/calls").headers.get("location")).toBeNull();
+  });
+
   it("remembers the language a link asks for, and drops it from the address", () => {
     const response = visit("/invite?token=t&locale=zh-Hant");
     expect(response.headers.get("location")).toBe(

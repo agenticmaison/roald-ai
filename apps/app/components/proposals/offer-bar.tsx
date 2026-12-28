@@ -2,18 +2,21 @@
 
 import { Button } from "@repo/design-system/components/ui/button";
 import type { Locale } from "@repo/internationalization";
-import { deadlineText } from "@repo/internationalization/moment";
+import { dayAndTime, deadlineText } from "@repo/internationalization/moment";
+import type { Call } from "@repo/proposals/calls";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { PAGE_WIDTH } from "@/components/page";
+import { useTimeZone } from "./time-zone";
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-const nothing = () => () => undefined;
-const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+const BAR_TITLE =
+  "font-bold text-[1.03125rem]/[1.32] tracking-[-0.015em] lg:text-[1.3125rem]/[1.25] lg:tracking-[-0.02em]";
 
 interface OfferBarProperties {
   readonly book: string | null;
@@ -38,7 +41,7 @@ export const OfferBar = ({
   const t = useTranslations("app.proposals");
   const locale = useLocale() as Locale;
   const router = useRouter();
-  const zone = useSyncExternalStore(nothing, browserZone, () => timeZone);
+  const zone = useTimeZone(timeZone);
   const [passed, setPassed] = useState(0);
   const open = now < endsAt;
   const left = Math.max(0, endsAt - now - passed);
@@ -71,7 +74,7 @@ export const OfferBar = ({
       >
         {open ? <TimeLeft left={left} /> : null}
         <div className={open ? "xl:pl-6.75" : undefined}>
-          <p className="font-bold text-[1.03125rem]/[1.32] tracking-[-0.015em] lg:text-[1.3125rem]/[1.25] lg:tracking-[-0.02em]">
+          <p className={BAR_TITLE}>
             {t(open ? "offer" : "ended", { deadline })}
           </p>
           <p
@@ -87,6 +90,64 @@ export const OfferBar = ({
         >
           {book ? <a href={book}>{t("book")}</a> : t("book")}
         </Button>
+      </div>
+    </section>
+  );
+};
+
+/** The bar once a call is booked. */
+export const CallBar = ({
+  book,
+  call: { saved, startsAt },
+  now,
+  timeZone,
+}: {
+  /** Where the time can be changed. Null in Sean's preview. */
+  readonly book: string | null;
+  readonly call: Call;
+  readonly now: Date;
+  readonly timeZone: string | null;
+}) => {
+  const t = useTranslations("app.proposals");
+  const locale = useLocale() as Locale;
+  const moment = dayAndTime(startsAt, {
+    locale,
+    timeZone: useTimeZone(timeZone),
+  });
+  const over = startsAt < now;
+  return (
+    <section
+      aria-label={t("call")}
+      className="on-table sticky bottom-0 z-20 border-border border-t"
+    >
+      <div
+        className={`${PAGE_WIDTH} grid items-center gap-x-3.5 gap-y-3 pt-3.5 pb-4 lg:min-h-31.75 lg:grid-cols-[1fr_15rem] lg:gap-x-8 lg:py-4 xl:grid-cols-[1fr_20.5rem]`}
+      >
+        <div>
+          <p className={BAR_TITLE}>
+            {t(over ? "callWas" : "callOn", moment)}
+            {saved ? ` ${t("saved")}` : null}
+          </p>
+          {over ? null : (
+            <p className="mt-1.25 hidden text-muted-foreground lg:block">
+              {t("callMore")}
+            </p>
+          )}
+        </div>
+        {over ? null : (
+          <Button
+            asChild={book !== null}
+            className="h-14 text-[1.25rem] lg:h-18 lg:text-2xl"
+            type={book ? undefined : "button"}
+            variant="outline"
+          >
+            {book ? (
+              <Link href={book}>{t("changeTime")}</Link>
+            ) : (
+              t("changeTime")
+            )}
+          </Button>
+        )}
       </div>
     </section>
   );

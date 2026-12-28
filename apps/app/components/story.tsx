@@ -6,7 +6,7 @@ import { PAGE_WIDTH } from "@/components/page";
 interface StoryProperties {
   /** What sits under the numbered list. */
   readonly children?: ReactNode;
-  readonly lead: string;
+  readonly lead: ReactNode;
   /** The numbered list, as `StoryItem`s. */
   readonly list: ReactNode;
   readonly ring: ReactNode;
@@ -22,8 +22,11 @@ export const Story = ({
   title,
 }: StoryProperties) => (
   <div className={cn(PAGE_WIDTH, "pt-7 pb-10 lg:pt-11")}>
-    {/* The wording says where the line breaks on a wide screen. */}
-    <DisplayHeading className="lg:whitespace-pre-line">{title}</DisplayHeading>
+    {/* The wording says where the line breaks on a wide screen, where the rest
+        starts at the same height under one line or two. */}
+    <DisplayHeading className="lg:min-h-[2lh] lg:whitespace-pre-line">
+      {title}
+    </DisplayHeading>
     <div className="mt-5 flex justify-between gap-16 lg:mt-21">
       <div className="flex w-full max-w-246 flex-col">
         <p className="max-w-[26em] text-pretty text-[1.1875rem] lg:max-w-230 lg:text-balance lg:text-lg">

@@ -12,6 +12,7 @@ import { BackLink, OpsHeading, opsMetadata } from "@/components/ops/ui";
 import { givenAnswers } from "@/lib/answers";
 import { siteOf, titleOf } from "@/lib/person";
 import { openQuestion } from "@/lib/transcript";
+import { capitalised } from "../../people-table";
 import { ActionButtons } from "./action-buttons";
 import { Details } from "./details";
 import { Headline } from "./headline";
@@ -60,6 +61,7 @@ const PersonPage = async ({
           <NotPrepared now={now} person={person} />
         ) : null}
         {status === "not_told" ? <NotTold id={id} /> : null}
+        <Call now={now} person={person} />
         {finished ? (
           <ProposalsSection
             now={now}
@@ -124,6 +126,45 @@ const AfterCall = ({
     )}
   </PersonSection>
 );
+
+/** When their call is, whether they kept the 50% off, and the way in. */
+const Call = ({
+  now,
+  person: { callEndsAt, callSaved, callStartsAt, callVideoUrl, ...person },
+}: {
+  readonly now: Date;
+  readonly person: PersonDetail;
+}) => {
+  if (!(callStartsAt && callEndsAt)) {
+    return null;
+  }
+  const minutes = (callEndsAt.getTime() - callStartsAt.getTime()) / 60_000;
+  return (
+    <PersonSection title="The call">
+      <div className="flex items-center justify-between gap-6 border-border border-b py-6">
+        <div>
+          <p className="font-[650] text-[2.125rem]/[1.2] tracking-[-0.03em]">
+            {capitalised(momentOf(callStartsAt, now))}
+          </p>
+          <p className="mt-1.5 text-[1.25rem]/[1.5] text-muted-foreground">
+            {Math.round(minutes)} minutes with{" "}
+            {person.contactName ?? person.email}.{" "}
+            {callSaved
+              ? "They booked in time, so the 50% off is saved."
+              : "They booked after the 50% off ended, so the full price applies."}
+          </p>
+        </div>
+        {callVideoUrl ? (
+          <Button asChild className="shrink-0">
+            <a href={callVideoUrl} rel="noreferrer" target="_blank">
+              Join the call
+            </a>
+          </Button>
+        ) : null}
+      </div>
+    </PersonSection>
+  );
+};
 
 const stoppedAt = (person: PersonDetail): string => {
   if (person.preparationStep === "reading" && person.website) {

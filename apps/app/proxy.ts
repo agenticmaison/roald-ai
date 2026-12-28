@@ -16,6 +16,8 @@ export const PUBLIC_PATHS = [
   "/api/auth",
   "/dev/design",
   "/api/jobs/run",
+  // Cal.com, which signs what it sends.
+  "/api/calls",
 ];
 
 const isPublic = (pathname: string) =>

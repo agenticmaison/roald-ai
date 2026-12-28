@@ -1,11 +1,12 @@
 import { cn } from "@repo/design-system/lib/utils";
 import type { Locale } from "@repo/internationalization";
+import type { Call } from "@repo/proposals/calls";
 import { type Build, offerPrice, type Shown } from "@repo/proposals/content";
 import { formatHkd } from "@repo/scope";
 import { getTranslations } from "next-intl/server";
 import { PAGE_WIDTH } from "@/components/page";
 import { BuildIcon } from "./build-icon";
-import { OfferBar } from "./offer-bar";
+import { CallBar, OfferBar } from "./offer-bar";
 
 // The three proposals as the customer sees them, on their own page and in
 // Sean's preview. A table on a computer, one build after another on a phone.
@@ -25,6 +26,7 @@ const FIRST = "lg:border-t-0 lg:pt-0";
 
 export const ProposalsView = async ({
   book,
+  call = null,
   locale,
   offerEndsAt,
   shown,
@@ -32,6 +34,7 @@ export const ProposalsView = async ({
 }: {
   /** Where "Book a call" leads. Null in the preview, where it does nothing. */
   readonly book: string | null;
+  readonly call?: Call | null;
   readonly locale: Locale;
   readonly offerEndsAt: Date;
   readonly shown: Shown;
@@ -41,8 +44,9 @@ export const ProposalsView = async ({
   const now = new Date();
   // The deadline and the price are decided here. The page only counts down.
   const open = now < offerEndsAt;
+  const reduced = call ? call.saved : open;
   const price = ({ fullPrice }: Build) =>
-    formatHkd(open ? offerPrice(fullPrice) : fullPrice, locale);
+    formatHkd(reduced ? offerPrice(fullPrice) : fullPrice, locale);
 
   return (
     <>
@@ -87,18 +91,30 @@ export const ProposalsView = async ({
             />
           ))}
         </div>
-        {open ? (
+        {open || call ? (
           <p className="border-border border-t px-5 pt-4.5 pb-5.5 text-muted-foreground lg:hidden">
             {t("offerMore")}
           </p>
         ) : null}
       </main>
-      <OfferBar
-        book={book}
-        endsAt={offerEndsAt.getTime()}
-        now={now.getTime()}
-        timeZone={timeZone}
-      />
+      {call ? (
+        <CallBar
+          book={
+            book &&
+            `/proposals/book?change=${encodeURIComponent(call.bookingUid)}`
+          }
+          call={call}
+          now={now}
+          timeZone={timeZone}
+        />
+      ) : (
+        <OfferBar
+          book={book}
+          endsAt={offerEndsAt.getTime()}
+          now={now.getTime()}
+          timeZone={timeZone}
+        />
+      )}
     </>
   );
 };

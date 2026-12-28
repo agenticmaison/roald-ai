@@ -238,7 +238,26 @@
       "offerMore": "None of these quite right? Book the call anyway and we’ll work it out together.",
       "ended": "Your builds are still here. The 50% off ended at {deadline}.",
       "endedMore": "Book a call and we’ll talk through whichever one you like.",
-      "book": "Book a call"
+      "book": "Book a call",
+      "bookNow": "Book by {deadline} to keep 50% off. The call itself can be later.",
+      "back": "Back to your proposals",
+      "calendar": "Choose a time",
+      "calendarFailed": "The calendar didn’t load. Reload the page, or write to {email}.",
+      "changeTime": "Change the time",
+      "changeKeeps": "Your 50% off stays saved, whichever time you pick.",
+      "changeMore": "Pick a new time, and we’ll move the call.",
+      "callOn": "Your call is on {day} at {time}.",
+      "callWas": "Your call was on {day} at {time}.",
+      "saved": "Your 50% off is saved.",
+      "callMore": "The video link is in your calendar invitation.",
+      "booked": "Your call is booked.",
+      "bookedAt": "<b>{day}, {time}</b> your time, for {minutes} minutes.",
+      "bookedSteps": {
+        "email": "We’ve emailed you a calendar invitation with the video link.",
+        "call": "On the call, we go through the builds and answer your questions.",
+        "saved": "Your 50% off is saved, because you booked in time."
+      },
+      "seeProposals": "See your proposals"
     }
   },
   "auth": {
