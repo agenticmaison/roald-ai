@@ -362,6 +362,63 @@
       "step4Body": "Target delivery by {date}. Try it against agreed checks; your {months} free monthly-fee months start after trial acceptance.",
       "step4BodyNoFreeMonths": "Target delivery by {date}. Try it for {days} days against agreed checks before the monthly fee begins.",
       "contactLine": "Questions about payment or invoicing? Email {email}."
+    },
+    "joining": {
+      "code": {
+        "title": "Do you have an invite code?",
+        "lead": "A code lets you start the interview straight away.",
+        "label": "Invite code",
+        "wrong": "That code didn’t work. Check the spelling, or continue without a code.",
+        "tooMany": "That’s a lot of tries. Wait an hour, or continue without a code.",
+        "submit": "Start now",
+        "noCode": "No code yet? We’ll email you to arrange a call.",
+        "without": "I don’t have a code"
+      },
+      "interest": {
+        "title": "Thank you for your interest",
+        "lead": "Our team will email you to arrange an introductory call.",
+        "heading": "Tell us a little about you",
+        "optional": "This is optional. It helps us prepare for the call.",
+        "name": "Your name",
+        "phone": "Phone number",
+        "website": "Business website",
+        "save": "Save",
+        "saved": "Saved. Thank you.",
+        "gotCode": "Got a code since?",
+        "enter": "Enter it here"
+      },
+      "business": {
+        "title": "Tell us about your business",
+        "lead": "We read this before we write your questions.",
+        "name": "Business name",
+        "website": "Website",
+        "websitePlaceholder": "yourbusiness.com",
+        "description": "What does your business do?",
+        "descriptionPlaceholder": "One sentence is enough",
+        "noWebsite": "We don’t have a website",
+        "role": "Your role",
+        "chooseRole": "Choose your role",
+        "roles": {
+          "owner": "Owner",
+          "department_head": "Department head",
+          "other": "Other"
+        },
+        "staffCount": "Team size",
+        "chooseSize": "Choose a size",
+        "sizes": {
+          "1-5": "1 to 5",
+          "6-20": "6 to 20",
+          "21-50": "21 to 50",
+          "51-200": "51 to 200",
+          "200+": "More than 200"
+        },
+        "submit": "Prepare my questions",
+        "taken": "This business has already started its interview from another account. Ask your colleague to continue it, or sign in with that account."
+      },
+      "preparing": {
+        "title": "We’re preparing your questions.",
+        "lead": "This can take a few minutes. You can close this page, and we’ll email you when they’re ready."
+      }
     }
   },
   "auth": {
@@ -381,8 +438,8 @@
       "noAccount": "New here?",
       "forgot": "Forgot password?",
       "passwordChanged": "Your password has changed. Sign in with the new one.",
-      "waitlistLink": "Join the waitlist",
-      "lead": "Pick up where you left off."
+      "lead": "Pick up where you left off.",
+      "createAccount": "Create an account"
     },
     "forgot": {
       "title": "Forgot your password?",
@@ -416,7 +473,31 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordLong": "Use at most 128 characters.",
       "invalidCredentials": "That email and password don't match.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "website": "Enter a website address, such as yourbusiness.com.",
+      "tooLong": "This is too long.",
+      "choose": "Choose one.",
+      "number": "That number didn’t work. Check it, or send a new one.",
+      "numberGone": "This took too long. Start again with your email and password.",
+      "tooManyNumbers": "We’ve sent a few numbers already. Try again in an hour."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "lead": "You’ll use these to come back at any time.",
+      "emailPlaceholder": "you@company.com",
+      "submit": "Continue",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "confirm": {
+      "title": "Check your email",
+      "lead": "We sent a 6-digit number to {email}.",
+      "label": "The 6-digit number",
+      "digit": "Digit {position}",
+      "submit": "Continue",
+      "nothing": "Nothing there?",
+      "again": "Send a new number",
+      "sent": "We sent you a new number. The old one no longer works."
     }
   },
   "email": {
@@ -467,6 +548,26 @@
       "balanceLabel": "Remaining balance (after review)",
       "fpsLabel": "FPS",
       "bankLabel": "Bank transfer"
+    },
+    "number": {
+      "subject": "{number} is your Agentic Maison number",
+      "heading": "Your 6-digit number",
+      "body": "Type this number on the page you have open. It works for 10 minutes.",
+      "footer": "If you didn’t create an account, ignore this email."
+    },
+    "interest": {
+      "heading": "Thank you for your interest",
+      "body": "Our team will email you to arrange an introductory call.",
+      "more": "If you get an invite code before then, sign in and enter it to start your interview straight away.",
+      "action": "Enter a code",
+      "footer": "You’re getting this email because you created an account with Agentic Maison."
+    },
+    "questions": {
+      "heading": "Your questions are ready",
+      "body": "We’ve read about your business and prepared your interview.",
+      "more": "You can stop at any point and come back on any device.",
+      "action": "Start the interview",
+      "footer": "You’re getting this email because you asked us to prepare an interview."
     }
   },
   "errors": {

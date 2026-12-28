@@ -1,4 +1,5 @@
 import { fieldErrors, inviteSchema } from "@repo/auth/schema";
+import { formatCode } from "@repo/interview/joining";
 import { errorFields, log } from "@repo/log";
 import type { SendResult } from "@repo/synthesis/server";
 import { z } from "zod";
@@ -15,7 +16,7 @@ export interface OpsRouteDeps {
   log: (
     operator: Operator,
     event: string,
-    fields: {
+    fields?: {
       action?: string;
       interview_id?: string;
       option_id?: string;
@@ -31,6 +32,7 @@ export interface OpsRouteDeps {
   store: Pick<
     OpsStore,
     | "addPriceReview"
+    | "createCode"
     | "createInvite"
     | "issueInviteLink"
     | "markChoice"
@@ -38,6 +40,7 @@ export interface OpsRouteDeps {
     | "prepareAgain"
     | "retrySynthesis"
     | "savePreparation"
+    | "setCodeActive"
   >;
 }
 
@@ -207,6 +210,57 @@ export const handleSendProposals = async (
     interview_id: result.interviewId,
     synthesis_id: synthesisId,
   });
+  return json({ ok: true });
+};
+
+const codeField = z.string().max(200).transform(formatCode);
+
+// The limits of the access_codes table (migration 0067).
+const newCodeSchema = z.object({
+  code: codeField.pipe(z.string().min(4).max(40)),
+  maxUses: z.coerce.number().int().min(1).max(10_000),
+});
+
+/** POST /api/ops/codes: a new invite code, on from the start. */
+export const handleCreateCode = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = newCodeSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid", fields: fieldErrors(body.error) }, 400);
+  }
+  if (!(await deps.store.createCode(body.data, operator.email))) {
+    return json({ error: "exists" }, 409);
+  }
+  deps.log(operator, "code_create");
+  return json({ ok: true }, 201);
+};
+
+const codeActiveSchema = z.object({ code: codeField, active: z.boolean() });
+
+/** PATCH /api/ops/codes: turns a code on or off. */
+export const handleSetCodeActive = async (
+  request: Request,
+  deps: OpsRouteDeps
+): Promise<Response> => {
+  const operator = await deps.operator();
+  if (!operator) {
+    return notFound();
+  }
+  const body = codeActiveSchema.safeParse(await readJson(request));
+  if (!body.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  const { active, code } = body.data;
+  if (!(await deps.store.setCodeActive(code, active))) {
+    return notFound();
+  }
+  deps.log(operator, "code_switch", { action: active ? "on" : "off" });
   return json({ ok: true });
 };
 

@@ -1,6 +1,7 @@
 import { setLogWriter } from "@repo/log";
 import { describe, expect, it, vi } from "vitest";
 import {
+  handleCreateCode,
   handleInvite,
   handleMarkChoice,
   handlePrepareAgain,
@@ -9,6 +10,7 @@ import {
   handleSavePreparation,
   handleSendInvite,
   handleSendProposals,
+  handleSetCodeActive,
   type OpsRouteDeps,
 } from "./routes";
 
@@ -42,6 +44,8 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
     interviewId: ID,
   })),
   store: {
+    createCode: vi.fn(async () => true),
+    setCodeActive: vi.fn(async () => true),
     createInvite: vi.fn(async () => "u2"),
     issueInviteLink: vi.fn(async () => LINK),
     markInviteSent: vi.fn(async () => undefined),
@@ -295,5 +299,53 @@ describe("ops routes", () => {
     ]) {
       expect((await handlePriceReview(post(bad), d)).status).toBe(400);
     }
+  });
+});
+
+describe("invite codes", () => {
+  const patch = (body: unknown) =>
+    new Request("http://localhost/api/ops/codes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("is a 404 for anyone else", async () => {
+    const d = deps(null);
+    const body = { code: "MAISON-26", maxUses: "20", active: true };
+    expect((await handleCreateCode(post(body), d)).status).toBe(404);
+    expect((await handleSetCodeActive(patch(body), d)).status).toBe(404);
+    expect(d.store.createCode).not.toHaveBeenCalled();
+    expect(d.store.setCodeActive).not.toHaveBeenCalled();
+  });
+
+  it("creates a code, and says when it is taken", async () => {
+    const d = deps(SEAN);
+    const body = { code: "maison 26", maxUses: "20" };
+    expect((await handleCreateCode(post(body), d)).status).toBe(201);
+    expect(d.store.createCode).toHaveBeenCalledWith(
+      { code: "MAISON-26", maxUses: 20 },
+      SEAN.email
+    );
+    vi.mocked(d.store.createCode).mockResolvedValueOnce(false);
+    expect((await handleCreateCode(post(body), d)).status).toBe(409);
+  });
+
+  it("refuses a short code and a limit of none", async () => {
+    const d = deps(SEAN);
+    for (const body of [
+      { code: "a", maxUses: "20" },
+      { code: "MAISON-26", maxUses: "0" },
+      { code: "MAISON-26", maxUses: "" },
+    ]) {
+      expect((await handleCreateCode(post(body), d)).status).toBe(400);
+    }
+  });
+
+  it("turns a code off", async () => {
+    const d = deps(SEAN);
+    const body = { code: "MAISON-26", active: false };
+    expect((await handleSetCodeActive(patch(body), d)).status).toBe(200);
+    expect(d.store.setCodeActive).toHaveBeenCalledWith("MAISON-26", false);
   });
 });

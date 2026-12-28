@@ -13,6 +13,7 @@ import {
   type InterviewLocale,
   LANGUAGE_RULE,
   NO_GUESSED_NUMBERS,
+  NO_WEBSITE_SUMMARY,
   openingBrief,
   WHAT_ROALD_COVERS,
 } from "./prompt";
@@ -61,17 +62,19 @@ type Written = z.infer<typeof preparationSchema>;
  * Only the website's host: the address as typed may hold a private token.
  */
 export const backgroundSearches = (
-  business: { name: string; websiteHost: string },
+  business: {
+    description: string | null;
+    name: string;
+    websiteHost: string | null;
+  },
   website: WebsiteSummary | null
 ): Pick<SearchRequest, "objective" | "queries">[] => {
+  const about = business.websiteHost ?? business.description ?? "";
   const locationSuffix = website?.locations ? ` (${website.locations})` : "";
   return [
     {
-      objective: `Find background on the business "${business.name}" (${business.websiteHost})${locationSuffix}: what it does, its size, its customers, its branches and recent news.`,
-      queries: [
-        `${business.name} ${business.websiteHost}`,
-        `${business.name} company`,
-      ],
+      objective: `Find background on the business "${business.name}" (${about})${locationSuffix}: what it does, its size, its customers, its branches and recent news.`,
+      queries: [`${business.name} ${about}`, `${business.name} company`],
     },
     ...(website?.industry
       ? [
@@ -114,7 +117,7 @@ export const buildPreparationMessages = (input: {
   {
     role: "user",
     content: [
-      `## Website summary\n${input.websiteSummary ?? "(The website could not be read.)"}`,
+      `## Website summary\n${input.websiteSummary ?? NO_WEBSITE_SUMMARY(input.business)}`,
       `${RESULTS_START}\n${JSON.stringify(input.results.map(({ excerpts, title, url }) => ({ url, title, excerpts })))}`,
     ].join("\n\n"),
   },

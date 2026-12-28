@@ -102,6 +102,7 @@ const businessFacts = async (
     ? {
         name: business.name,
         website: business.website,
+        description: business.description,
         staffCount: business.staffCount,
         role: business.role,
         roleOther: business.roleOther,

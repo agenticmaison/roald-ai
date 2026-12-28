@@ -2,7 +2,7 @@ import { getBusinessForOwner } from "@repo/auth/businesses";
 import { requireSession } from "@repo/auth/session";
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
 import { Button } from "@repo/design-system/components/ui/button";
-import { interviewStore } from "@repo/interview/server";
+import { interviewStore, joiningStore } from "@repo/interview/server";
 import { currentOperator } from "@repo/ops/access";
 import { type FormatLocale, formatHkd } from "@repo/scope/format";
 import { createMetadata } from "@repo/seo/metadata";
@@ -78,12 +78,24 @@ const Home = async () => {
   if (!business && (await currentOperator())) {
     redirect("/ops");
   }
+  const store = interviewStore();
+  const interview = await store.getInterviewForUser(session.user.id);
+  if (!(business || interview)) {
+    redirect(`/${await joiningStore().step(session.user.id)}`);
+  }
   const [t, locale] = await Promise.all([
     getTranslations("app.home"),
     getLocale(),
   ]);
-  const store = interviewStore();
-  const interview = await store.getInterviewForUser(session.user.id);
+  if (!interview && (await joiningStore().isPreparing(session.user.id))) {
+    const preparing = await getTranslations("app.joining.preparing");
+    return (
+      <Page className="gap-6 pt-6 pb-16" column="text" invert>
+        <DisplayHeading>{preparing("title")}</DisplayHeading>
+        <p>{preparing("lead")}</p>
+      </Page>
+    );
+  }
   const taken =
     !interview && business
       ? await store.isHostTakenByOther(business.websiteHost, session.user.id)

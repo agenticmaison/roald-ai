@@ -362,6 +362,63 @@
       "step4Body": "預計於 {date} 前交付。按議定項目試用 {days} 日；首 {months} 個月免費月費將於確認驗收後開始。",
       "step4BodyNoFreeMonths": "預計於 {date} 前交付。按議定項目試用 {days} 日後才開始計算月費。",
       "contactLine": "對付款或發票有疑問？請電郵至 {email}。"
+    },
+    "joining": {
+      "code": {
+        "title": "你有邀請碼嗎？",
+        "lead": "有邀請碼就可以馬上開始訪談。",
+        "label": "邀請碼",
+        "wrong": "邀請碼不正確。請檢查一下，或者不用邀請碼繼續。",
+        "tooMany": "你已經試了很多次。請等一小時，或者不用邀請碼繼續。",
+        "submit": "馬上開始",
+        "noCode": "還沒有邀請碼？我們會電郵給你，安排通話。",
+        "without": "我沒有邀請碼"
+      },
+      "interest": {
+        "title": "感謝你的興趣",
+        "lead": "我們的團隊會電郵給你，安排一次初步通話。",
+        "heading": "簡單介紹一下你自己",
+        "optional": "可以不填。這些資料有助我們準備通話。",
+        "name": "你的姓名",
+        "phone": "電話號碼",
+        "website": "公司網站",
+        "save": "儲存",
+        "saved": "已儲存，謝謝。",
+        "gotCode": "已經有邀請碼？",
+        "enter": "在這裡輸入"
+      },
+      "business": {
+        "title": "介紹一下你的業務",
+        "lead": "我們會先看這些資料，再準備問題。",
+        "name": "公司名稱",
+        "website": "網站",
+        "websitePlaceholder": "yourbusiness.com",
+        "description": "你的公司做甚麼？",
+        "descriptionPlaceholder": "一句話就夠",
+        "noWebsite": "我們沒有網站",
+        "role": "你的職位",
+        "chooseRole": "選擇職位",
+        "roles": {
+          "owner": "東主",
+          "department_head": "部門主管",
+          "other": "其他"
+        },
+        "staffCount": "團隊人數",
+        "chooseSize": "選擇人數",
+        "sizes": {
+          "1-5": "1 至 5 人",
+          "6-20": "6 至 20 人",
+          "21-50": "21 至 50 人",
+          "51-200": "51 至 200 人",
+          "200+": "超過 200 人"
+        },
+        "submit": "準備我的問題",
+        "taken": "這間公司已經用另一個帳戶開始了訪談。請同事繼續，或者用那個帳戶登入。"
+      },
+      "preparing": {
+        "title": "我們正在準備你的問題。",
+        "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會電郵通知你。"
+      }
     }
   },
   "auth": {
@@ -381,8 +438,8 @@
       "noAccount": "第一次來？",
       "forgot": "忘記密碼？",
       "passwordChanged": "密碼已更改，請用新密碼登入。",
-      "waitlistLink": "加入候補名單",
-      "lead": "由上次停下的地方繼續。"
+      "lead": "由上次停下的地方繼續。",
+      "createAccount": "建立帳戶"
     },
     "forgot": {
       "title": "忘記密碼？",
@@ -416,7 +473,31 @@
       "passwordShort": "最少使用 8 個字元。",
       "passwordLong": "最多使用 128 個字元。",
       "invalidCredentials": "電郵與密碼不符。",
-      "generic": "出現問題，請再試一次。"
+      "generic": "出現問題，請再試一次。",
+      "website": "請輸入網址，例如 yourbusiness.com。",
+      "tooLong": "內容太長。",
+      "choose": "請選擇一項。",
+      "number": "數字不正確。請檢查一下，或者再寄一個。",
+      "numberGone": "等候時間太長了。請重新輸入電郵和密碼。",
+      "tooManyNumbers": "我們已經寄出幾次了。請一小時後再試。"
+    },
+    "signUp": {
+      "title": "建立帳戶",
+      "lead": "之後你可以隨時用它們登入。",
+      "emailPlaceholder": "you@company.com",
+      "submit": "繼續",
+      "haveAccount": "已有帳戶？",
+      "signIn": "登入"
+    },
+    "confirm": {
+      "title": "請查看電郵",
+      "lead": "我們已把 6 位數字寄到 {email}。",
+      "label": "6 位數字",
+      "digit": "第 {position} 位",
+      "submit": "繼續",
+      "nothing": "收不到？",
+      "again": "再寄一個新數字",
+      "sent": "新數字已寄出，舊的已失效。"
     }
   },
   "email": {
@@ -467,6 +548,26 @@
       "balanceLabel": "餘款（審視後支付）",
       "fpsLabel": "轉數快（FPS）",
       "bankLabel": "銀行轉帳"
+    },
+    "number": {
+      "subject": "{number} 是你的 Agentic Maison 數字",
+      "heading": "你的 6 位數字",
+      "body": "請在你打開的頁面輸入這個數字。10 分鐘內有效。",
+      "footer": "如果你沒有建立帳戶，請忽略此電郵。"
+    },
+    "interest": {
+      "heading": "感謝你的興趣",
+      "body": "我們的團隊會電郵給你，安排一次初步通話。",
+      "more": "如果在此之前收到邀請碼，登入後輸入就可以馬上開始訪談。",
+      "action": "輸入邀請碼",
+      "footer": "你收到此電郵，是因為你在 Agentic Maison 建立了帳戶。"
+    },
+    "questions": {
+      "heading": "你的問題已準備好",
+      "body": "我們已經了解過你的業務，並準備好訪談。",
+      "more": "你可以隨時停下，之後用任何裝置繼續。",
+      "action": "開始訪談",
+      "footer": "你收到此電郵，是因為你請我們準備訪談。"
     }
   },
   "errors": {

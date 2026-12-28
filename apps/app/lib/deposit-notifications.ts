@@ -132,7 +132,7 @@ export const notifyBuildChosen = async (
 
   const operators = operatorRecipients();
   if (operators.length > 0) {
-    const who = businessName ?? interview.websiteHost;
+    const who = businessName ?? interview.websiteHost ?? "A customer";
     const actionWord = isSwitch ? "Build switched" : "Build chosen";
     const priceDetail = launchOffer
       ? `${formatHkd(option.launchPrice, "en")} (launch price; original ${formatHkd(option.originalPrice, "en")})`
@@ -188,7 +188,7 @@ export const notifyDepositReported = async (
   const { email: customerEmail, businessName } = await loadCustomerContext(
     interview.userId
   );
-  const who = businessName ?? interview.websiteHost;
+  const who = businessName ?? interview.websiteHost ?? "A customer";
   const details: EmailDetailRow[] = [
     { label: "Business", value: who },
     { label: "Customer email", value: customerEmail ?? "Unknown" },

@@ -70,7 +70,7 @@ const UsagePage = async () => {
                       className="underline underline-offset-4"
                       href={`/ops/interviews/${c.interviewId}`}
                     >
-                      {c.websiteHost}
+                      {c.websiteHost ?? "No website"}
                     </Link>
                   </Td>
                   <Td className="whitespace-nowrap">{when(c.completedAt)}</Td>

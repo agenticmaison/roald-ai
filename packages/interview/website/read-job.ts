@@ -83,11 +83,14 @@ export interface WebsiteReadDeps extends WebsiteDeps {
  * call fails.
  */
 export const summarizeWebsite = async (
-  business: { name: string; website: string },
+  business: { name: string; website: string | null },
   subject: { type: string; id: string },
   signal: AbortSignal,
   deps: WebsiteDeps
 ): Promise<WebsiteSummary | null> => {
+  if (!business.website) {
+    return null;
+  }
   const env = deps.env ?? process.env;
   let website: WebsiteText;
   try {

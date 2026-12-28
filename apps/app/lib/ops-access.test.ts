@@ -57,6 +57,7 @@ const PAGES = [
 ];
 const ROUTES = [
   "app/api/ops/choice/route.ts",
+  "app/api/ops/codes/route.ts",
   "app/api/ops/invites/preparation/route.ts",
   "app/api/ops/invites/prepare/route.ts",
   "app/api/ops/invites/route.ts",

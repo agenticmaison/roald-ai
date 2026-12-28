@@ -29,7 +29,8 @@ Roald is a web app for business owners and department heads in Hong Kong.
 3. Feasibility depends on real customer data and systems an interview cannot directly inspect.
 
 **Scope:**
-- Public landing page (`apps/web`) with waitlist form (no public sign-up, no prices on the page).
+- Public landing page (`apps/web`) with waitlist form (no prices on the page).
+- Sign-up in the app with an emailed number and a shared invite code; without a code, a request for a call.
 - Operator-created invitations with pre-invite research & editable opening message + question bank (`/ops/invites`).
 - Bilingual text interview with Roald (`apps/app`), resumable across days and devices.
 - Background synthesis pipeline with web research, feasibility gate, deterministic pricing formula, and up to 3 rescope rounds.
@@ -71,6 +72,7 @@ Opens Roald to the public after Stage 1 passes its gate:
 ### Stage 1 implemented flow
 
 1. **Waitlist (`apps/web`):** Visitor at `roald.ai/en-hk` or `roald.ai/zh-hk` submits their email to join the waitlist. New sign-ups receive a confirmation email and redirect to `/waitlist` (`"You've joined the waitlist."` / `"We'll contact you soon."`) with an optional details form (`"Help us learn more about your business"`: name, phone, website). Navbar has one **Sign in** button and a language switcher. No prices on the page.
+   **Joining (`apps/app`, Sean 2026-12-28):** `/create-account` → `/confirm` (a 6-digit emailed number) → `/code`. With an invite code: `/business` (name, website or one sentence, role, team size), then we prepare the questions and email when they are ready. Without one: `/interest` (optional details; we email to arrange a call; a code can be entered later). Sean makes codes and turns them on and off in `/ops`.
 2. **Invite & automatic preparation (`/ops`):** Sean manages all people in one unified `/ops` pipeline table (statuses: `Requested`, `Preparing`, `Prep Failed`, `Send Failed`, `Invited`, `Interviewing`, `Synthesizing`, `Synthesis Failed`, `Ready to send`, `Scoping`, `For Review`, `Invoiced`, `Paid`). Clicking **Invite** creates the account, runs `prepare_invite` (SSRF-guarded website read + Parallel web search for opening message and question bank), and automatically emails the 7-day `/invite` link once preparation finishes. Detail pages (`/ops/waitlist/[id]`, `/ops/invites/[userId]`, `/ops/interviews/[id]`) hold full details and actions.
 3. **Invite redemption (`/invite`):** The 7-day link (a Better Auth password-reset token) lets the user set a password, verifies their email, burns all invite tokens, and drops them straight into `/interview` with Roald's prepared opening already waiting. ("Forgot password?" sends nothing before an invite has gone out.)
 4. **Interview (`/interview`):** Text chat with Roald (streamed replies, one question at a time, resumable with a short recap on return, progress indicator across 5 coverage areas, active-time heartbeats). One free interview per business (keyed by normalised `website_host`).

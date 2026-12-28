@@ -21,6 +21,7 @@ import { fullRecord, workflow } from "./test-helpers";
 
 const business: BusinessFacts = {
   name: "Acme Trading",
+  description: null,
   website: "acme.com.hk",
   staffCount: "6-20",
   role: "owner",
@@ -335,5 +336,22 @@ describe("record messages", () => {
     expect(messages[0]?.content).toContain(
       "Set confirm_pass back to false when the user corrects"
     );
+  });
+});
+
+describe("a business without a website", () => {
+  const without = {
+    ...business,
+    website: null,
+    description: "We bake bread for hotels.",
+  };
+
+  it("goes by what they told us, and doesn't say a website failed", () => {
+    const prompt = buildSystemPrompt(
+      input({ business: without, websiteSummary: null })
+    );
+    expect(prompt).toContain("They have no website.");
+    expect(prompt).toContain('"We bake bread for hotels."');
+    expect(prompt).not.toContain("The website could not be read.");
   });
 });

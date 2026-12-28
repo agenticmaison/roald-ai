@@ -60,7 +60,7 @@ const DepositPage = async () => {
   return (
     <DepositView
       buildPriceHkd={buildPriceHkd}
-      businessName={business?.name ?? interview.websiteHost}
+      businessName={business?.name ?? interview.websiteHost ?? ""}
       chosenAt={choice.chosenAt.toISOString()}
       contactEmail={synthesisKeys().CONTACT_EMAIL}
       deliveryDate={option.scope.deliveryDate}
