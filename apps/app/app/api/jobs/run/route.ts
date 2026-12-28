@@ -7,7 +7,7 @@ import "@/lib/interview";
 // secret, compared in constant time, is the access check.
 
 export const dynamic = "force-dynamic";
-// Long enough for a synthesis job; the job lease (6 min) is longer still.
+// Long enough for a preparation; the job lease (6 min) is longer still.
 export const maxDuration = 300;
 
 export const GET = (request: Request): Promise<Response> =>

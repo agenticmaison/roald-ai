@@ -4,7 +4,7 @@ import { setLogWriter } from "@repo/log";
 import { Client, Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptyRecord } from "./record";
-import { createPgStore, SYNTHESIS_JOB, WEBSITE_READ_JOB } from "./store";
+import { createPgStore, WEBSITE_READ_JOB } from "./store";
 import type { BusinessForInterview, InterviewStore } from "./types";
 import { runWebsiteRead } from "./website/read-job";
 
@@ -230,14 +230,8 @@ describe.skipIf(!isLocal)("interview store against local Postgres", () => {
     // Nor with a record that has changed since it was checked.
     expect(await store.complete(id, 1)).toBe(false);
 
-    // Completing enqueues synthesis once.
     expect(await store.complete(id, 2)).toBe(true);
     expect(await store.complete(id, 2)).toBe(false);
-    const synthesis = await pool.query(
-      "SELECT payload FROM jobs WHERE kind = $1",
-      [SYNTHESIS_JOB]
-    );
-    expect(synthesis.rows).toEqual([{ payload: { interviewId: id } }]);
     expect((await store.getInterview(id))?.completedAt).toBeInstanceOf(Date);
   });
 });

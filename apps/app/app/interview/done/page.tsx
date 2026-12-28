@@ -1,8 +1,7 @@
 import { requireSession } from "@repo/auth/session";
 import { interviewStore } from "@repo/interview/server";
+import { proposalsStore } from "@repo/proposals/server";
 import { createMetadata } from "@repo/seo/metadata";
-import { synthesisStore } from "@repo/synthesis/server";
-import { isSent } from "@repo/synthesis/view";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -28,11 +27,11 @@ const ReviewPage = async () => {
   if (interview.status !== "complete") {
     redirect("/interview");
   }
-  const [rounds, messages] = await Promise.all([
-    synthesisStore().listSyntheses(interview.id),
+  const [proposals, messages] = await Promise.all([
+    proposalsStore().sent(interview.id),
     interviewStore().listMessages(interview.id),
   ]);
-  if (rounds.some(isSent)) {
+  if (proposals) {
     redirect("/proposals");
   }
 

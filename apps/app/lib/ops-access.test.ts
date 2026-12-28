@@ -26,9 +26,8 @@ vi.mock("@repo/auth/session", () => ({
   getSession: getSessionMock,
 }));
 // Reading data before the access check would show up here.
-vi.mock("@repo/ops/server", () => ({
-  sendInvite: vi.fn(),
-  opsStore: () =>
+const { guarded } = vi.hoisted(() => ({
+  guarded: () =>
     new Proxy(
       {},
       {
@@ -39,6 +38,14 @@ vi.mock("@repo/ops/server", () => ({
       }
     ),
 }));
+vi.mock("@repo/ops/server", () => ({
+  sendInvite: vi.fn(),
+  opsStore: guarded,
+}));
+vi.mock("@repo/proposals/server", () => ({
+  proposalsStore: guarded,
+  sendProposals: vi.fn(),
+}));
 
 process.env.OPERATOR_EMAILS = "sean@example.com";
 
@@ -48,20 +55,20 @@ const ID = "6f0c1f9e-6a4c-4d2a-9d1e-0c6f1d2b3a4e";
 // The operator area, listed by hand so a new page or route fails this test
 // until it is added here (and so checked).
 const PAGES = [
-  "app/ops/interviews/[id]/page.tsx",
   "app/ops/page.tsx",
   "app/ops/people/[id]/page.tsx",
+  "app/ops/people/[id]/preview/page.tsx",
+  "app/ops/people/[id]/proposals/page.tsx",
 ];
 const ROUTES = [
-  "app/api/ops/choice/route.ts",
   "app/api/ops/codes/route.ts",
+  "app/api/ops/people/[id]/brief/route.ts",
   "app/api/ops/people/[id]/transcript/route.ts",
   "app/api/ops/people/code/route.ts",
   "app/api/ops/people/prepare/route.ts",
   "app/api/ops/people/questions/route.ts",
-  "app/api/ops/price-review/route.ts",
-  "app/api/ops/synthesis/retry/route.ts",
-  "app/api/ops/synthesis/send/route.ts",
+  "app/api/ops/proposals/route.ts",
+  "app/api/ops/proposals/send/route.ts",
 ];
 /** Imports an app file by its path from apps/app. */
 const load = (file: string): Promise<unknown> =>
@@ -149,7 +156,7 @@ describe("the operator area", () => {
                 body:
                   method === "GET"
                     ? undefined
-                    : JSON.stringify({ interviewId: ID, synthesisId: ID }),
+                    : JSON.stringify({ interviewId: ID }),
               }),
               { params: Promise.resolve({ id: ID }) }
             );

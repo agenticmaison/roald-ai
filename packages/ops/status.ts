@@ -1,5 +1,5 @@
 import type { PreparationStep } from "@repo/interview/types";
-import { agoOf, dayOf, dueAt, momentOf } from "./when";
+import { agoOf, dayOf, dueAt, momentOf, timeOf } from "./when";
 
 // Where someone is, and what the dashboard says about it. Pure.
 
@@ -23,10 +23,12 @@ export interface PersonFacts {
     | null;
   joinedAt: Date;
   lastActiveAt: Date;
+  /** When their 50% off ends. */
+  offerEndsAt: Date | null;
   preparation: "preparing" | "ready" | "failed" | null;
   preparationStartedAt: Date | null;
   preparationStep: PreparationStep | null;
-  /** The newest finished proposals: when we sent them, or that we haven't. */
+  /** Whether there is a draft, and whether Sean has sent it. */
   proposals: "none" | "to_send" | "sent";
   proposalsSentAt: Date | null;
   /** The email that says their questions are ready is about to go. */
@@ -119,6 +121,11 @@ const NOT_PREPARED: Record<PreparationStep, string> = {
   writing: "Stopped at writing them",
 };
 
+const offerText = (endsAt: Date, now: Date) =>
+  endsAt.getTime() > now.getTime()
+    ? `50% off ends ${timeOf(endsAt)} ${dayOf(endsAt, now)}`
+    : `50% off ended ${dayOf(endsAt, now)}`;
+
 /** The two lines of the dashboard's Status column. */
 export const statusText = (person: PersonFacts, now: Date): StatusText => {
   const text: Record<PersonStatus, () => StatusText> = {
@@ -163,9 +170,7 @@ export const statusText = (person: PersonFacts, now: Date): StatusText => {
       label: "Signed up",
     }),
     sent: () => ({
-      detail: person.proposalsSentAt
-        ? `Sent ${dayOf(person.proposalsSentAt, now)}`
-        : "",
+      detail: person.offerEndsAt ? offerText(person.offerEndsAt, now) : "",
       label: "Proposals sent",
     }),
   };

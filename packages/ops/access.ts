@@ -78,10 +78,8 @@ export const logOps = (
   fields: {
     action?: string;
     interview_id?: string;
-    option_id?: string;
     page?: string;
     subject_user_id?: string;
-    synthesis_id?: string;
   } = {}
 ): void => {
   log.info(`ops.${event}`, { operator_user_id: operator.userId, ...fields });

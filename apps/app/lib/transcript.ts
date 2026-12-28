@@ -37,11 +37,3 @@ export const transcriptOf = (person: Transcript): string => {
     .join("\n\n\n")
     .concat("\n");
 };
-
-/** A file name that is safe in a header: letters, numbers and dashes only. */
-export const transcriptName = (person: Transcript): string => {
-  const words = titleOf(person)
-    .toLowerCase()
-    .match(/[a-z0-9]+/g);
-  return `${[...(words ?? []), "interview"].join("-")}.txt`;
-};

@@ -361,13 +361,15 @@ describe("complete", () => {
   });
 
   it("fails a purpose with no model set, without calling OpenRouter, and records it", async () => {
-    const { client, fetchMock, rows } = setup([]);
+    const { client, fetchMock, rows } = setup([], {
+      env: testEnv({ MODEL_SYNTHESIS: "" }),
+    });
     await expect(
-      client.complete({ purpose: "research", messages })
+      client.complete({ purpose: "synthesis", messages })
     ).rejects.toBeInstanceOf(ModelConfigError);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(rows[0]).toMatchObject({
-      purpose: "research",
+      purpose: "synthesis",
       requestedModel: "(not configured)",
       ok: false,
       error: "config",

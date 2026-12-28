@@ -1,0 +1,170 @@
+/* Agentic Maison icons. The AM seal turns into the icon on load, and again when a parent
+   marked data-am-icon-trigger is hovered or focused. Colour comes from currentColor. */
+.am-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.am-icon__art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  transform: scale(calc(var(--scale)));
+}
+.am-icon__ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+.am-icon__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 128px;
+  height: 128px;
+  margin: -64px;
+  background: currentColor;
+  clip-path: var(--p);
+  transform: translate(var(--x), var(--y)) rotate(var(--a));
+  transition:
+    transform 0.7s cubic-bezier(0.5, 0, 0.1, 1),
+    clip-path 0.7s cubic-bezier(0.5, 0, 0.1, 1);
+}
+.am-icon--enter .am-icon__bar {
+  animation: am-build 0.85s cubic-bezier(0.5, 0, 0.1, 1)
+    calc(0.75s + var(--j) * 0.12s + var(--i) * 0.03s) backwards;
+}
+.am-icon--enter .am-icon__half {
+  animation: am-shut 1.1s linear calc(0.65s + var(--j) * 0.12s) backwards;
+}
+.am-icon--enter .am-icon__half path {
+  animation: am-thick 0.7s cubic-bezier(0.5, 0, 0.1, 1)
+    calc(0.8s + var(--j) * 0.12s) backwards;
+}
+.am-icon--enter .am-icon__turn {
+  animation: am-turn 0.95s cubic-bezier(0.5, 0, 0.1, 1)
+    calc(0.75s + var(--j) * 0.12s) backwards;
+}
+:is([data-am-icon-trigger]:hover, [data-am-icon-trigger]:focus-visible)
+  .am-icon__bar {
+  animation: am-re-bar 2.1s linear calc(var(--i) * 0.02s) backwards;
+}
+:is([data-am-icon-trigger]:hover, [data-am-icon-trigger]:focus-visible)
+  .am-icon__half {
+  animation: am-re-half 2.1s linear backwards;
+}
+:is([data-am-icon-trigger]:hover, [data-am-icon-trigger]:focus-visible)
+  .am-icon__half
+  path {
+  animation: am-re-thick 2.1s linear backwards;
+}
+:is([data-am-icon-trigger]:hover, [data-am-icon-trigger]:focus-visible)
+  .am-icon__turn {
+  animation: am-re-turn 2.1s linear backwards;
+}
+@keyframes am-build {
+  from {
+    transform: translate(var(--sx), var(--sy)) rotate(var(--sa));
+    clip-path: var(--s);
+  }
+}
+@keyframes am-shut {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  30%,
+  62% {
+    transform: translate(var(--gx), var(--gy));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes am-thick {
+  from {
+    stroke-width: 1.048px;
+  }
+}
+@keyframes am-turn {
+  from {
+    transform: scale(1.05) rotate(-90deg);
+  }
+}
+@keyframes am-re-bar {
+  0% {
+    transform: translate(var(--x), var(--y)) rotate(var(--a));
+    clip-path: var(--p);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  32%,
+  56% {
+    transform: translate(var(--sx), var(--sy)) rotate(var(--sa));
+    clip-path: var(--s);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  96%,
+  100% {
+    transform: translate(var(--x), var(--y)) rotate(var(--a));
+    clip-path: var(--p);
+  }
+}
+@keyframes am-re-half {
+  0%,
+  34%,
+  54%,
+  100% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  12%,
+  22%,
+  68%,
+  82% {
+    transform: translate(var(--gx), var(--gy));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+}
+@keyframes am-re-thick {
+  0% {
+    stroke-width: 2px;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  32%,
+  56% {
+    stroke-width: 1.048px;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  96%,
+  100% {
+    stroke-width: 2px;
+  }
+}
+@keyframes am-re-turn {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  32%,
+  56% {
+    transform: scale(1.05) rotate(90deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.1, 1);
+  }
+  96%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .am-icon * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

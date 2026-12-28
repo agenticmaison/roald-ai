@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// The interview record: what Roald keeps from the interview for synthesis
-// and the reviewer. The user sees none of it except through the confirm pass.
+// The interview record: what Roald keeps from the interview for
+// Sean's proposals. The user sees none of it except through the confirm pass.
 // It is rewritten after every user turn by an `interview_record` model call
 // with this schema in strict mode, so every field is required (null or an
 // empty list when unknown) and no other field is allowed. Nothing in it is a

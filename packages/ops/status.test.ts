@@ -14,6 +14,7 @@ const person = (facts: Partial<PersonFacts> = {}): PersonFacts => ({
   interviewStatus: null,
   joinedAt: ago(60 * 24),
   lastActiveAt: ago(60),
+  offerEndsAt: null,
   preparation: null,
   preparationStartedAt: null,
   preparationStep: null,
@@ -85,5 +86,21 @@ describe("where someone is", () => {
       detail: "Was due 6:00 pm, Wed 23 Dec",
       problem: true,
     });
+  });
+
+  it("says when the 50% off ends, to the minute", () => {
+    const sent = (offerEndsAt: Date) =>
+      statusText(
+        business({
+          interviewStatus: "complete",
+          offerEndsAt,
+          proposals: "sent",
+        }),
+        NOW
+      ).detail;
+    expect(sent(ago(-(60 * 9 + 40)))).toBe("50% off ends 9:40 pm today");
+    expect(sent(ago(-(60 * 24 - 1)))).toBe("50% off ends 11:59 am tomorrow");
+    expect(sent(NOW)).toBe("50% off ended today");
+    expect(sent(ago(60 * 24 * 3))).toBe("50% off ended 3 days ago");
   });
 });

@@ -110,7 +110,7 @@ export interface InterviewStore {
    */
   claimReply(interviewId: string, holdMs: number): Promise<boolean>;
   /**
-   * Marks the interview complete and enqueues synthesis, in one transaction.
+   * Marks the interview complete.
    * False when the record is no longer the version the caller checked, a
    * reply is being written, or the latest answer isn't in the record yet.
    */

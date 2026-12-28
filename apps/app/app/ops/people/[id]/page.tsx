@@ -4,21 +4,19 @@ import type { PersonDetail } from "@repo/ops/people";
 import { opsStore } from "@repo/ops/server";
 import { statusOf } from "@repo/ops/status";
 import { dayMonthOf, momentOf, timeOf } from "@repo/ops/when";
+import { proposalsStore } from "@repo/proposals/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import {
-  BackLink,
-  OpsHeading,
-  opsMetadata,
-  SECTION_TITLE,
-} from "@/components/ops/ui";
+import { BackLink, OpsHeading, opsMetadata } from "@/components/ops/ui";
 import { givenAnswers } from "@/lib/answers";
 import { siteOf, titleOf } from "@/lib/person";
 import { openQuestion } from "@/lib/transcript";
 import { ActionButtons } from "./action-buttons";
 import { Details } from "./details";
 import { Headline } from "./headline";
+import { ProposalsSection } from "./proposals";
+import { PersonSection } from "./section";
 
 // One person: where they are, what Sean can do now, their interview, their
 // details and what they have cost. Operator only; never cached.
@@ -27,8 +25,10 @@ export const metadata = opsMetadata("Person");
 
 const PersonPage = async ({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ id: string }>;
+  readonly searchParams: Promise<{ upload?: string }>;
 }) => {
   const operator = await requireOperator();
   const { id } = await params;
@@ -42,6 +42,10 @@ const PersonPage = async ({
   const status = statusOf(person, now);
   const asked = status === "wants_call" || status === "code_sent";
   const finished = person.interviewStatus === "complete";
+  const proposals =
+    finished && person.interviewId
+      ? await proposalsStore().get(person.interviewId)
+      : null;
 
   return (
     <main className="mx-auto grid w-full max-w-[90rem] flex-1 lg:grid-cols-[minmax(0,1fr)_27.5rem]">
@@ -56,16 +60,12 @@ const PersonPage = async ({
           <NotPrepared now={now} person={person} />
         ) : null}
         {status === "not_told" ? <NotTold id={id} /> : null}
-        {finished && person.interviewId ? (
-          <PersonSection
-            action={
-              <Button asChild variant="outline">
-                <Link href={`/ops/interviews/${person.interviewId}`}>
-                  Open the proposals
-                </Link>
-              </Button>
-            }
-            title="Proposals"
+        {finished ? (
+          <ProposalsSection
+            now={now}
+            person={person}
+            proposals={proposals}
+            uploading={(await searchParams).upload !== undefined}
           />
         ) : null}
         {person.messages.length > 0 ? (
@@ -79,24 +79,6 @@ const PersonPage = async ({
     </main>
   );
 };
-
-const PersonSection = ({
-  action,
-  children,
-  title,
-}: {
-  readonly action?: ReactNode;
-  readonly children?: ReactNode;
-  readonly title: string;
-}) => (
-  <section aria-label={title} className="mt-13">
-    <div className="flex min-h-13 items-center justify-between gap-6 border-foreground border-b-2 pb-3.5">
-      <h2 className={SECTION_TITLE}>{title}</h2>
-      {action}
-    </div>
-    {children}
-  </section>
-);
 
 const Say = ({ children }: { readonly children: ReactNode }) => (
   <p className="mt-5.5 max-w-[42.5rem] text-pretty text-[1.25rem]/[1.5]">

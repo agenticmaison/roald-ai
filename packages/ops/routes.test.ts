@@ -1,16 +1,18 @@
 import { setLogWriter } from "@repo/log";
+import { INTERVIEW, upload } from "@repo/proposals/fixtures";
+import type { Findings } from "@repo/proposals/store";
+import { readUpload } from "@repo/proposals/upload";
 import { describe, expect, it, vi } from "vitest";
 import type { PersonDetail } from "./people";
 import {
   handleCreateCode,
   handleEmailCode,
   handleEmailQuestions,
-  handleMarkChoice,
   handlePrepareAgain,
-  handlePriceReview,
-  handleRetrySynthesis,
+  handleSaveProposals,
   handleSendProposals,
   handleSetCodeActive,
+  handleUploadProposals,
   type OpsRouteDeps,
 } from "./routes";
 
@@ -24,17 +26,20 @@ const PERSON = {
   locale: "en",
   onWaitlist: false,
 } as PersonDetail;
-const SYNTHESIS = "0b8e2f4a-1c3d-4e5f-8a9b-0c1d2e3f4a5b";
 
 const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
   operator: async () => operator,
   log: vi.fn(),
   kick: vi.fn(),
   sendCode: vi.fn(async () => undefined),
-  sendProposals: vi.fn(async () => ({
-    status: "ok" as const,
-    interviewId: ID,
-  })),
+  proposals: {
+    findings: vi.fn(
+      async () => ({ interviewId: INTERVIEW, locale: "en" }) as Findings
+    ),
+    replace: vi.fn(async () => true),
+    save: vi.fn(async () => ({ savedAt: new Date(0), version: 3 })),
+  },
+  sendProposals: vi.fn(async () => "sent" as const),
   store: {
     createCode: vi.fn(async () => true),
     setCodeActive: vi.fn(async () => true),
@@ -43,12 +48,6 @@ const deps = (operator: typeof SEAN | null): OpsRouteDeps => ({
     openCode: vi.fn(async () => "MAISON-26"),
     person: vi.fn(async () => PERSON),
     prepareAgain: vi.fn(async () => true),
-    markChoice: vi.fn(async () => "ok" as const),
-    addPriceReview: vi.fn(async () => ({ interviewId: ID })),
-    retrySynthesis: vi.fn(async () => ({
-      status: "ok" as const,
-      interviewId: ID,
-    })),
   },
 });
 
@@ -64,24 +63,22 @@ describe("ops routes", () => {
     for (const handler of [
       handleEmailCode,
       handleEmailQuestions,
-      handleMarkChoice,
-      handlePriceReview,
       handlePrepareAgain,
-      handleRetrySynthesis,
+      handleSaveProposals,
       handleSendProposals,
+      handleUploadProposals,
     ]) {
       const d = deps(null);
-      const response = await handler(post({ synthesisId: SYNTHESIS }), d);
+      const response = await handler(post({ id: ID, interviewId: ID }), d);
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
       expect(d.store.person).not.toHaveBeenCalled();
       expect(d.store.prepareAgain).not.toHaveBeenCalled();
       expect(d.store.emailQuestionsAgain).not.toHaveBeenCalled();
       expect(d.sendCode).not.toHaveBeenCalled();
-      expect(d.store.markChoice).not.toHaveBeenCalled();
-      expect(d.store.addPriceReview).not.toHaveBeenCalled();
-      expect(d.store.retrySynthesis).not.toHaveBeenCalled();
       expect(d.sendProposals).not.toHaveBeenCalled();
+      expect(d.proposals.findings).not.toHaveBeenCalled();
+      expect(d.proposals.save).not.toHaveBeenCalled();
       expect(d.kick).not.toHaveBeenCalled();
     }
   });
@@ -166,122 +163,81 @@ describe("ops routes", () => {
     expect(d.sendCode).not.toHaveBeenCalled();
   });
 
-  it("re-queues a failed synthesis round with the operator's email, logs who, and kicks the jobs", async () => {
+  it("saves an upload, or says what is wrong with it", async () => {
     const d = deps(SEAN);
-    const response = await handleRetrySynthesis(
-      post({ synthesisId: SYNTHESIS }),
-      d
+    const send = (file: string) =>
+      handleUploadProposals(post({ interviewId: INTERVIEW, file }), d);
+    const good = JSON.stringify(upload());
+    expect((await send(good)).status).toBe(201);
+    expect(d.proposals.replace).toHaveBeenCalledWith(
+      INTERVIEW,
+      readUpload(good, { interviewId: INTERVIEW, locale: "en" })
     );
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
-    expect(d.store.retrySynthesis).toHaveBeenCalledWith(SYNTHESIS, SEAN.email);
-    expect(d.log).toHaveBeenCalledWith(SEAN, "synthesis_retry", {
-      interview_id: ID,
-      synthesis_id: SYNTHESIS,
+
+    const refused = await send("Sorry, I can’t do that.");
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({
+      message: expect.stringContaining("We couldn’t use that file."),
     });
-    expect(d.kick).toHaveBeenCalledTimes(1);
+    expect(d.proposals.replace).toHaveBeenCalledOnce();
+
+    // Sent in the meantime, or no finished interview.
+    vi.mocked(d.proposals.replace).mockResolvedValueOnce(false);
+    expect((await send(good)).status).toBe(409);
+    vi.mocked(d.proposals.findings).mockResolvedValueOnce(null);
+    expect((await send(good)).status).toBe(404);
   });
 
-  it("refuses a retry of a round that isn't failed, or doesn't exist, without kicking", async () => {
-    for (const [status, code] of [
-      ["not_failed", 409],
-      ["not_found", 404],
-    ] as const) {
-      const d = deps(SEAN);
-      vi.mocked(d.store.retrySynthesis).mockResolvedValueOnce({
-        status,
-      } as never);
-      const response = await handleRetrySynthesis(
-        post({ synthesisId: SYNTHESIS }),
+  it("saves edits that could be sent, over the version Sean has", async () => {
+    const d = deps(SEAN);
+    const read = readUpload(JSON.stringify(upload()), {
+      interviewId: INTERVIEW,
+      locale: "en",
+    });
+    const shown = read.ok ? read.shown : null;
+    const save = (body: unknown) =>
+      handleSaveProposals(
+        post({ interviewId: ID, version: 2, shown: body }),
         d
       );
-      expect(response.status).toBe(code);
-      expect(d.kick).not.toHaveBeenCalled();
-      expect(d.log).not.toHaveBeenCalled();
+    const saved = await save(shown);
+    expect(await saved.json()).toMatchObject({ version: 3 });
+    expect(d.proposals.save).toHaveBeenCalledWith(ID, 2, shown);
+
+    vi.mocked(d.proposals.save).mockResolvedValueOnce(null);
+    expect((await save(shown)).status).toBe(409);
+    const [first, ...rest] = shown?.builds ?? [];
+    for (const change of [
+      { name: "" },
+      { fullPrice: 0 },
+      { fullPrice: 1.5 },
+      { icon: "rocket" },
+      { why: "An extra field the customer would get" },
+    ]) {
+      const builds = [{ ...first, ...change }, ...rest];
+      expect((await save({ ...shown, builds })).status).toBe(400);
     }
-    const d = deps(SEAN);
-    expect(
-      (await handleRetrySynthesis(post({ synthesisId: "nope" }), d)).status
-    ).toBe(400);
-    expect(d.store.retrySynthesis).not.toHaveBeenCalled();
+    expect(d.proposals.save).toHaveBeenCalledTimes(2);
   });
 
   it("sends proposals and logs who, and says when it can't", async () => {
     const d = deps(SEAN);
-    const send = () => handleSendProposals(post({ synthesisId: SYNTHESIS }), d);
+    const send = () =>
+      handleSendProposals(post({ interviewId: ID, version: 2 }), d);
     expect((await send()).status).toBe(200);
-    expect(d.sendProposals).toHaveBeenCalledWith(SYNTHESIS);
+    expect(d.sendProposals).toHaveBeenCalledWith(ID, 2);
     expect(d.log).toHaveBeenCalledExactlyOnceWith(SEAN, "proposals_send", {
       interview_id: ID,
-      synthesis_id: SYNTHESIS,
     });
-    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_ready" });
+    vi.mocked(d.sendProposals).mockResolvedValueOnce("changed");
     expect((await send()).status).toBe(409);
-    vi.mocked(d.sendProposals).mockResolvedValueOnce({ status: "not_found" });
+    vi.mocked(d.sendProposals).mockResolvedValueOnce("not_found");
     expect((await send()).status).toBe(404);
     const restore = setLogWriter(() => undefined);
     vi.mocked(d.sendProposals).mockRejectedValueOnce(new Error("mail down"));
     expect((await send()).status).toBe(502);
     setLogWriter(restore);
     expect(d.log).toHaveBeenCalledOnce();
-  });
-
-  it("marks a choice with the operator's email and logs no content", async () => {
-    const d = deps(SEAN);
-    const response = await handleMarkChoice(
-      post({ interviewId: ID, action: "mark_paid" }),
-      d
-    );
-    expect(response.status).toBe(200);
-    expect(d.store.markChoice).toHaveBeenCalledWith(
-      ID,
-      "mark_paid",
-      SEAN.email
-    );
-    expect(d.log).toHaveBeenCalledWith(SEAN, "choice_mark", {
-      interview_id: ID,
-      action: "mark_paid",
-    });
-  });
-
-  it("refuses an unknown action and reports a conflict", async () => {
-    const d = deps(SEAN);
-    expect(
-      (await handleMarkChoice(post({ interviewId: ID, action: "refund" }), d))
-        .status
-    ).toBe(400);
-    d.store.markChoice = vi.fn(async () => "conflict" as const);
-    expect(
-      (
-        await handleMarkChoice(
-          post({ interviewId: ID, action: "mark_paid" }),
-          d
-        )
-      ).status
-    ).toBe(409);
-  });
-
-  it("saves a price review and validates it", async () => {
-    const d = deps(SEAN);
-    const ok = await handlePriceReview(
-      post({ optionId: ID, realCostHkd: 24_000, note: "Xero webhooks" }),
-      d
-    );
-    expect(ok.status).toBe(201);
-    expect(d.store.addPriceReview).toHaveBeenCalledWith({
-      optionId: ID,
-      realCostHkd: 24_000,
-      note: "Xero webhooks",
-      operatorEmail: SEAN.email,
-    });
-    for (const bad of [
-      { optionId: ID, realCostHkd: -1, note: "x" },
-      { optionId: ID, realCostHkd: 1.5, note: "x" },
-      { optionId: ID, realCostHkd: 100, note: "  " },
-      { optionId: "nope", realCostHkd: 100, note: "x" },
-    ]) {
-      expect((await handlePriceReview(post(bad), d)).status).toBe(400);
-    }
   });
 });
 

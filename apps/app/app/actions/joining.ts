@@ -11,6 +11,7 @@ import {
 import { requireSession } from "@repo/auth/session";
 import { finishSignUp, resendNumber, startSignUp } from "@repo/auth/sign-up";
 import type { Locale } from "@repo/internationalization";
+import { readTimeZone } from "@repo/internationalization/moment";
 import { joiningStore } from "@repo/interview/server";
 import { errorFields, log } from "@repo/log";
 import { redirect } from "next/navigation";
@@ -154,7 +155,8 @@ export async function saveBusiness(
   const result = await joiningStore().saveBusiness(
     session.user.id,
     business.data,
-    (await getLocale()) as Locale
+    (await getLocale()) as Locale,
+    readTimeZone(formData.get("timeZone"))
   );
   if (result === "taken") {
     return failed({ website: "taken" });

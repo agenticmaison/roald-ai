@@ -1,0 +1,990 @@
+{
+  "about": "Drawn at ring diameter 200px. Each icon is the ring plus seven strokes. The seven seal strokes (A and M) move, turn and change outline into the bars of the icon; two pairs land on the same bar.",
+  "strokeBox": 128,
+  "seal": [
+    {
+      "x": "-47.61px",
+      "y": "0.85px",
+      "a": "112.2deg",
+      "p": "polygon(31.7px 65px,39.3px 61.5px,86px 61.5px,87.8px 61.1px,88.6px 60.6px,89.1px 60px,89.6px 59px,89.7px 57.9px,89.6px 57.2px,89.2px 56.1px,90px 55.8px,96.3px 71.3px,95.6px 71.6px,95.1px 70.5px,94.3px 69.3px,93.2px 68.2px,92.3px 67.5px,90.7px 66.8px,88.8px 66.4px,38.8px 65.3px,34.3px 65.3px,32px 65.7px)"
+    },
+    {
+      "x": "-28.12px",
+      "y": "2.41px",
+      "a": "66.05deg",
+      "p": "polygon(31.5px 58.6px,88.7px 58.6px,90.7px 58.2px,92.4px 57.6px,93.3px 56.9px,94.4px 55.8px,95.3px 54.6px,95.7px 53.6px,96.5px 54px,87.1px 75px,86.4px 74.7px,86.8px 73.6px,87px 72.5px,86.8px 71.3px,86.4px 70.5px,85.4px 69.7px,83.9px 69.2px,41.7px 67.2px)"
+    },
+    {
+      "x": "-39.02px",
+      "y": "9.53px",
+      "a": "0deg",
+      "p": "polygon(52px 62.5px,76px 62.5px,76px 65.5px,52px 65.5px)"
+    },
+    {
+      "x": "2.56px",
+      "y": "-0.07px",
+      "a": "95.89deg",
+      "p": "polygon(34.9px 64.6px,41.5px 61.5px,87.8px 61.4px,89px 61.1px,90.3px 60px,90.7px 59.2px,90.9px 58.6px,90.7px 56.7px,91.5px 56.7px,93.1px 72.9px,92.3px 73px,92.1px 71.2px,91.9px 70.2px,90.9px 68.4px,90.1px 67.7px,89.3px 67.1px,88.3px 66.7px,87.2px 66.5px,34.9px 65.3px)"
+    },
+    {
+      "x": "15.74px",
+      "y": "0.16px",
+      "a": "60.97deg",
+      "p": "polygon(33.2px 59.2px,84.9px 59.2px,94.8px 68.8px,45.9px 68.4px)"
+    },
+    {
+      "x": "39.48px",
+      "y": "0.25px",
+      "a": "118.02deg",
+      "p": "polygon(32.1px 66.6px,38.5px 62.5px,88.1px 62.5px,92.2px 62.1px,94.2px 61.6px,95.5px 61.1px,95.9px 61.8px,91.4px 66.9px)"
+    },
+    {
+      "x": "51.35px",
+      "y": "0.47px",
+      "a": "82.65deg",
+      "p": "polygon(34.8px 58.7px,87.1px 58.7px,88.2px 58.5px,89.2px 58.1px,90.5px 57.1px,91.5px 56px,91.9px 55.1px,92.2px 54.1px,92.5px 52.3px,93.2px 52.4px,90.5px 74.1px,89.7px 74px,89.9px 72.1px,89.8px 71.5px,89.3px 70.7px,88.1px 69.6px,86.9px 69.2px,50.2px 68.2px,34.8px 59.4px)"
+    }
+  ],
+  "icons": {
+    "messages": {
+      "label": "Messages",
+      "bars": [
+        {
+          "x": "-80.5px",
+          "y": "64.5px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-64.5px",
+          "y": "80.5px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-25px",
+          "y": "35px",
+          "a": "180deg",
+          "p": "polygon(44px 54px,48.7px 54px,79.3px 54px,81.9px 54px,83.1px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-35px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,94.7px 54px,96.3px 54px,97.8px 54px,100.1px 54px,102.3px 54px,103.8px 54px,105.2px 54px,107.8px 54px,109px 54px,109px 74px,107.9px 74px,105.2px 74px,104.3px 74px,102.9px 74px,100.5px 74px,98.7px 74px,45px 74px,19px 74px)"
+        }
+      ]
+    },
+    "stock-and-checks": {
+      "label": "Stock and checks",
+      "bars": [
+        {
+          "x": "-29.38px",
+          "y": "12.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,49.3px 54px,78.6px 54px,79.8px 54px,80.4px 54px,80.9px 54px,81.6px 54px,82.3px 54px,82.7px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.8px 74px,82px 74px,81px 74px,80.3px 74px,79.3px 74px,78.1px 74px,48.1px 74px,45.4px 74px,44px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "12.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "12.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "13.75px",
+          "y": "6.25px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "103.94px",
+          "y": "116.67px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "88.39px",
+          "y": "88.39px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "116.67px",
+          "y": "103.94px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "reminders": {
+      "label": "Reminders",
+      "bars": [
+        {
+          "x": "-84.85px",
+          "y": "-84.85px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "109px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "10px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "84.85px",
+          "y": "-84.85px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "documents": {
+      "label": "Documents",
+      "bars": [
+        {
+          "x": "-25px",
+          "y": "52px",
+          "a": "180deg",
+          "p": "polygon(44px 54px,49.3px 54px,78.6px 54px,79.8px 54px,80.4px 54px,80.9px 54px,81.6px 54px,82.3px 54px,82.7px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.8px 74px,82px 74px,81px 74px,80.3px 74px,79.3px 74px,78.1px 74px,48.1px 74px,45.4px 74px,44px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-19px",
+          "y": "26px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-17.5px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-26px",
+          "a": "180deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "-19px",
+          "y": "-52px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "bookings": {
+      "label": "Bookings",
+      "bars": [
+        {
+          "x": "-40px",
+          "y": "-94px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-20.14px",
+          "y": "28.86px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-34px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "6.45px",
+          "y": "30.55px",
+          "a": "135deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-20.14px",
+          "y": "28.86px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "6.45px",
+          "y": "30.55px",
+          "a": "135deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "40px",
+          "y": "-94px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "reports": {
+      "label": "Reports",
+      "bars": [
+        {
+          "x": "-36px",
+          "y": "20px",
+          "a": "90deg",
+          "p": "polygon(44px 54px,49.3px 54px,78.6px 54px,79.8px 54px,80.4px 54px,80.9px 54px,81.6px 54px,82.3px 54px,82.7px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.8px 74px,82px 74px,81px 74px,80.3px 74px,79.3px 74px,78.1px 74px,48.1px 74px,45.4px 74px,44px 74px)"
+        },
+        {
+          "x": "-36px",
+          "y": "20px",
+          "a": "90deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "-20px",
+          "y": "50px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "12.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "20px",
+          "y": "50px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "36px",
+          "y": "-5px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "36px",
+          "y": "-5px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,94.7px 54px,96.3px 54px,97.8px 54px,100.1px 54px,102.3px 54px,103.8px 54px,105.2px 54px,107.8px 54px,109px 54px,109px 74px,107.9px 74px,105.2px 74px,104.3px 74px,102.9px 74px,100.5px 74px,98.7px 74px,45px 74px,19px 74px)"
+        }
+      ]
+    },
+    "deliveries": {
+      "label": "Deliveries",
+      "bars": [
+        {
+          "x": "-29.38px",
+          "y": "10.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,49.3px 54px,78.6px 54px,79.8px 54px,80.4px 54px,80.9px 54px,81.6px 54px,82.3px 54px,82.7px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.8px 74px,82px 74px,81px 74px,80.3px 74px,79.3px 74px,78.1px 74px,48.1px 74px,45.4px 74px,44px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "10.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "10.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "10.21px",
+          "y": "7.79px",
+          "a": "135deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-11.38px",
+          "y": "101.62px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "13.75px",
+          "y": "4.25px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "11.38px",
+          "y": "101.62px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "sending-out": {
+      "label": "Sending out",
+      "bars": [
+        {
+          "x": "-10px",
+          "y": "0px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.8px 54px,84.1px 54px,85.7px 54px,86.5px 54px,87.3px 54px,88.2px 54px,89.1px 54px,89.8px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.9px 74px,88.7px 74px,87.4px 74px,86.5px 74px,85px 74px,83.4px 74px,42.2px 74px,38.4px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-10px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-10px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "-6px",
+          "y": "0px",
+          "a": "180deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "33.62px",
+          "y": "-18.38px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "33.62px",
+          "y": "18.38px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "33.62px",
+          "y": "-18.38px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "coming-in": {
+      "label": "Coming in",
+      "bars": [
+        {
+          "x": "0px",
+          "y": "60px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.8px 54px,84.1px 54px,85.7px 54px,86.5px 54px,87.3px 54px,88.2px 54px,89.1px 54px,89.8px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.9px 74px,88.7px 74px,87.4px 74px,86.5px 74px,85px 74px,83.4px 74px,42.2px 74px,38.4px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-18.38px",
+          "y": "17.62px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,82.4px 54px,83.9px 54px,85.3px 54px,86.2px 54px,87.4px 54px,88.5px 54px,89.4px 54px,90px 54px,90px 74px,89.2px 74px,88px 74px,86.9px 74px,85.6px 74px,84.7px 74px,83.4px 74px,81.7px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "60px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-16px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-16px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "18.38px",
+          "y": "17.62px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-16px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,94.7px 54px,96.3px 54px,97.8px 54px,100.1px 54px,102.3px 54px,103.8px 54px,105.2px 54px,107.8px 54px,109px 54px,109px 74px,107.9px 74px,105.2px 74px,104.3px 74px,102.9px 74px,100.5px 74px,98.7px 74px,45px 74px,19px 74px)"
+        }
+      ]
+    },
+    "customer-support": {
+      "label": "Customer support",
+      "bars": [
+        {
+          "x": "-106px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-7.5px",
+          "y": "19px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "-7.5px",
+          "y": "19px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-19px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-19px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "72px",
+          "y": "88px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "106px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "approvals": {
+      "label": "Approvals",
+      "bars": [
+        {
+          "x": "-25.14px",
+          "y": "16.86px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,43.8px 54px,84.1px 54px,85.7px 54px,86.5px 54px,87.3px 54px,88.2px 54px,89.1px 54px,89.8px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.9px 74px,88.7px 74px,87.4px 74px,86.5px 74px,85px 74px,83.4px 74px,42.2px 74px,38.4px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-25.14px",
+          "y": "16.86px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-25.14px",
+          "y": "16.86px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "10.21px",
+          "y": "9.79px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.3px 54px,84px 54px,85px 54px,86.5px 54px,87.3px 54px,87.8px 54px,89.4px 54px,90px 54px,90px 74px,89.3px 74px,87.8px 74px,87px 74px,85.3px 74px,84.4px 74px,83.5px 74px,82.6px 74px,81.7px 74px,38px 74px)"
+        },
+        {
+          "x": "-21.61px",
+          "y": "20.39px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "13.75px",
+          "y": "6.25px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "10.21px",
+          "y": "9.79px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "time-tracking": {
+      "label": "Time tracking",
+      "bars": [
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43.8px 54px,84.1px 54px,85.7px 54px,86.5px 54px,87.3px 54px,88.2px 54px,89.1px 54px,89.8px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.9px 74px,88.7px 74px,87.4px 74px,86.5px 74px,85px 74px,83.4px 74px,42.2px 74px,38.4px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-140px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-17.5px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "10px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "74.95px",
+          "y": "-74.95px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-114px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "staff": {
+      "label": "Staff",
+      "bars": [
+        {
+          "x": "-15.21px",
+          "y": "-123.04px",
+          "a": "118deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "4px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,95.8px 54px,98.5px 54px,100.9px 54px,102.4px 54px,104.5px 54px,106.4px 54px,107.9px 54px,109px 54px,109px 74px,107.6px 74px,105.6px 74px,103.6px 74px,101.4px 74px,99.8px 74px,97.5px 74px,94.7px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "40px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "4px",
+          "a": "180deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "4px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-32px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "15.21px",
+          "y": "-123.04px",
+          "a": "62deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "sales-growth": {
+      "label": "Sales growth",
+      "bars": [
+        {
+          "x": "-39px",
+          "y": "0px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,43.8px 54px,84.1px 54px,85.7px 54px,86.5px 54px,87.3px 54px,88.2px 54px,89.1px 54px,89.8px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.9px 74px,88.7px 74px,87.4px 74px,86.5px 74px,85px 74px,83.4px 74px,42.2px 74px,38.4px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-39px",
+          "y": "0px",
+          "a": "45deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-39px",
+          "y": "0px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "14.18px",
+          "y": "-8.18px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "28px",
+          "y": "-40px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "46px",
+          "y": "-22px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "46px",
+          "y": "-22px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "quotes-and-sums": {
+      "label": "Quotes and sums",
+      "bars": [
+        {
+          "x": "-34px",
+          "y": "2px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-34px",
+          "y": "2px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,82.4px 54px,83.9px 54px,85.3px 54px,86.2px 54px,87.4px 54px,88.5px 54px,89.4px 54px,90px 54px,90px 74px,89.2px 74px,88px 74px,86.9px 74px,85.6px 74px,84.7px 74px,83.4px 74px,81.7px 74px,38px 74px)"
+        },
+        {
+          "x": "-34px",
+          "y": "2px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-48px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "52px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "38px",
+          "y": "2px",
+          "a": "180deg",
+          "p": "polygon(44px 54px,48.7px 54px,79.3px 54px,81.9px 54px,83.1px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "38px",
+          "y": "2px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,77.6px 54px,78.4px 54px,79px 54px,80px 54px,81px 54px,81.7px 54px,82.3px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.3px 74px,81.9px 74px,81.3px 74px,80.2px 74px,79.4px 74px,55.6px 74px,44px 74px)"
+        }
+      ]
+    },
+    "sorting": {
+      "label": "Sorting",
+      "bars": [
+        {
+          "x": "-19px",
+          "y": "-37px",
+          "a": "180deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "37px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "180deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-37px",
+          "a": "180deg",
+          "p": "polygon(19px 54px,29.6px 54px,98.4px 54px,104.2px 54px,107px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "19px",
+          "y": "-37px",
+          "a": "0deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "decisions": {
+      "label": "Decisions",
+      "bars": [
+        {
+          "x": "0px",
+          "y": "148px",
+          "a": "180deg",
+          "p": "polygon(44px 54px,49.3px 54px,78.6px 54px,79.8px 54px,80.4px 54px,80.9px 54px,81.6px 54px,82.3px 54px,82.7px 54px,83.5px 54px,84px 54px,84px 74px,83.5px 74px,82.8px 74px,82px 74px,81px 74px,80.3px 74px,79.3px 74px,78.1px 74px,48.1px 74px,45.4px 74px,44px 74px)"
+        },
+        {
+          "x": "-18.38px",
+          "y": "-12.38px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,82.4px 54px,83.9px 54px,85.3px 54px,86.2px 54px,87.4px 54px,88.5px 54px,89.4px 54px,90px 54px,90px 74px,89.2px 74px,88px 74px,86.9px 74px,85.6px 74px,84.7px 74px,83.4px 74px,81.7px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "116px",
+          "a": "0deg",
+          "p": "polygon(36.5px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "44px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "-18.38px",
+          "y": "-12.38px",
+          "a": "45deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "18.38px",
+          "y": "-12.38px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "18.38px",
+          "y": "-12.38px",
+          "a": "135deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "private-records": {
+      "label": "Private records",
+      "bars": [
+        {
+          "x": "-35px",
+          "y": "-114px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "-140px",
+          "a": "0deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "0px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "35px",
+          "y": "-114px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "loyalty": {
+      "label": "Loyalty",
+      "bars": [
+        {
+          "x": "-42px",
+          "y": "116px",
+          "a": "112deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "12.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,78.1px 54px,79.3px 54px,80.4px 54px,81.1px 54px,82px 54px,82.9px 54px,83.5px 54px,84px 54px,84px 74px,83.4px 74px,82.5px 74px,81.6px 74px,80.6px 74px,79.9px 74px,78.9px 74px,77.6px 74px,44px 74px)"
+        },
+        {
+          "x": "-29.38px",
+          "y": "12.62px",
+          "a": "45deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "10.21px",
+          "y": "9.79px",
+          "a": "135deg",
+          "p": "polygon(36.5px 54px,43.1px 54px,85.1px 54px,86.2px 54px,87.8px 54px,88.6px 54px,89.2px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.8px 74px,89.2px 74px,88.3px 74px,86.5px 74px,85.5px 74px,84.6px 74px,83.7px 74px,82.7px 74px,36.5px 74px)"
+        },
+        {
+          "x": "13.75px",
+          "y": "6.25px",
+          "a": "135deg",
+          "p": "polygon(19px 54px,109px 54px,109px 74px,19px 74px)"
+        },
+        {
+          "x": "10.21px",
+          "y": "9.79px",
+          "a": "135deg",
+          "p": "polygon(36.5px 54px,43px 54px,85px 54px,88.6px 54px,90.3px 54px,91.5px 54px,91.5px 74px,36.5px 74px)"
+        },
+        {
+          "x": "42px",
+          "y": "116px",
+          "a": "68deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    },
+    "food-and-kitchen": {
+      "label": "Food and kitchen",
+      "bars": [
+        {
+          "x": "-134px",
+          "y": "-10px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.9px 54px,83px 54px,84.5px 54px,85.3px 54px,86px 54px,86.9px 54px,87.8px 54px,88.4px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,88.5px 74px,87.3px 74px,86.1px 74px,85.2px 74px,83.8px 74px,82.4px 74px,43.4px 74px,39.8px 74px,38px 74px)"
+        },
+        {
+          "x": "-134px",
+          "y": "17px",
+          "a": "90deg",
+          "p": "polygon(36.5px 54px,83.4px 54px,85.1px 54px,86.5px 54px,87.5px 54px,88.8px 54px,89.9px 54px,90.8px 54px,91.5px 54px,91.5px 74px,90.6px 74px,89.4px 74px,88.2px 74px,86.9px 74px,85.9px 74px,84.5px 74px,82.8px 74px,36.5px 74px)"
+        },
+        {
+          "x": "-134px",
+          "y": "-34px",
+          "a": "0deg",
+          "p": "polygon(44px 54px,84px 54px,84px 74px,44px 74px)"
+        },
+        {
+          "x": "134px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(19px 54px,29.9px 54px,98.5px 54px,100.4px 54px,102.9px 54px,104.3px 54px,105.2px 54px,107.9px 54px,109px 54px,109px 74px,107.8px 74px,105.2px 74px,103.7px 74px,100.8px 74px,99.3px 74px,97.8px 74px,96.2px 74px,94.6px 74px,19px 74px)"
+        },
+        {
+          "x": "134px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "134px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,44.1px 54px,83.9px 54px,87.2px 54px,88.9px 54px,90px 54px,90px 74px,38px 74px)"
+        },
+        {
+          "x": "134px",
+          "y": "0px",
+          "a": "90deg",
+          "p": "polygon(38px 54px,81.7px 54px,82.7px 54px,83.5px 54px,84.9px 54px,86.1px 54px,87px 54px,87.8px 54px,89.3px 54px,90px 54px,90px 74px,89.4px 74px,87.8px 74px,87.3px 74px,86.5px 74px,85.1px 74px,84px 74px,53px 74px,38px 74px)"
+        }
+      ]
+    }
+  }
+}

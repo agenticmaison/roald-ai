@@ -18,7 +18,6 @@ import type {
 export const PREPARE_INVITE_JOB = "prepare_invite";
 export const SEND_INVITE_JOB = "send_invite";
 export const WEBSITE_READ_JOB = "website_read";
-export const SYNTHESIS_JOB = "synthesis";
 
 /** The longest a single heartbeat may add, in seconds. */
 export const MAX_HEARTBEAT_SECONDS = 30;
@@ -447,9 +446,6 @@ export const createPgStore = (pool: Pool): InterviewStore => {
         if (rowCount !== 1) {
           return false;
         }
-        // The synthesis handler comes with the next task; until then the
-        // job waits in the queue (workers only claim kinds they handle).
-        await enqueueJob(tx, SYNTHESIS_JOB, { interviewId });
         return true;
       }),
   };

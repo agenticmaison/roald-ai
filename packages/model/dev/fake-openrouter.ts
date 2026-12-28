@@ -21,10 +21,6 @@
 //   - Structured output (response_format json_schema): JSON generated from
 //     the schema. For the interview record, coverage follows the number of
 //     user answers so far (all five after eight answers).
-//   - Synthesis steps (map, candidates, research, scores, scopes, shrink,
-//     pick) get scripted, valid replies from fake-synthesis.ts, and the
-//     rescoping follow-up gets a scripted question. In the proposals chat,
-//     Roald asks that question first; the next message starts a new round.
 //   - A Roald turn whose latest user message contains "#fail" gets HTTP 500
 //     the first two times (the model layer retries once), so the chat shows
 //     its error and retry. Structured calls are never failed.
@@ -34,16 +30,10 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { RESCOPE_FOLLOW_UP, synthesisReply } from "./fake-synthesis.ts";
 
 const PORT = Number(process.env.FAKE_OPENROUTER_PORT ?? 4010);
 const PROVIDER = "FakeRouter";
 const DELAY_MS = Number(process.env.FAKE_OPENROUTER_DELAY_MS ?? 12);
-// Slows synthesis calls so the waiting page's steps can be watched.
-const SYNTHESIS_DELAY_MS = Number(
-  process.env.FAKE_OPENROUTER_SYNTHESIS_DELAY_MS ?? 0
-);
-
 interface Message {
   content: string;
   role: string;
@@ -112,7 +102,7 @@ const ZH_QUESTIONS = [
 ];
 
 const EN_DONE =
-  "Thank you, that's everything we need. We'll review your answers and send you our build proposals within 2 working days.";
+  "Thank you, that's everything we need. We'll review your answers and send you three proposals within 2 working days.";
 const ZH_DONE =
   "多謝你，我哋需要嘅資料已經齊。我哋會睇你嘅回答，兩個工作天內send方案俾你。";
 
@@ -150,15 +140,6 @@ const LINES = {
   },
 };
 
-/** The follow-up question first; the next message starts a new round. */
-const optionsChatReply = (system: string, userTurns: Message[]): string => {
-  // The first user message is the page's data (SELECTED_OPTION_ID, OPTIONS).
-  const [first, ...rest] = userTurns.slice(1).map((m) => m.content);
-  return rest.length > 0 && system.includes("append on the very last line")
-    ? `Got it, I'm putting together updated options now.\n[[REGENERATE: ${first}]]`
-    : RESCOPE_FOLLOW_UP.en;
-};
-
 const roaldReply = (messages: Message[]): string => {
   const system = messages.find((m) => m.role === "system")?.content ?? "";
   const userTurns = messages.filter(
@@ -177,14 +158,6 @@ const roaldReply = (messages: Message[]): string => {
   );
   const answered = userTurns.length;
 
-  if (system.includes("TASK: rescope_follow_up")) {
-    const wrong = messages.at(-1)?.content ?? "";
-    const said = wrong.slice(wrong.indexOf("What the user says is wrong:"));
-    return CJK.test(said) ? RESCOPE_FOLLOW_UP.zh : RESCOPE_FOLLOW_UP.en;
-  }
-  if (system.includes("TASK: options_chat")) {
-    return optionsChatReply(system, userTurns);
-  }
   if (system.includes("TASK: opening")) {
     return website ? lines.known(firstSentence(website)) : lines.unknown;
   }
@@ -417,10 +390,6 @@ const structuredReply = (body: Body): string => {
       ? { interview_preparation: preparationFill(messages) }
       : {}),
   };
-  const canned = synthesisReply(format?.name ?? "", messages);
-  if (canned !== undefined) {
-    return JSON.stringify(canned);
-  }
   const fill = fills[format?.name ?? ""] ?? (() => undefined);
   return JSON.stringify(generate(format?.schema ?? {}, [], fill));
 };
@@ -473,13 +442,6 @@ const handle = async (request: IncomingMessage, response: ServerResponse) => {
     }
   }
 
-  const formatName = body.response_format?.json_schema?.name ?? "";
-  if (
-    SYNTHESIS_DELAY_MS > 0 &&
-    (formatName.startsWith("synthesis") || formatName === "scope")
-  ) {
-    await sleep(SYNTHESIS_DELAY_MS);
-  }
   const reply = body.response_format
     ? structuredReply(body)
     : roaldReply(messages);

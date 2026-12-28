@@ -228,7 +228,7 @@ describe("coverage", () => {
     expect(coverageOf(record).workflows).toBe(false);
   });
 
-  it("doesn't count a blank mandate or number, which synthesis refuses", () => {
+  it("doesn't count a blank mandate or number", () => {
     const record = fullRecord();
     record.mandate.in_their_words = " ";
     expect(coverageOf(record).mandate).toBe(false);

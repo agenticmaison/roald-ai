@@ -3,6 +3,8 @@ import { useTranslations } from "next-intl";
 
 const STEPS = ["interview", "waiting", "proposals"] as const;
 
+const PREVIEW = /^\/ops\/people\/[^/]+\/preview$/;
+
 /** Which of the three steps a page belongs to, or -1 for none. */
 export const stepOf = (pathname: string): number => {
   if (pathname === "/interview") {
@@ -11,7 +13,10 @@ export const stepOf = (pathname: string): number => {
   if (pathname === "/interview/done") {
     return 1;
   }
-  return pathname === "/proposals" || pathname.startsWith("/proposals/")
+  return pathname === "/proposals" ||
+    pathname.startsWith("/proposals/") ||
+    // Sean's preview looks the way the customer's page does.
+    PREVIEW.test(pathname)
     ? 2
     : -1;
 };

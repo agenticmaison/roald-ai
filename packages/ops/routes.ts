@@ -2,10 +2,12 @@ import { fieldErrors } from "@repo/auth/schema";
 import type { CodeEmailInput } from "@repo/email/send";
 import { formatCode } from "@repo/interview/joining";
 import { errorFields, log } from "@repo/log";
-import type { SendResult } from "@repo/synthesis/server";
+import { shownSchema } from "@repo/proposals/content";
+import type { ProposalsStore, SendOutcome } from "@repo/proposals/store";
+import { readUpload } from "@repo/proposals/upload";
 import { z } from "zod";
 import type { Operator } from "./access";
-import { CHOICE_ACTIONS, type OpsStore } from "./store";
+import type { OpsStore } from "./store";
 
 // The bodies of the operator route handlers (/api/ops/*). Each starts with
 // the operator check, read from the database; anyone else gets a 404, the
@@ -20,27 +22,23 @@ export interface OpsRouteDeps {
     fields?: {
       action?: string;
       interview_id?: string;
-      option_id?: string;
       subject_user_id?: string;
-      synthesis_id?: string;
     }
   ) => void;
   /** The signed-in operator from a database session check, or null. */
   operator: () => Promise<Operator | null>;
+  proposals: Pick<ProposalsStore, "findings" | "replace" | "save">;
   sendCode: (input: CodeEmailInput) => Promise<void>;
-  /** Emails a finished round to the customer. Throws if the email fails. */
-  sendProposals: (synthesisId: string) => Promise<SendResult>;
+  /** Emails the customer. Throws if the email fails. */
+  sendProposals: (interviewId: string, version: number) => Promise<SendOutcome>;
   store: Pick<
     OpsStore,
-    | "addPriceReview"
     | "createCode"
     | "emailQuestionsAgain"
-    | "markChoice"
     | "markCodeSent"
     | "openCode"
     | "person"
     | "prepareAgain"
-    | "retrySynthesis"
     | "setCodeActive"
   >;
 }
@@ -67,13 +65,13 @@ const readJson = async (request: Request): Promise<unknown> => {
   }
 };
 
-const markSchema = z.object({
-  interviewId: z.uuid(),
-  action: z.enum(CHOICE_ACTIONS),
-});
+const uploadSchema = z.object({ interviewId: z.uuid(), file: z.string() });
 
-/** POST /api/ops/choice: mark invoiced or paid, or undo either. */
-export const handleMarkChoice = async (
+/**
+ * POST /api/ops/proposals: the file that Claude or Codex wrote. It replaces
+ * the draft. A file we can't use is a 422 with the reason, for Sean.
+ */
+export const handleUploadProposals = async (
   request: Request,
   deps: OpsRouteDeps
 ): Promise<Response> => {
@@ -81,70 +79,34 @@ export const handleMarkChoice = async (
   if (!operator) {
     return notFound();
   }
-  const body = markSchema.safeParse(await readJson(request));
+  const body = uploadSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
-  const { interviewId, action } = body.data;
-  const result = await deps.store.markChoice(
-    interviewId,
-    action,
-    operator.email
-  );
-  if (result === "not_found") {
+  const { file, interviewId } = body.data;
+  const known = await deps.proposals.findings(interviewId);
+  if (!known) {
     return notFound();
   }
-  if (result === "conflict") {
+  const upload = readUpload(file, known);
+  if (!upload.ok) {
+    deps.log(operator, "proposals_refused", { interview_id: interviewId });
+    return json({ error: "unusable", message: upload.message }, 422);
+  }
+  if (!(await deps.proposals.replace(interviewId, upload))) {
     return json({ error: "conflict" }, 409);
   }
-  deps.log(operator, "choice_mark", { interview_id: interviewId, action });
-  return json({ ok: true });
-};
-
-/** The most a review may say a build costs, in HK$. */
-export const MAX_REAL_COST_HKD = 100_000_000;
-
-const reviewSchema = z.object({
-  optionId: z.uuid(),
-  realCostHkd: z.int().min(0).max(MAX_REAL_COST_HKD),
-  note: z.string().trim().min(1).max(4000),
-});
-
-/** POST /api/ops/price-review: what the build would really cost. */
-export const handlePriceReview = async (
-  request: Request,
-  deps: OpsRouteDeps
-): Promise<Response> => {
-  const operator = await deps.operator();
-  if (!operator) {
-    return notFound();
-  }
-  const body = reviewSchema.safeParse(await readJson(request));
-  if (!body.success) {
-    return json({ error: "invalid" }, 400);
-  }
-  const saved = await deps.store.addPriceReview({
-    ...body.data,
-    operatorEmail: operator.email,
-  });
-  if (!saved) {
-    return notFound();
-  }
-  deps.log(operator, "price_review", {
-    interview_id: saved.interviewId,
-    option_id: body.data.optionId,
-  });
+  deps.log(operator, "proposals_upload", { interview_id: interviewId });
   return json({ ok: true }, 201);
 };
 
-const roundSchema = z.object({ synthesisId: z.uuid() });
+const versionSchema = z.object({
+  interviewId: z.uuid(),
+  version: z.int().min(1),
+});
 
-/**
- * POST /api/ops/synthesis/retry: "Retry synthesis" on a failed round. The
- * round goes back in the queue with a new job and resumes from its saved
- * steps, so finished steps aren't paid for again. Logged with who and when.
- */
-export const handleRetrySynthesis = async (
+/** PATCH /api/ops/proposals: Sean's edits to the draft, saved as he types. */
+export const handleSaveProposals = async (
   request: Request,
   deps: OpsRouteDeps
 ): Promise<Response> => {
@@ -152,32 +114,20 @@ export const handleRetrySynthesis = async (
   if (!operator) {
     return notFound();
   }
-  const body = roundSchema.safeParse(await readJson(request));
+  const body = versionSchema
+    .extend({ shown: shownSchema })
+    .safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
-  const result = await deps.store.retrySynthesis(
-    body.data.synthesisId,
-    operator.email
-  );
-  if (result.status === "not_found") {
-    return notFound();
-  }
-  if (result.status === "not_failed") {
-    return json({ error: "conflict" }, 409);
-  }
-  deps.log(operator, "synthesis_retry", {
-    interview_id: result.interviewId,
-    synthesis_id: body.data.synthesisId,
-  });
-  deps.kick();
-  return json({ ok: true });
+  const { interviewId, shown, version } = body.data;
+  const saved = await deps.proposals.save(interviewId, version, shown);
+  return saved ? json(saved) : json({ error: "conflict" }, 409);
 };
 
 /**
- * POST /api/ops/synthesis/send: "Send proposals" on a finished round. The
- * customer gets the email and can open the proposals. A failed email is a
- * 502 and leaves the round unsent.
+ * POST /api/ops/proposals/send: "Send now". The customer gets the email and
+ * can open the proposals. A failed email is a 502 and leaves them unsent.
  */
 export const handleSendProposals = async (
   request: Request,
@@ -187,30 +137,27 @@ export const handleSendProposals = async (
   if (!operator) {
     return notFound();
   }
-  const body = roundSchema.safeParse(await readJson(request));
+  const body = versionSchema.safeParse(await readJson(request));
   if (!body.success) {
     return json({ error: "invalid" }, 400);
   }
-  const { synthesisId } = body.data;
-  let result: SendResult;
+  const { interviewId, version } = body.data;
+  let outcome: SendOutcome;
   try {
-    result = await deps.sendProposals(synthesisId);
+    outcome = await deps.sendProposals(interviewId, version);
   } catch (error) {
     log.error("ops.proposals_email_failed", {
-      synthesis_id: synthesisId,
+      interview_id: interviewId,
       ...errorFields(error),
     });
     return json({ error: "email_failed" }, 502);
   }
-  if (result.status !== "ok") {
-    return result.status === "not_found"
+  if (outcome !== "sent") {
+    return outcome === "not_found"
       ? notFound()
       : json({ error: "conflict" }, 409);
   }
-  deps.log(operator, "proposals_send", {
-    interview_id: result.interviewId,
-    synthesis_id: synthesisId,
-  });
+  deps.log(operator, "proposals_send", { interview_id: interviewId });
   return json({ ok: true });
 };
 

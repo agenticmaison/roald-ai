@@ -1,195 +1,101 @@
 import { describe, expect, it } from "vitest";
-import { sampleScope, shopify, xero } from "./fixtures.ts";
-import { launchOfferApplies } from "./launch-offer.ts";
-import { priceScope } from "./price.ts";
+import { type PricingInputs, priceBuild } from "./price.ts";
 import { pricingConfig } from "./pricing-config.ts";
-import type { Connection, PricingInputs } from "./schema.ts";
 
-const price = (pricingInputs: PricingInputs) =>
-  priceScope({ pricingInputs }, pricingConfig);
+const price = (inputs: PricingInputs) => priceBuild(inputs, pricingConfig);
 
-const role = { name: "Owner", description: "Runs it." };
-const source = (name: string) => ({ name, description: "Data." });
+const standard = (system: string) => ({
+  difficulty: "standard" as const,
+  system,
+});
+const complex = (system: string) => ({
+  difficulty: "complex" as const,
+  system,
+});
+const named = (...names: string[]) => names.map((name) => ({ name }));
 
-describe("priceScope", () => {
-  it("matches the plan's worked example (including 2 prepaid months)", () => {
-    const result = priceScope(sampleScope, pricingConfig);
-    expect(result.originalPrice).toBe(29_000);
-    expect(result.launchPrice).toBe(14_500);
-    expect(result.exportFee).toBe(5800);
-    expect(result.discountRate).toBe(0.5);
-    expect(result.outOfBounds).toBe(false);
-    expect(result.monthlyBaseFee).toEqual(pricingConfig.monthlyBaseFee);
-    expect(result.monthlyBaseFee.introductory).toBe(
-      result.monthlyBaseFee.standard
-    );
-  });
+const sample: PricingInputs = {
+  channels: ["web", "email"],
+  connections: [standard("Xero"), standard("Shopify")],
+  dataSources: named("Bank CSV", "Orders"),
+  userRoles: named("Accounts clerk"),
+};
 
-  it("gives plausible prices for small builds", () => {
+describe("priceBuild", () => {
+  it("matches the worked examples", () => {
     expect(
       price({
-        connections: [xero],
-        dataSources: [source("Bank CSV")],
-        userRoles: [role],
         channels: ["web"],
+        connections: [standard("Xero")],
+        dataSources: named("Bank CSV"),
+        userRoles: named("Owner"),
       }).originalPrice
-    ).toBe(20_000);
+    ).toBe(19_000);
+    expect(price(sample)).toMatchObject({
+      originalPrice: 28_000,
+      outOfBounds: false,
+    });
     expect(
       price({
-        connections: [
-          xero,
-          shopify,
-          { ...xero, system: "HubSpot", difficulty: "complex" },
-        ],
-        dataSources: ["a", "b", "c", "d"].map(source),
-        userRoles: ["x", "y", "z"].map((name) => ({ ...role, name })),
         channels: ["web", "whatsapp"],
+        connections: [standard("Xero"), standard("Shopify"), complex("ERP")],
+        dataSources: named("a", "b", "c", "d"),
+        userRoles: named("x", "y", "z"),
       }).originalPrice
-    ).toBe(49_000);
+    ).toBe(48_000);
   });
 
-  it("is the same under reordering", () => {
-    const { pricingInputs } = sampleScope;
-    const reordered = price({
-      connections: [...pricingInputs.connections].reverse(),
-      dataSources: [...pricingInputs.dataSources].reverse(),
-      userRoles: [...pricingInputs.userRoles].reverse(),
-      channels: [...pricingInputs.channels].reverse(),
+  it("is the same in any order, and counts what is listed twice once", () => {
+    const again = price({
+      channels: ["email", "web", "email"],
+      connections: [standard("Shopify"), standard("  xero "), standard("Xero")],
+      dataSources: named("Orders", "Bank CSV", "Orders"),
+      userRoles: named("ACCOUNTS  CLERK", "Accounts clerk"),
     });
-    expect(reordered).toEqual(priceScope(sampleScope, pricingConfig));
-  });
-
-  it("counts duplicates once, whatever their spelling or order", () => {
-    const base = priceScope(sampleScope, pricingConfig);
-    const { pricingInputs } = sampleScope;
-    const variants = (reverse: boolean) => {
-      const order = <T>(items: T[]) => (reverse ? [...items].reverse() : items);
-      return price({
-        connections: order([shopify, { ...xero, system: "  xero " }, xero]),
-        dataSources: [
-          ...pricingInputs.dataSources,
-          ...pricingInputs.dataSources,
-        ],
-        userRoles: order([
-          { ...role, name: "ACCOUNTS  CLERK" },
-          ...pricingInputs.userRoles,
-        ]),
-        channels: order(["email", "web", "email"]),
-      });
-    };
-    const a = variants(false);
-    const b = variants(true);
-    expect(a).toEqual(b);
-    expect(a.subtotal).toBe(base.subtotal);
-    expect(a.originalPrice).toBe(base.originalPrice);
-    expect(a.breakdown.map((i) => [i.kind, i.amount])).toEqual(
-      base.breakdown.map((i) => [i.kind, i.amount])
+    const once = price(sample);
+    expect(again.originalPrice).toBe(once.originalPrice);
+    expect(again.breakdown.map((i) => [i.kind, i.amount])).toEqual(
+      once.breakdown.map((i) => [i.kind, i.amount])
     );
   });
 
-  it("counts a connection listed with two difficulties as complex, in any order", () => {
-    const complex: Connection = { ...xero, difficulty: "complex" };
-    const inputs = (connections: Connection[]) => ({
-      connections,
-      dataSources: [],
-      userRoles: [role],
-      channels: ["web" as const],
-    });
-    const a = price(inputs([xero, complex]));
-    const b = price(inputs([complex, xero]));
-    expect(a).toEqual(b);
-    expect(a.breakdown.filter((i) => i.kind === "connection")).toEqual([
-      {
-        kind: "connection",
-        name: "Xero",
-        difficulty: "complex",
-        amount: 10_000,
-      },
-    ]);
-  });
-
-  it("charges WhatsApp more than web or email", () => {
-    const { perChannel } = pricingConfig;
-    expect(perChannel.whatsapp).toBeGreaterThan(perChannel.web);
-    expect(perChannel.whatsapp).toBeGreaterThan(perChannel.email);
-  });
-
-  it("sums the line items to the subtotal before rounding", () => {
-    for (const inputs of [
-      sampleScope.pricingInputs,
-      { ...sampleScope.pricingInputs, channels: ["telegram" as const] },
+  it("counts a connection listed with two difficulties as complex", () => {
+    for (const connections of [
+      [standard("Xero"), complex("Xero")],
+      [complex("Xero"), standard("Xero")],
     ]) {
-      const result = price(inputs);
-      expect(result.breakdown.reduce((sum, i) => sum + i.amount, 0)).toBe(
-        result.subtotal
-      );
-      expect(result.originalPrice % pricingConfig.roundTo).toBe(0);
       expect(
-        Math.abs(result.originalPrice - result.subtotal)
-      ).toBeLessThanOrEqual(pricingConfig.roundTo / 2);
+        price({ ...sample, connections }).breakdown.filter(
+          (i) => i.kind === "connection"
+        )
+      ).toEqual([
+        {
+          amount: 10_000,
+          difficulty: "complex",
+          kind: "connection",
+          name: "Xero",
+        },
+      ]);
     }
   });
 
-  it("rounds halves up to the nearest HK$1,000", () => {
-    // 8,000 + 1,500 + 1,000 = 10,500 (with includedMonths = 0)
-    const result = priceScope(
-      {
-        pricingInputs: {
-          connections: [],
-          dataSources: [],
-          userRoles: [role],
-          channels: ["web"],
-        },
-      },
-      { ...pricingConfig, includedMonths: 0 }
-    );
-    expect(result.subtotal).toBe(10_500);
-    expect(result.originalPrice).toBe(11_000);
+  it("adds the lines up, then rounds halves up to the nearest HK$1,000", () => {
+    const { breakdown, originalPrice, subtotal } = price(sample);
+    expect(breakdown.reduce((sum, i) => sum + i.amount, 0)).toBe(subtotal);
+    expect(subtotal).toBe(27_500);
+    expect(originalPrice).toBe(28_000);
   });
 
-  it("flags a price above the cap but still returns the numbers", () => {
-    const complex = (system: string): Connection => ({
-      ...xero,
-      system,
-      difficulty: "complex",
-    });
-    const result = price({
-      connections: ["A", "B", "C", "D", "E"].map(complex),
-      dataSources: [source("x")],
-      userRoles: [role],
-      channels: ["web"],
-    });
-    expect(result.originalPrice).toBe(64_000);
-    expect(result.outOfBounds).toBe(true);
-    expect(result.launchPrice).toBe(32_000);
-    expect(result.exportFee).toBe(12_800);
-  });
-
-  it("allows exactly the cap", () => {
-    const result = priceScope(sampleScope, { ...pricingConfig, cap: 29_000 });
-    expect(result.outOfBounds).toBe(false);
-  });
-});
-
-describe("launchOfferApplies", () => {
-  it("applies to the first 20 customers", () => {
+  it("flags a price above the cap, but still gives it", () => {
     expect(
-      launchOfferApplies({ customersSoFar: 0, closed: false }, pricingConfig)
-    ).toBe(true);
-    expect(
-      launchOfferApplies({ customersSoFar: 19, closed: false }, pricingConfig)
-    ).toBe(true);
-    expect(
-      launchOfferApplies({ customersSoFar: 20, closed: false }, pricingConfig)
-    ).toBe(false);
-    expect(
-      launchOfferApplies({ customersSoFar: 25, closed: false }, pricingConfig)
-    ).toBe(false);
-  });
-
-  it("closes early when closed manually", () => {
-    expect(
-      launchOfferApplies({ customersSoFar: 3, closed: true }, pricingConfig)
-    ).toBe(false);
+      price({
+        channels: ["web"],
+        connections: ["A", "B", "C", "D", "E"].map(complex),
+        dataSources: named("x"),
+        userRoles: named("Owner"),
+      })
+    ).toMatchObject({ originalPrice: 63_000, outOfBounds: true });
+    const atCap = { ...pricingConfig, cap: 28_000 };
+    expect(priceBuild(sample, atCap).outOfBounds).toBe(false);
   });
 });

@@ -11,6 +11,13 @@ import { FORM } from "@/components/auth-shell";
 import { FormField, SelectField } from "@/components/form-field";
 import { useFormAction } from "@/lib/use-form-action";
 
+/** So that we can give them deadlines in their own time. */
+const writeTimeZone = (input: HTMLInputElement | null) => {
+  if (input) {
+    input.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+};
+
 export const BusinessForm = () => {
   const t = useTranslations("app.joining.business");
   const errors = useTranslations("auth.errors");
@@ -28,6 +35,7 @@ export const BusinessForm = () => {
 
   return (
     <form className={cn(FORM, "gap-3.5")} noValidate onSubmit={onSubmit}>
+      <input name="timeZone" ref={writeTimeZone} type="hidden" />
       <FormField
         autoComplete="organization"
         error={error("businessName")}

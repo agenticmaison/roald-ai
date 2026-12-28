@@ -97,10 +97,10 @@ SELECT u.id, false AS "onWaitlist", u.email,
        iv.completed_at AS "finishedAt", iv.coverage,
        (SELECT count(*)::int FROM jsonb_each(iv.coverage) c
          WHERE c.value = 'true'::jsonb) AS "coveredCount",
-       CASE WHEN s.id IS NULL THEN 'none'
-            WHEN s.notified_at IS NULL THEN 'to_send'
+       CASE WHEN p.interview_id IS NULL THEN 'none'
+            WHEN p.sent_at IS NULL THEN 'to_send'
             ELSE 'sent' END AS proposals,
-       s.notified_at AS "proposalsSentAt",
+       p.sent_at AS "proposalsSentAt", p.offer_ends_at AS "offerEndsAt",
        greatest(u."createdAt", cr.created_at, cu.used_at, b.created_at,
                 iv.last_active_at, iv.completed_at) AS "lastActiveAt",
        json_build_object(
@@ -121,11 +121,7 @@ SELECT u.id, false AS "onWaitlist", u.email,
     SELECT * FROM interviews WHERE user_id = u.id
      ORDER BY started_at DESC LIMIT 1
   ) iv ON true
-  LEFT JOIN LATERAL (
-    SELECT id, notified_at FROM syntheses
-     WHERE interview_id = iv.id AND status = 'complete'
-     ORDER BY round DESC LIMIT 1
-  ) s ON true
+  LEFT JOIN proposals p ON p.interview_id = iv.id
  WHERE $1::text IS NULL OR u.id = $1`;
 
 const WAITLIST_SQL = `
@@ -161,6 +157,7 @@ const fromWaitlist = (row: WaitlistRow): Person => ({
   interviewId: null,
   interviewStatus: null,
   lastActiveAt: row.joinedAt,
+  offerEndsAt: null,
   onWaitlist: true,
   preparation: null,
   preparationFailedAt: null,

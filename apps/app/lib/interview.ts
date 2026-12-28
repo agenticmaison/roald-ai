@@ -19,7 +19,6 @@ import {
 import { kickJobs, registerJob, registry } from "@repo/jobs";
 import { log } from "@repo/log";
 import { opsStore, sendInvite } from "@repo/ops/server";
-import { registerSynthesisJobs } from "@repo/synthesis/server";
 import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
@@ -27,7 +26,6 @@ import { z } from "zod";
 const userPayload = z.object({ userId: z.string().min(1) });
 
 registerInterviewJobs();
-registerSynthesisJobs();
 
 if (!registry.has(SEND_INVITE_JOB)) {
   registerJob(registry, SEND_INVITE_JOB, async (payload) => {
@@ -89,7 +87,7 @@ export const routeDeps = (): RouteDeps => ({
   },
 });
 
-/** Runs due jobs right after the response (website read, prep, invite delivery, synthesis). */
+/** Runs due jobs right after the response (website read, prep, emails). */
 export const kickJobsAfterResponse = () => {
   after(kickJobs);
 };
