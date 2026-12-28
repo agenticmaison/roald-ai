@@ -239,7 +239,7 @@ export const InterviewScreen = ({
       } else {
         pending.current = null;
       }
-      const answered = next?.messages.at(-1)?.role === "roald";
+      const answered = next?.messages.at(-1)?.role === "interviewer";
       if (answered && !lost) {
         setPhase("idle");
         if (outcome !== "failed") {
@@ -301,7 +301,7 @@ export const InterviewScreen = ({
       if (current?.status !== "in_progress") {
         return;
       }
-      // Roald's opening may be there before they first come in.
+      // The interviewer's opening may be there before they first come in.
       event(
         current.messages.some((m) => m.role === "user") ? "resumed" : "opened"
       );
@@ -394,7 +394,9 @@ export const InterviewScreen = ({
     }
   }, []);
 
-  const question = state.messages.filter((m) => m.role === "roald").at(-1);
+  const question = state.messages
+    .filter((m) => m.role === "interviewer")
+    .at(-1);
   const questionId = question?.id;
   useEffect(() => {
     if (questionId) {

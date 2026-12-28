@@ -2,7 +2,7 @@ import type { InterviewMessage } from "@repo/interview/types";
 import { describe, expect, it } from "vitest";
 import { transcriptOf } from "./transcript";
 
-const said = (role: "roald" | "user", content: string) =>
+const said = (role: "interviewer" | "user", content: string) =>
   ({ content, id: content, role }) as InterviewMessage;
 
 const PERSON = {
@@ -11,9 +11,9 @@ const PERSON = {
   email: "kelvin@harbour.example",
   interviewStatus: "in_progress" as const,
   messages: [
-    said("roald", "How many orders?"),
+    said("interviewer", "How many orders?"),
     said("user", "About 40."),
-    said("roald", "Who types them?"),
+    said("interviewer", "Who types them?"),
   ],
   role: "owner",
   roleOther: null,

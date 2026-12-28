@@ -1,12 +1,12 @@
 import "server-only";
 import { getPool } from "@repo/database";
-import { sendAuthEmail, sendNumberEmail } from "@repo/email/send";
+import { sendNumberEmail, sendResetEmail } from "@repo/email/send";
 import { betterAuth } from "better-auth";
 import { nextCookies, toNextJsHandler } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
 import { headers as nextHeaders } from "next/headers";
-import { closeInvites, isInviteUnsent } from "./invites";
 import { keys } from "./keys";
+import { closeLinks } from "./links";
 import { localeFromHeaders } from "./locale";
 
 const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = keys();
@@ -51,19 +51,13 @@ export const auth = betterAuth({
     disableSignUp: true,
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
-    sendResetPassword: async ({ user, url }, request) => {
-      // "Forgot your password?" is no way in before the invitation goes out.
-      if (await isInviteUnsent(getPool(), user.id)) {
-        return;
-      }
-      await sendAuthEmail({
-        kind: "reset_password",
+    sendResetPassword: async ({ user, url }, request) =>
+      sendResetEmail({
         locale: await emailLocale(request),
         to: user.email,
         url,
-      });
-    },
-    onPasswordReset: ({ user }) => closeInvites(getPool(), user.id),
+      }),
+    onPasswordReset: ({ user }) => closeLinks(getPool(), user.id),
   },
   session: {
     // No cookie cache: every session check reads the database, so a signed-out

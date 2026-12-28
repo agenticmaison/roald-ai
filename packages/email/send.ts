@@ -3,26 +3,7 @@ import { type Locale, loadMessages } from "@repo/internationalization";
 import { deadlineText } from "@repo/internationalization/moment";
 import { Resend } from "resend";
 import { keys } from "./keys";
-import { AuthEmail } from "./templates/auth-email";
 import { MessageEmail } from "./templates/message-email";
-
-export type AuthEmailKind = "invite" | "reset_password";
-
-type EmailKind = AuthEmailKind | "waitlist_joined";
-
-interface AuthEmailInput {
-  readonly idempotencyKey?: string;
-  readonly kind: AuthEmailKind;
-  readonly locale: Locale;
-  readonly to: string;
-  readonly url: string;
-}
-
-const MESSAGE_GROUP = {
-  invite: "invite",
-  reset_password: "reset",
-  waitlist_joined: "waitlistJoined",
-} as const;
 
 interface Delivery {
   /** What development logs in place of sending. Never the address. */
@@ -69,48 +50,7 @@ const deliver = async ({
   }
 };
 
-const devLine = (url?: string) =>
-  url ? { msg: "email.dev_link", url } : { msg: "email.dev_notice" };
-
-/** Sends a Roald email in the user's locale. */
-const sendEmail = async ({
-  idempotencyKey,
-  kind,
-  locale,
-  to,
-  url,
-}: {
-  readonly idempotencyKey?: string;
-  readonly kind: EmailKind;
-  readonly locale: Locale;
-  readonly to: string;
-  readonly url?: string;
-}): Promise<void> => {
-  const messages = await loadMessages(locale);
-  const text = messages.email[MESSAGE_GROUP[kind]];
-  await deliver({
-    dev: devLine(url),
-    html: () =>
-      render(
-        AuthEmail({
-          action: "action" in text ? text.action : undefined,
-          body: text.body,
-          fallback: url ? messages.email.fallback : undefined,
-          heading: text.heading,
-          ignore: text.ignore,
-          lang: locale,
-          preview: text.preview,
-          url,
-          wordmark: messages.common.wordmark,
-        })
-      ),
-    idempotencyKey,
-    kind,
-    locale,
-    subject: text.subject,
-    to,
-  });
-};
+const devLine = (url: string) => ({ msg: "email.dev_link", url });
 
 const TRAILING_SLASH = /\/$/;
 
@@ -289,12 +229,37 @@ export const sendCodeEmail = async ({
   });
 };
 
-export const sendAuthEmail = (input: AuthEmailInput): Promise<void> =>
-  sendEmail(input);
-
-/** Confirms that someone joined the waitlist, in their locale. */
-export const sendWaitlistEmail = (input: {
-  readonly idempotencyKey?: string;
+/** The link that sets a new password. */
+export const sendResetEmail = async ({
+  locale,
+  to,
+  url,
+}: {
   readonly locale: Locale;
   readonly to: string;
-}): Promise<void> => sendEmail({ ...input, kind: "waitlist_joined" });
+  readonly url: string;
+}): Promise<void> => {
+  const messages = await loadMessages(locale);
+  const text = messages.email.reset;
+  await deliver({
+    dev: devLine(url),
+    html: () =>
+      render(
+        MessageEmail({
+          action: text.action,
+          body: [text.body],
+          brand: messages.common.brand,
+          footer: text.footer,
+          heading: text.heading,
+          lang: locale,
+          preview: text.body,
+          seal: appLink("/icon.png", locale),
+          url,
+        })
+      ),
+    kind: "reset_password",
+    locale,
+    subject: text.heading,
+    to,
+  });
+};

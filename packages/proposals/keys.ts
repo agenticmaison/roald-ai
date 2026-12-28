@@ -15,7 +15,7 @@ export const keys = () =>
     skipValidation: process.env.SKIP_ENV_VALIDATION === "true",
     server: {
       // Where customers reach a person.
-      CONTACT_EMAIL: z.email().default("hello@roald.ai"),
+      CONTACT_EMAIL: z.email().default("hello@agenticmaison.com"),
       // Booking calls: the Cal.com page people book on, as "name/event", and
       // the secret of its webhook. Without both, "Book a call" is an email.
       CAL_LINK: z

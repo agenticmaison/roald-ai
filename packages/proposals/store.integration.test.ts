@@ -18,7 +18,7 @@ const isLocal =
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 describe.skipIf(!isLocal)("proposals against local Postgres", () => {
-  const name = `roald_test_${randomBytes(4).toString("hex")}`;
+  const name = `maison_test_${randomBytes(4).toString("hex")}`;
   const admin = new Client({ connectionString: url });
   let pool: Pool;
   let store: ProposalsStore;

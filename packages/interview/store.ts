@@ -110,7 +110,7 @@ export const withTransaction = async <T>(
 const websiteStatusOf = (summary: string | null): Interview["websiteStatus"] =>
   summary === null ? "unreadable" : "read";
 
-/** Queues Roald's preparation for an invitation. Use the write's transaction. */
+/** Queues the preparation of someone's questions. Use the write's transaction. */
 export const enqueuePreparation = (
   tx: Queryable,
   userId: string,
@@ -265,7 +265,7 @@ export const createPgStore = (pool: Pool): InterviewStore => {
           if (prepared) {
             await tx.query(
               `INSERT INTO interview_messages (interview_id, sequence, role, kind, content)
-               VALUES ($1, 1, 'roald', 'opening', $2)`,
+               VALUES ($1, 1, 'interviewer', 'opening', $2)`,
               [row.id, prepared.opening]
             );
           } else {

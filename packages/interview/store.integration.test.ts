@@ -18,7 +18,7 @@ const isLocal =
   ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 
 describe.skipIf(!isLocal)("interview store against local Postgres", () => {
-  const name = `roald_test_${randomBytes(4).toString("hex")}`;
+  const name = `maison_test_${randomBytes(4).toString("hex")}`;
   const admin = new Client({ connectionString: url });
   let pool: Pool;
   let store: InterviewStore;
@@ -148,7 +148,7 @@ describe.skipIf(!isLocal)("interview store against local Postgres", () => {
 
     // Messages: sequence numbers, and a resent client id is stored once.
     await store.insertMessage(id, {
-      role: "roald",
+      role: "interviewer",
       kind: "opening",
       content: "Hi",
     });

@@ -124,7 +124,7 @@ describe("prepare_invite job", () => {
     expect(saved).toEqual([
       {
         opening: "你好，多謝你抽時間。",
-        // Grouped in the order Roald covers them.
+        // Grouped in the order the interviewer covers them.
         questionBank:
           "The mandate\n- What would ## a win be?\n  Why: Goal.\n\nSystems and data\n- Where are orders kept?\n  Why: Data.",
         websiteSummary: "Acme sells kitchen tools to restaurants.",

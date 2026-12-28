@@ -73,11 +73,11 @@ export default defineConfig({
         OPENROUTER_BASE_URL: `http://127.0.0.1:${MODEL_PORT}/api/v1`,
         WEBSITE_FETCH_DEV_ALLOW_HOSTS: "acme-trading.localhost",
         RESEND_TOKEN: "",
-        MODEL_SYNTHESIS: "fakemaker/roald-dev",
+        MODEL_SYNTHESIS: "fakemaker/dev",
         // Canned search results: no Parallel calls.
         SEARCH_FAKE: "1",
         PARALLEL_API_KEY: "",
-        CONTACT_EMAIL: "hello@roald.ai",
+        CONTACT_EMAIL: "hello@example.com",
         CAL_LINK: "maison/builds",
         CAL_WEBHOOK_SECRET: E2E.calSecret,
         OPERATOR_EMAILS: "e2e-operator@example.com",

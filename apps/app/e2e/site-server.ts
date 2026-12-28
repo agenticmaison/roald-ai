@@ -9,14 +9,14 @@ const PORT = Number(process.env.E2E_SITE_PORT ?? 4020);
 
 const page = (title: string, body: string) =>
   `<!doctype html><html lang="en"><head><title>${title}</title>
-<meta name="description" content="Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong.">
+<meta name="description" content="Acme Trading supplies commercial kitchen equipment to restaurants.">
 </head><body><nav><a href="/">Home</a> <a href="/about">About us</a> <a href="/products">Products</a> <a href="/contact">Contact</a></nav>
 ${body}</body></html>`;
 
 const PAGES: Record<string, string> = {
   "/": page(
     "Acme Trading",
-    "<h1>Acme Trading</h1><p>Acme Trading supplies commercial kitchen equipment to restaurants in Hong Kong. Order by WhatsApp and we deliver within two days.</p>"
+    "<h1>Acme Trading</h1><p>Acme Trading supplies commercial kitchen equipment to restaurants. Order by WhatsApp and we deliver within two days.</p>"
   ),
   "/about": page(
     "About Acme Trading",

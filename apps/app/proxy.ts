@@ -10,7 +10,6 @@ export const PUBLIC_PATHS = [
   "/sign-in",
   "/create-account",
   "/confirm",
-  "/invite",
   "/forgot-password",
   "/reset-password",
   "/api/auth",

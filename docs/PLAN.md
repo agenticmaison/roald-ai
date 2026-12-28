@@ -1,21 +1,21 @@
-# Roald.ai Plan
+# Agentic Maison app: plan
 
-This document is the local source of truth for the Roald product, architecture, commercial model, and build roadmap.
+This document is the local source of truth for the product, architecture, commercial model, and build roadmap.
 
 > **Note on provenance:** The earlier "Roald.ai plan" document lived on a Claude account that is no longer accessible. This file was reconstructed on 2026-12-21 from the repo's history, prior engineering docs, and the live codebase so any developer or AI coding agent has complete local context. Items that still need verification or calibration are marked in [Open checks](#open-checks).
 
 ---
 
-## 1. What Roald is
+## 1. What the app is
 
-Roald is a web app for business owners and department heads in Hong Kong.
+A web app for business owners and department heads, anywhere (Sean, 2026-12-28). Prices are in Hong Kong dollars for everyone.
 
 - An owner or department head joins with an invite code, and an AI interviewer asks how their business runs.
 - Sean makes three proposals from the interview, with Claude or Codex, and checks them. Code works out the prices. The customer gets them by email within 2 working days, at 50% off for 24 hours.
 - The customer books a call to go ahead (Sean, 2026-12-28).
 - Sean then builds the software, hosts it, and charges a monthly fee to keep it running.
-- The app is moving from the Roald name to Agentic Maison.
-- This repository (`roald-ai`) covers the **Roald web app** (`apps/web` and `apps/app`) only. Customer builds are separate applications (Stage 3).
+- The app was called Roald until 2026-12-29. The repository keeps the name `roald-ai` until it is renamed.
+- This repository covers the **web app** (`apps/web` and `apps/app`) only. Customer builds are separate applications (Stage 3).
 
 ---
 
@@ -29,10 +29,10 @@ Roald is a web app for business owners and department heads in Hong Kong.
 3. Feasibility depends on real customer data and systems an interview cannot directly inspect.
 
 **Scope:**
-- Public landing page (`apps/web`) with waitlist form (no prices on the page).
+- Public page (`apps/web`) that leads to creating an account (no prices on the page).
 - Sign-up in the app with an emailed number and a shared invite code; without a code, a request for a call.
 - Research on the business before the interview, for the opening message and the question bank.
-- Bilingual text interview with Roald (`apps/app`), resumable across days and devices.
+- Bilingual text interview (`apps/app`), resumable across days and devices.
 - Three proposals per interview, made and sent by Sean from `/ops`, priced in code.
 - The proposals page (`/proposals`), with 50% off for 24 hours and a call to book. No payment in the app.
 - Operator dashboard and a page per person (`/ops`).
@@ -46,7 +46,7 @@ Roald is a web app for business owners and department heads in Hong Kong.
 
 ### Stage 2 — Payment and review (post-gate)
 
-Opens Roald to the public after Stage 1 passes its gate:
+Opens the app to the public after Stage 1 passes its gate:
 - Stripe flat deposit (proposed HK\$1,000) with plain-language terms on the deposit screen.
 - Blocking sample file upload checklist (uploading or skipping with a reason completes the step; reminders on days 3 and 10; lapses after 30 days).
 - Operator review workflow with 4 outcomes: accept as quoted, revise offer, reject with reason + alternative (auto-refund deposit), or ask a question (pauses the 3-working-day clock).
@@ -57,10 +57,10 @@ Opens Roald to the public after Stage 1 passes its gate:
 
 ### Stage 3 — Running builds and monthly billing (before first customer's 2 prepaid months end)
 
-- Shared customer-build plumbing package + thin starter (SSO via short-lived signed pass from Roald account, hourly usage reporting back to Roald, remote stop/resume switch, per-customer OpenRouter key handling).
+- Shared customer-build plumbing package + thin starter (SSO via short-lived signed pass from the customer's account, hourly usage reporting back to the app, remote stop/resume switch, per-customer OpenRouter key handling).
 - Per-customer containers (app + Postgres) on shared AWS EC2 server behind one Caddy reverse proxy, with per-customer secrets, CPU/memory limits, and backups (plus documented server recovery runbook).
 - Monthly Stripe billing (flat base fee + usage allowance + owner-set spending limit), 7-day failed-payment grace period, cancellation with data export (kept 30 days then deleted).
-- Staff invitations from the Roald account page (staff use the build without seeing billing).
+- Staff invitations from the account page (staff use the build without seeing billing).
 - Delivery tracking (queued / building / ready to try) and trial checklist screen (tick boxes, up to 2 fix rounds, silence = accepted).
 
 **Explicitly deferred past initial launch:** Cantonese speech-to-text dictation (until a ~20-recording benchmark picks Deepgram / Google Cloud / Azure / Soniox with zero audio retention; English-only fallback if Cantonese is poor), buying a second build from unchosen options, and automatic delivery dates from queue depth (Stage 1).
@@ -71,14 +71,12 @@ Opens Roald to the public after Stage 1 passes its gate:
 
 ### Stage 1 implemented flow
 
-1. **Waitlist (`apps/web`):** Visitor at `roald.ai/en-hk` or `roald.ai/zh-hk` submits their email to join the waitlist. New sign-ups receive a confirmation email and redirect to `/waitlist` (`"You've joined the waitlist."` / `"We'll contact you soon."`) with an optional details form (`"Help us learn more about your business"`: name, phone, website). Navbar has one **Sign in** button and a language switcher. No prices on the page.
-   **Joining (`apps/app`, Sean 2026-12-28):** `/create-account` → `/confirm` (a 6-digit emailed number) → `/code`. With an invite code: `/business` (name, website or one sentence, role, team size), then we prepare the questions and email when they are ready. Without one: `/interest` (optional details; we email to arrange a call; a code can be entered later). Sean makes codes and turns them on and off in `/ops`.
+1. **Joining (Sean, 2026-12-28):** `/create-account` → `/confirm` (a 6-digit emailed number) → `/code`. With an invite code: `/business` (name, website or one sentence, role, team size), then we prepare the questions and email when they are ready. Without one: `/interest` (optional details; we email to arrange a call; a code can be entered later). Sean makes codes and turns them on and off in `/ops`.
 2. **The admin area (`/ops`, Sean's design, 2026-12-28):** The dashboard holds the invite codes and everyone in three groups: "Needs you" (needs proposals, ready to send, wants a call, couldn't prepare questions, email didn't go out), "In progress" and "Call booked". Proposals are due at 6 pm on the second working day after someone finishes. `/ops/people/[id]` shows one person: where they are, what Sean can do now (email the code after a call, prepare again with or without the website), the interview with a transcript download, their details and what they have cost. Sean no longer creates invitations or edits the questions.
-3. **Older invitations (`/invite`):** Links sent before people could join by themselves still work: the 7-day link (a Better Auth password-reset token) lets the user set a password, verifies their email, burns all invite tokens, and drops them straight into `/interview` with Roald's prepared opening already waiting. ("Forgot password?" sends nothing before an invite has gone out.)
-4. **Interview (`/interview`):** One question on screen at a time with one answer box (Sean's design, 2026-12-28). The next question appears when it is written and saved; the ring shows how many of the 5 topics are done; earlier answers can be read back; resumable with a short recap on return; active-time heartbeats. The interviewer has no name and speaks as "we". One free interview per business (keyed by normalised `website_host`).
-5. **Our review (`/interview/done`):** Thanks the user and says the proposals come within 2 working days. Nothing reaches them until Sean presses **Send now** (Sean, 2026-12-28).
-6. **Your proposals (`/proposals`, Sean's design, 2026-12-28):** Three builds side by side, one of them our pick, with the price at 50% off and the time left to book a call. After 24 hours the page stays, with the full price.
-7. **The call (`/proposals/book`, `/proposals/booked`, 2026-12-28):** They pick a time on Cal.com's calendar, inside our page, and Cal.com emails the invitation with the video link. Booking within the 24 hours keeps the 50% off, even if the call is later or its time changes. Cancelling gives it up. Sean sees the call, with a Join button, on the person's page.
+3. **Interview (`/interview`):** One question on screen at a time with one answer box (Sean's design, 2026-12-28). The next question appears when it is written and saved; the ring shows how many of the 5 topics are done; earlier answers can be read back; resumable with a short recap on return; active-time heartbeats. The interviewer has no name and speaks as "we". One free interview per business (keyed by normalised `website_host`).
+4. **Our review (`/interview/done`):** Thanks the user and says the proposals come within 2 working days. Nothing reaches them until Sean presses **Send now** (Sean, 2026-12-28).
+5. **Your proposals (`/proposals`, Sean's design, 2026-12-28):** Three builds side by side, one of them our pick, with the price at 50% off and the time left to book a call. After 24 hours the page stays, with the full price.
+6. **The call (`/proposals/book`, `/proposals/booked`, 2026-12-28):** They pick a time on Cal.com's calendar, inside our page, and Cal.com emails the invitation with the video link. Booking within the 24 hours keeps the 50% off, even if the call is later or its time changes. Cancelling gives it up. Sean sees the call, with a Join button, on the person's page.
 
 ### Full planned journey (Stages 2–3)
 
@@ -90,23 +88,23 @@ Opens Roald to the public after Stage 1 passes its gate:
 
 Implemented in `packages/interview/`:
 
-- **How Roald asks:**
+- **How the interviewer asks:**
   - One question at a time, never two in one turn.
   - Offer a best guess where available so the user can confirm/correct — **except for numbers** (never suggest or invent revenue, volumes, counts, or times).
-  - Never re-ask facts already known from the website, invite, or earlier turns; state them back to confirm.
+  - Never re-ask facts already known from the website, the business form, or earlier turns; state them back to confirm.
   - Sharpen vague terms ("the team" → which roles) and keep consistent terminology.
   - Probe with concrete edge cases (approver on holiday, invoice before PO, etc.) and surface contradictions immediately.
   - Never quote a price, promise feasibility, or pitch a solution during the interview.
-  - Question bank prepared before the invite guides Roald; it is not a rigid script.
-- **Language:** Prompted in English; replies in the user's chosen language (`en` or Hong Kong `zh-Hant`, keeping English business terms in English) and mirrors language switches automatically.
+  - The question bank prepared before the interview guides the interviewer; it is not a rigid script.
+- **Language:** Prompted in English; replies in the user's chosen language (`en` or `zh-Hant`, in the user's own regional usage, keeping English business terms in English) and mirrors language switches automatically.
 - **Strict Interview Record (`packages/interview/record.ts`):** Rewritten after each user turn in strict JSON mode (`interview_record` model call). Nothing is guessed; missing facts go into `gaps`.
 - **Five required end conditions (`coverageOf`):** Checked in code against the saved record (model flags alone do not count):
   1. `mandate` — why they came, pain/opportunity, what a win looks like in their words (plus owner's view for department heads).
   2. `number` — approximate annual revenue or a named operating number (`value_as_stated`).
   3. `workflows` — every recorded workflow has `who_starts_it`, `stages` (with owners/handoffs), `where_exceptions_go`, and `what_done_looks_like`.
   4. `feasibility_facts` — every recorded workflow has `systems_touched`, `data_location_and_form`, `who_would_use_a_build`, `channel`, and `how_often` ("none"/"unknown" count as answers).
-  5. `confirm_pass` — Roald played back his understanding and the user confirmed it (only eligible once the other 4 are covered).
-- **Finish guard:** Near the end, Roald's reply waits for the record update before telling the user they can finish. The Finish endpoint rechecks the saved record and refuses while any required fact or turn is unsaved.
+  5. `confirm_pass` — the interviewer played back their understanding and the user confirmed it (only eligible once the other 4 are covered).
+- **Finish guard:** Near the end, the interviewer's reply waits for the record update before telling the user they can finish. The Finish endpoint rechecks the saved record and refuses while any required fact or turn is unsaved.
 
 ---
 
@@ -158,14 +156,14 @@ Prices are worked out in code from what a build needs (names normalised, counted
   - Delivery carries **fix-or-refund** measured against the written checks: up to 2 fix rounds; if a written check still fails after round 2, full refund and the build is switched off. Anything outside the written checks is a separate paid build/change request.
 - **Trial:** 7 days by default (longer for rare/month-end tasks), finalized at review before balance payment. Silence through the trial counts as acceptance (with reminders). The 2 prepaid months start at acceptance.
 - **Monthly billing:** Flat base fee + AI model usage allowance (usage billed in dollars with markup). Owner sets a spending limit (pause at allowance or bill overage up to limit). No minimum term; cancel anytime, runs to end of paid month. Failed payments get a 7-day grace period, pause at day 7, cancel at day 30.
-- **Ownership & data:** Customer owns their data (downloadable on cancellation; kept 30 days then deleted along with backups). Sample files are used only for review/build and deleted if rejected. Roald owns the code; customer pays for a running service, with a code export option priced at 20% of the build's original price.
+- **Ownership & data:** Customer owns their data (downloadable on cancellation; kept 30 days then deleted along with backups). Sample files are used only for review/build and deleted if rejected. Agentic Maison owns the code; customer pays for a running service, with a code export option priced at 20% of the build's original price.
 - **Capacity:** Sean alone reviews and builds; maximum 3 builds in progress at once.
 
 ---
 
 ## 7. Architecture & technical decisions
 
-### Web app (`roald-ai`)
+### Web app
 
 - **Stack:** Next.js App Router, Turborepo, `pnpm` (exact versions, ≥14-day release age enforced in `pnpm-workspace.yaml`, install scripts denied by default), Biome/Ultracite, Vitest, Playwright E2E.
 - **Hosting & data:** Vercel + Neon Postgres (`pg` driver, plain SQL migrations with SHA-256 checksums in `schema_migrations`, no ORM).
@@ -186,8 +184,8 @@ Prices are worked out in code from what a build needs (names normalised, counted
 
 ### Customer builds (Stage 3, planned)
 
-- One custom app + Postgres container pair per customer on shared AWS EC2 behind Caddy (e.g. `acme.roald.ai`), with per-customer secrets, resource limits, and backups.
-- Shared plumbing package for Roald signed-pass SSO (no callback required if Roald is down), hourly usage reporting, stop switch, and per-customer OpenRouter keys.
+- One custom app + Postgres container pair per customer on shared AWS EC2 behind Caddy (e.g. `acme.agenticmaison.com`), with per-customer secrets, resource limits, and backups.
+- Shared plumbing package for signed-pass SSO (no callback required if the app is down), hourly usage reporting, stop switch, and per-customer OpenRouter keys.
 - Framework follows the build (e.g. chat assistant vs upload/scheduled app); no provider-hosted agent platform.
 
 ---
@@ -198,26 +196,27 @@ Prices are worked out in code from what a build needs (names normalised, counted
 - **Colours (`packages/design-system/styles/globals.css`):** the exact values of the design's `tokens.css`, checked by `contrast.test.ts` in both modes. Red is only for error text.
 - **Typography:** Mona Sans, then Noto Sans HK for Han characters. Body text is 18px and nothing is smaller than 16px.
 - **Public site:** `apps/web` keeps the old orange look, frozen in `packages/design-system/public-site`, until it is retired.
-- **Localization:** Every customer-facing string lives in both `packages/internationalization/messages/en.json` and `zh-Hant.json` (parity enforced by tests). Customer-facing copy is still placeholder until design polish. Operator screens (`/ops`) are English-only with inline strings.
+- **Localization:** Every customer-facing string lives in both `packages/internationalization/messages/en.json` and `zh-Hant.json` (parity enforced by tests). The English is the design's wording. The Chinese is a draft, written not to belong to one place; a native reader checks it before release. Nothing a customer reads ties the company to Hong Kong. Operator screens (`/ops`) are English-only with inline strings.
 
 ---
 
 ## 9. Stage 1 production-readiness checklist
 
-Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–10 real Hong Kong business owners:
+Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–10 real business owners:
 
 - [ ] **Local & E2E verification:** Run full lint, typecheck, unit/integration tests, production build, and Playwright E2E; test full user + operator journeys manually (both EN and zh-Hant) and fix any bugs found.
-- [ ] **Real-model testing:** Run end-to-end tests with Sean's chosen HK-permitted OpenRouter model(s) + Parallel Search API across realistic HK SMB scenarios (EN + zh-Hant), checking interview pacing, record extraction, question quality, reasoning token limits, and cost per interview.
-- [ ] **Copy & design review:** Replace any rough placeholder copy on `apps/web` and `apps/app` (EN and zh-Hant) needed for the first 10 invitees.
+- [ ] **Real-model testing:** Run end-to-end tests with Sean's chosen OpenRouter model(s) + Parallel Search API across realistic small-business scenarios (EN + zh-Hant), checking interview pacing, record extraction, question quality, reasoning token limits, and cost per interview.
+- [ ] **Chinese:** A native reader checks `zh-Hant.json`.
 - [ ] **Production infrastructure (ask Sean before creating paid/external accounts):**
   - Neon Postgres database + run `pnpm db:migrate`
-  - Vercel projects for `apps/web` (`roald.ai`) and `apps/app` (`app.roald.ai`), the Jobs workflow calling `/api/jobs/run`
-  - Resend domain verification + `RESEND_FROM` / `RESEND_TOKEN`
+  - The new address: `app.agenticmaison.com` on the Vercel project for `apps/app`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in Vercel, and the repository variable `APP_URL` for the Jobs workflow (it calls `https://app.roald.ai` until then). Redirect the old address
+  - Resend verification of `agenticmaison.com` + `RESEND_FROM` / `RESEND_TOKEN`
   - OpenRouter API key + `MODEL_*` slugs/providers/reasoning settings
   - Parallel Search API key (`PARALLEL_API_KEY`)
   - Secrets: `BETTER_AUTH_SECRET`, `CRON_SECRET`, `OPERATOR_EMAILS`, `CONTACT_EMAIL`
   - Cal.com (free plan, Sean's account): one event "Talk through your builds", 30 minutes, Cal Video, no confirmation; a webhook to `<app>/api/calls` for bookings created, rescheduled and cancelled; `CAL_LINK` and `CAL_WEBHOOK_SECRET`. Then book, move and cancel one call for real
-  - Bootstrap first operator account via `pnpm operator:invite`
+  - Sean creates an account with an address in `OPERATOR_EMAILS`
+  - Rename the repository to `agentic-maison-app`
 
 ---
 
@@ -230,7 +229,7 @@ Unverified commercial, legal, and technical questions (primarily for calibrating
 3. **WhatsApp / WeChat demand:** Track `needs_whatsapp_or_wechat` in Stage 1 and confirm whether official WhatsApp Business Platform (Cloud API) stays enabled in Stage 1 scopes or is held back.
 4. **Model cost per interview & hosting cost per customer:** Measure actual OpenRouter + Parallel spend per finished interview (early unverified estimate was US\$3–10) and EC2 cost per customer.
 5. **OpenRouter per-key spend caps:** Verify whether OpenRouter supports hard spend limits per customer build key (for Stage 3).
-6. **Deposit & payment operations (Stage 2):** Confirm HK\$1,000 deposit amount; pick merchant FPS provider (e.g., HSBC Business Collect vs Airwallex) when volume outgrows manual marking; verify legal bank account name shown to FPS payers vs Roald brand; check HK card surcharge rules.
+6. **Deposit & payment operations (Stage 2):** Confirm HK\$1,000 deposit amount; pick merchant FPS provider (e.g., HSBC Business Collect vs Airwallex) when volume outgrows manual marking; verify legal bank account name shown to FPS payers vs the brand; check HK card surcharge rules.
 7. **Mailbox access approvals:** Check whether Google/Microsoft require app verification before a customer build can read a mailbox (`reads_mailbox` is currently gated out).
 8. **Cantonese/English dictation:** Benchmark ~20 real recordings across Deepgram, Google Cloud, Azure, and Soniox (zero audio retention required).
 9. **Legal & compliance (Stage 2 public launch):** Terms of Service, Privacy Notice (HK PDPO, OpenRouter/subprocessor disclosure, sample file retention/deletion, audio rules), and confirming chosen AI model makers' regional terms permit commercial use in Hong Kong.

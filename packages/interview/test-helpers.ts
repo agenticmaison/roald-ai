@@ -293,7 +293,7 @@ export const scriptedModel = (
   const model: ModelPort = {
     stream: (input): ModelStream => {
       calls.push(input);
-      const text = opts.reply ?? "What made you come to Roald?";
+      const text = opts.reply ?? "What made you come to us?";
       const fail = opts.failStream !== undefined;
       async function* run() {
         if (opts.failStream === "start") {

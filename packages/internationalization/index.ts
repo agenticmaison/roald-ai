@@ -4,10 +4,10 @@ export const locales = ["en", "zh-Hant"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
-/** Each language's path on the public site, the way airwallex.com does it. */
+/** Each language's path on the public site. */
 export const sitePaths = {
-  en: "/en-hk",
-  "zh-Hant": "/zh-hk",
+  en: "/en",
+  "zh-Hant": "/zh",
 } as const satisfies Record<Locale, string>;
 
 export type Messages = typeof en;

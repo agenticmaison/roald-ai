@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { createInviteToken, inviteEmail } from "@repo/auth/invites";
 import { runMigrations } from "@repo/database/runner.ts";
-import { sendAuthEmail } from "@repo/email/send";
+import { sendResetEmail } from "@repo/email/send";
 import {
   createPgPreparationStore,
   createPgStore,
@@ -13,9 +12,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { statusOf } from "./status";
 import { createPgOpsStore, type OpsStore } from "./store";
 
-// The people Sean sees, and what he can do for them. Also the invitation
-// links that went out before people could join by themselves, with Better Auth
-// itself: a link sets the password once, and then the person can sign in.
+// The people Sean sees, and what he can do for them. Also "Forgot password?",
+// with Better Auth itself.
 //
 // Runs only when DATABASE_URL points at this machine. Uses a throwaway
 // database next to it and drops it afterwards.
@@ -25,7 +23,7 @@ const isLocal =
   ["localhost", "127.0.0.1", "[::1]"].includes(new URL(url).hostname);
 
 vi.mock("server-only", () => ({}));
-vi.mock("@repo/email/send", () => ({ sendAuthEmail: vi.fn() }));
+vi.mock("@repo/email/send", () => ({ sendResetEmail: vi.fn() }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({ set: () => undefined }),
   headers: async () => new Headers(),
@@ -41,7 +39,7 @@ const SPEND_SQL: Record<string, string> = {
 };
 
 describe.skipIf(!isLocal)("people against local Postgres", () => {
-  const name = `roald_test_${randomBytes(4).toString("hex")}`;
+  const name = `maison_test_${randomBytes(4).toString("hex")}`;
   const admin = new Client({ connectionString: url });
   let pool: Pool;
   let store: OpsStore;
@@ -76,38 +74,26 @@ describe.skipIf(!isLocal)("people against local Postgres", () => {
   });
 
   const PREPARED = {
-    opening: "Hello, I'm Roald.",
+    opening: "Which job takes the most time?",
     questionBank: "- Who checks stock?",
     websiteSummary: "Acme sells tools.",
     findings: [{ finding: "Two branches", url: "https://example.com" }],
   };
   /** An account with a business, whose questions are being prepared. */
-  const join = async (
-    email: string,
-    { invitedBy = null }: { invitedBy?: string | null } = {}
-  ): Promise<string> => {
+  const join = async (email: string): Promise<string> => {
     const { rows } = await pool.query<{ user_id: string }>(
       `WITH account AS (
          INSERT INTO "user" ("id", "name", "email", "emailVerified")
-         VALUES (gen_random_uuid()::text, '', $1, $2::text IS NULL) RETURNING "id"
+         VALUES (gen_random_uuid()::text, '', $1, true) RETURNING "id"
        ), business AS (
          INSERT INTO businesses (owner_user_id, name, website, website_host, locale)
          SELECT id, 'Acme', 'https://acme.hk', $1, 'zh-Hant' FROM account
        )
-       INSERT INTO invites (user_id, invited_by) SELECT id, $2::text FROM account
+       INSERT INTO invites (user_id) SELECT id FROM account
        RETURNING user_id`,
-      [email, invitedBy]
+      [email]
     );
     return rows[0]?.user_id as string;
-  };
-  /** An invitation from before, prepared and with its first email sent. */
-  const invited = async (email: string) => {
-    const userId = await join(email, { invitedBy: "sean@example.com" });
-    await createPgPreparationStore(pool).savePreparation(userId, PREPARED);
-    await pool.query("DELETE FROM jobs");
-    const token = (await createInviteToken(pool, userId)) as string;
-    await store.markInviteSent(userId);
-    return { token, userId };
   };
   const accept = (token: string) =>
     auth.api.resetPassword({ body: { newPassword: PASSWORD, token } });
@@ -166,7 +152,7 @@ describe.skipIf(!isLocal)("people against local Postgres", () => {
       [SEND_INVITE_JOB]
     );
     expect(rowCount).toBe(1);
-    await store.markInviteSent(userId);
+    await store.markQuestionsSent(userId);
     expect(await status(userId)).toBe("questions_ready");
     expect(await store.emailQuestionsAgain(userId)).toBe(false);
   });
@@ -245,11 +231,6 @@ describe.skipIf(!isLocal)("people against local Postgres", () => {
     );
     const newId = waiting.rows.find((r) => r.email === "new@acme.hk")
       ?.id as string;
-    expect(await store.waitlistDetail(newId)).toMatchObject({
-      email: "new@acme.hk",
-      userId: null,
-    });
-    expect(await store.waitlistDetail("not-an-id")).toBeNull();
     expect(await store.person("not-an-id")).toBeNull();
 
     const people = await store.listPeople(["sean@example.com"]);
@@ -281,42 +262,24 @@ describe.skipIf(!isLocal)("people against local Postgres", () => {
     expect(await status("caller")).toBe("signed_up");
   });
 
-  it("sets the password once, and every link sent stops working", async () => {
-    const { token: first, userId } = await invited("before@acme.hk");
-    const second = (await createInviteToken(pool, userId)) as string;
-    // Sending again doesn't break the link they may already have.
-    expect(await inviteEmail(pool, first)).toBe("before@acme.hk");
-    expect(await inviteEmail(pool, second)).toBe("before@acme.hk");
-    expect(await status(userId)).toBe("questions_ready");
-    await expect(signIn("before@acme.hk")).rejects.toThrow();
-
-    await accept(second);
-    expect((await signIn("before@acme.hk")).user.email).toBe("before@acme.hk");
-    for (const used of [first, second]) {
-      await expect(accept(used)).rejects.toThrow();
-      expect(await inviteEmail(pool, used)).toBeNull();
-    }
-  });
-
-  it("closes the invitation when they get in through “Forgot your password?”", async () => {
-    const { token, userId } = await invited("forgot@acme.hk");
-    const forgot = () =>
-      auth.api.requestPasswordReset({ body: { email: "forgot@acme.hk" } });
+  it("sets a new password once, and every link sent stops working", async () => {
+    const email = "forgot@acme.hk";
+    const userId = await join(email);
+    const forgot = () => auth.api.requestPasswordReset({ body: { email } });
     await forgot();
-    expect(sendAuthEmail).toHaveBeenCalledOnce();
+    await forgot();
+    expect(sendResetEmail).toHaveBeenCalledTimes(2);
     const { rows } = await pool.query<{ token: string }>(
       `SELECT split_part("identifier", ':', 2) AS token FROM "verification"
-        WHERE "value" = $1 AND "identifier" <> $2`,
-      [userId, `reset-password:${token}`]
+        WHERE "value" = $1`,
+      [userId]
     );
+    expect(rows).toHaveLength(2);
     await accept(rows[0]?.token as string);
-    await expect(accept(token)).rejects.toThrow();
-  });
-
-  it("refuses an expired link", async () => {
-    const { token } = await invited("late@acme.hk");
-    await pool.query(`UPDATE "verification" SET "expiresAt" = now()`);
-    expect(await inviteEmail(pool, token)).toBeNull();
+    expect((await signIn(email)).user.email).toBe(email);
+    for (const { token } of rows) {
+      await expect(accept(token)).rejects.toThrow();
+    }
   });
 
   it("has no public sign-up", async () => {

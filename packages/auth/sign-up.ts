@@ -8,8 +8,8 @@ import {
 } from "better-auth/crypto";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { closeInvites } from "./invites";
 import { keys } from "./keys";
+import { closeLinks } from "./links";
 import { auth } from "./server";
 
 // Creating an account: an email and a password, then the 6-digit number we
@@ -137,8 +137,7 @@ export const finishSignUp = async (number: string): Promise<boolean> => {
       userId: user.id,
     });
   }
-  // An account Sean made for them earlier: its emailed links stop working.
-  await closeInvites(getPool(), user.id);
+  await closeLinks(getPool(), user.id);
   await cancelSignUp();
   return true;
 };

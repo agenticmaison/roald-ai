@@ -1,3 +1,4 @@
+import { Button } from "@repo/design-system/public-site/button";
 import { DisplayHeading } from "@repo/design-system/public-site/display-heading";
 import { isLocale, sitePaths } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
@@ -7,7 +8,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { env } from "@/env";
 import { Navbar } from "./navbar";
-import { WaitlistForm } from "./waitlist-form";
 
 interface HomeProps {
   readonly params: Promise<{ locale: string }>;
@@ -29,23 +29,12 @@ export const generateMetadata = async ({
       canonical: sitePaths[locale],
       languages: { ...sitePaths, "x-default": sitePaths.en },
     },
-    openGraph: { locale: locale === "en" ? "en_HK" : "zh_HK" },
   });
 };
 
 const TRAILING_SLASH = /\/$/;
 
-const steps = [
-  "interview",
-  "options",
-  "deposit",
-  "files",
-  "review",
-  "balance",
-  "build",
-  "trial",
-  "live",
-] as const;
+const steps = ["interview", "review", "proposals", "call"] as const;
 
 const Section = ({
   id,
@@ -83,28 +72,25 @@ const Home = async ({ params }: HomeProps) => {
   const contactEmail = env.CONTACT_EMAIL;
   // A plain string, not new URL(): CI builds without env values.
   // The app has no language in its URLs: its proxy reads this one and drops it.
-  const signInUrl = `${`${env.NEXT_PUBLIC_APP_URL}`.replace(TRAILING_SLASH, "")}/sign-in?locale=${locale}`;
+  const appUrl = (path: string) =>
+    `${`${env.NEXT_PUBLIC_APP_URL}`.replace(TRAILING_SLASH, "")}${path}?locale=${locale}`;
 
   return (
     <>
-      <Navbar signInUrl={signInUrl} />
+      <Navbar signInUrl={appUrl("/sign-in")} />
       <main className="mx-auto flex w-full max-w-6xl flex-col gap-16 px-5 pt-10 pb-20 sm:gap-24 sm:px-8 sm:pt-16">
         <section aria-labelledby="hero-title" className="flex flex-col gap-8">
           <DisplayHeading className="max-w-5xl" id="hero-title">
             {t("hero.title")}
           </DisplayHeading>
-          <p className="max-w-2xl text-xl">
-            {t.rich("hero.intro", {
-              roald: (chunks) => (
-                <span className="font-medium text-accent">{chunks}</span>
-              ),
-            })}
-          </p>
-          <WaitlistForm />
+          <p className="max-w-2xl text-xl">{t("hero.intro")}</p>
+          <Button asChild className="self-start">
+            <a href={appUrl("/create-account")}>{t("hero.join")}</a>
+          </Button>
         </section>
 
         <Section id="steps" title={t("steps.title")}>
-          <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+          <ol className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
             {steps.map((step, index) => (
               <li
                 className="flex flex-col gap-2 border-border border-t pt-4"

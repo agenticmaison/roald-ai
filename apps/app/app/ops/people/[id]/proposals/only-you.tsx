@@ -9,7 +9,7 @@ import { Columns } from "./columns";
 
 // The notes under the draft. The customer never gets any of this.
 
-const number = new Intl.NumberFormat("en-HK");
+const number = new Intl.NumberFormat("en");
 
 const Price = ({ price }: { readonly price: BuildNotes["price"] }) => (
   <>

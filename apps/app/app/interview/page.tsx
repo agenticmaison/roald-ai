@@ -40,7 +40,7 @@ const InterviewPage = async () => {
   const last = state.messages.at(-1);
   const recapDue =
     interview.status === "in_progress" &&
-    last?.role === "roald" &&
+    last?.role === "interviewer" &&
     Date.now() - interview.lastActiveAt.getTime() > RECAP_GAP_MS;
 
   return (

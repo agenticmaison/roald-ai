@@ -288,7 +288,7 @@ export const Specimen = () => (
             <AlertDialogHeader>
               <AlertDialogTitle>Delete this interview?</AlertDialogTitle>
               <AlertDialogDescription>
-                Your answers and Roald’s proposals are deleted. This can’t be
+                Your answers and your proposals are deleted. This can’t be
                 undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
@@ -314,7 +314,7 @@ export const Specimen = () => (
         <Button
           onClick={() =>
             toast("Answers saved", {
-              description: "Roald will pick up where you left off.",
+              description: "Pick up where you left off.",
             })
           }
           variant="outline"
@@ -395,7 +395,7 @@ export const Specimen = () => (
           No interviews yet
         </DisplayHeading>
         <p className="max-w-prose text-muted-foreground">
-          Start one and Roald will ask how your business runs.
+          Start one, and we’ll ask how your business runs.
         </p>
         <Button>Start the interview</Button>
       </div>

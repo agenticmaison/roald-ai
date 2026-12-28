@@ -5,7 +5,7 @@ import {
   buildSystemPrompt,
   buildTurnMessages,
   CLOSE_NOW,
-  HOW_ROALD_ASKS,
+  HOW_WE_ASK,
   LANGUAGE_RULE,
   MIRROR_RULE,
   NO_GUESSED_NUMBERS,
@@ -14,7 +14,7 @@ import {
   QUESTION_BANK_RULE,
   TRANSCRIPT_END,
   TRANSCRIPT_START,
-  WHAT_ROALD_COVERS,
+  WHAT_WE_COVER,
 } from "./prompt";
 import { emptyRecord } from "./record";
 import { fullRecord, workflow } from "./test-helpers";
@@ -37,7 +37,7 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   task: "reply",
   transcript: [
     {
-      role: "roald",
+      role: "interviewer",
       content: "Where is the biggest bottleneck in how Acme runs today?",
     },
     { role: "user", content: "Orders get lost." },
@@ -46,14 +46,14 @@ const input = (overrides: Partial<PromptInput> = {}): PromptInput => ({
   ...overrides,
 });
 
-describe("Roald's system prompt", () => {
+describe("the interviewer's system prompt", () => {
   it("contains every method rule and every item to cover, in order", () => {
     const prompt = buildSystemPrompt(input());
-    for (const rule of HOW_ROALD_ASKS) {
+    for (const rule of HOW_WE_ASK) {
       expect(prompt).toContain(rule);
     }
     let last = -1;
-    for (const item of WHAT_ROALD_COVERS) {
+    for (const item of WHAT_WE_COVER) {
       const at = prompt.indexOf(item);
       expect(at).toBeGreaterThan(last);
       last = at;
@@ -67,7 +67,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("hypothesis to test");
   });
 
-  it("gives Roald the question bank as a guide, only when there is one", () => {
+  it("gives the interviewer the question bank as a guide, only when there is one", () => {
     expect(buildSystemPrompt(input())).not.toContain("Question bank");
     const prompt = buildSystemPrompt(
       input({ questionBank: "- Who chases late deliveries?" })
@@ -76,7 +76,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("- Who chases late deliveries?");
   });
 
-  it("tells Roald the language and to mirror a switch", () => {
+  it("tells the interviewer the language and to mirror a switch", () => {
     const en = buildSystemPrompt(input());
     expect(en).toContain(LANGUAGE_RULE.en);
     expect(en).toContain(MIRROR_RULE);
@@ -99,7 +99,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("Acme sells kitchen tools to restaurants.");
   });
 
-  it("has Roald ask for the role and team size the operator left blank", () => {
+  it("has the interviewer ask for the role and team size the operator left blank", () => {
     const prompt = buildSystemPrompt(
       input({ business: { ...business, role: null, staffCount: null } })
     );
@@ -111,7 +111,7 @@ describe("Roald's system prompt", () => {
     expect(buildSystemPrompt(input())).not.toContain("Two views");
   });
 
-  it("tells Roald what is still missing as a compass, so he doesn't close early", () => {
+  it("tells the interviewer what is still missing as a compass, so it doesn't close early", () => {
     const record = emptyRecord();
     expect(buildSystemPrompt(input({ record }))).toContain(
       "- the workflows and decisions in the areas they named: NOT covered yet (still missing: no workflow recorded yet)"
@@ -162,7 +162,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).not.toContain(CLOSE_NOW);
   });
 
-  it("lets Roald close only when all five are covered and saved", () => {
+  it("lets the interviewer close only when all five are covered and saved", () => {
     const done = buildSystemPrompt(input({ record: fullRecord() }));
     expect(done).toContain(CLOSE_NOW);
     expect(done).not.toContain("The interview is NOT over");
@@ -181,7 +181,7 @@ describe("Roald's system prompt", () => {
     expect(prompt).toContain("ask them to confirm once more");
   });
 
-  it("always gives Roald something to ask when decisions are still missing", () => {
+  it("always gives the interviewer something to ask when decisions are still missing", () => {
     const record = fullRecord();
     record.decisions = [];
     expect(buildSystemPrompt(input({ record }))).toContain(
@@ -281,7 +281,7 @@ describe("Roald's system prompt", () => {
 });
 
 describe("turn messages", () => {
-  it("maps Roald to the assistant and ends on the user's message", () => {
+  it("maps the interviewer to the assistant and ends on the user's message", () => {
     const messages = buildTurnMessages(input());
     expect(messages.map((m) => m.role)).toEqual([
       "system",
@@ -299,7 +299,7 @@ describe("turn messages", () => {
     const recap = buildTurnMessages(
       input({
         task: "recap",
-        transcript: [{ role: "roald", content: "Which systems?" }],
+        transcript: [{ role: "interviewer", content: "Which systems?" }],
       })
     );
     expect(recap.at(-1)).toEqual({

@@ -1,7 +1,6 @@
 {
   "common": {
-    "wordmark": "ROALD",
-    "tagline": "Tell Roald how your business runs. He proposes three things we can build for you.",
+    "wordmark": "Agentic Maison",
     "language": {
       "label": "Language",
       "en": "EN",
@@ -22,7 +21,7 @@
   "web": {
     "meta": {
       "title": "Software built around how your business runs",
-      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you. Join the waitlist."
+      "description": "Tell us how your business runs, and we’ll propose three builds for your team."
     },
     "nav": {
       "label": "On this page",
@@ -32,77 +31,37 @@
     },
     "hero": {
       "title": "Software built around how your business runs",
-      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you. You pick one."
+      "intro": "Tell us how your business runs, and we’ll propose three builds for your team, each with a price and a date.",
+      "join": "Create your account"
     },
     "steps": {
-      "title": "From interview to running build",
+      "title": "How it works",
       "interview": {
         "title": "Interview",
-        "body": "Roald asks how your business runs, in a typed chat of 30 to 45 minutes."
-      },
-      "options": {
-        "title": "Three options",
-        "body": "He proposes three things we could build for you."
-      },
-      "deposit": {
-        "title": "Choose and pay a deposit",
-        "body": "Pick the one you want and pay a deposit."
-      },
-      "files": {
-        "title": "Upload sample files",
-        "body": "Send us samples of the files your build will work with."
+        "body": "Answer questions about how your business runs. You can stop at any point and come back."
       },
       "review": {
-        "title": "Review",
-        "body": "We review your choice and your files within 3 working days."
+        "title": "Our review",
+        "body": "We go through your answers within 2 working days."
       },
-      "balance": {
-        "title": "Pay the balance",
-        "body": "Pay the rest and we start building."
+      "proposals": {
+        "title": "Your proposals",
+        "body": "You get three builds for your team, each with a price and a date."
       },
-      "build": {
-        "title": "Ready to try",
-        "body": "Your build is ready to try within 4 weeks."
-      },
-      "trial": {
-        "title": "7-day trial",
-        "body": "Try it for 7 days against checks we agree in writing."
-      },
-      "live": {
-        "title": "Live",
-        "body": "It runs in your business, with a monthly fee to keep it running."
+      "call": {
+        "title": "A call",
+        "body": "Book a call to go through the builds and ask your questions."
       }
-    },
-    "waitlist": {
-      "label": "Email",
-      "placeholder": "What's your email?",
-      "submit": "Join waitlist",
-      "pending": "Joining…",
-      "privacy": "We use your email only to contact you about Roald.",
-      "invalid": "Enter a valid email address.",
-      "error": "Something went wrong. Try again, or email us.",
-      "joinedTitle": "You've joined the waitlist.",
-      "joinedBody": "We'll contact you soon.",
-      "detailsTitle": "Help us learn more about your business",
-      "detailsBody": "All optional. Sharing a few details helps us prepare for our conversation with you.",
-      "name": "Your name",
-      "phone": "Phone number",
-      "website": "Business website",
-      "websiteHint": "For example example.com.hk",
-      "save": "Save details",
-      "saving": "Saving…",
-      "savedBody": "Thanks, we've saved your details. We'll contact you soon.",
-      "backHome": "Back to home"
     },
     "contact": {
       "title": "Talk to a person",
-      "body": "Questions before you pay a deposit? Email us. A person, not Roald, will reply."
+      "body": "Do you have a question first? Email us, and a person will reply."
     }
   },
   "app": {
     "meta": {
-      "title": "Roald",
-      "description": "Your interview with Roald."
+      "title": "Agentic Maison",
+      "description": "Your interview and proposals from Agentic Maison."
     },
     "home": {
       "signOut": "Sign out",
@@ -298,14 +257,6 @@
       "lead": "You’ll sign in with this from now on.",
       "invalidTitle": "That link has stopped working"
     },
-    "invite": {
-      "title": "Welcome to Agentic Maison",
-      "intro": "Set a password for {email}. You'll use it to sign in and come back to your interview.",
-      "submit": "Continue",
-      "invalidTitle": "This invitation doesn't work any more",
-      "invalidBody": "It may have expired, or you may have used it already. If you've set a password, sign in. If not, write to {email} and we'll send you a new one.",
-      "signIn": "Sign in"
-    },
     "errors": {
       "required": "Fill this in.",
       "email": "Enter a valid email address.",
@@ -340,29 +291,11 @@
     }
   },
   "email": {
-    "fallback": "If the button doesn't work, copy this link into your browser:",
-    "invite": {
-      "subject": "Your invitation to Roald",
-      "preview": "Set a password and start your interview.",
-      "heading": "You're invited",
-      "body": "Roald is our AI interviewer. He asks how your business runs, then proposes three things we could build for you. Open this link to set a password and start. It works for 7 days.",
-      "action": "Accept the invitation",
-      "ignore": "If you weren't expecting this, ignore this email."
-    },
     "reset": {
-      "subject": "Reset your Roald password",
-      "preview": "Set a new password for Roald.",
-      "heading": "Reset your password",
-      "body": "Open this link to choose a new password. The link works for one hour.",
+      "heading": "Choose a new password",
+      "body": "Use the button below to choose a new password. It works for one hour.",
       "action": "Choose a new password",
-      "ignore": "If you didn't ask to reset your password, ignore this email. Your password stays the same."
-    },
-    "waitlistJoined": {
-      "subject": "You've joined the Roald waitlist",
-      "preview": "We'll contact you soon.",
-      "heading": "You've joined the waitlist",
-      "body": "Thanks for your interest in Roald. We'll contact you soon with next steps.",
-      "ignore": "If you didn't join the waitlist, you can ignore this email."
+      "footer": "If you didn’t ask for this, ignore this email. Your password stays the same."
     },
     "number": {
       "subject": "{number} is your Agentic Maison number",
