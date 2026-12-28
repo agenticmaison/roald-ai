@@ -23,6 +23,7 @@ const isUnder = (pathname: string, paths: readonly string[]) =>
 // The pages a visitor can reach without signing in.
 const SIGNED_OUT = [
   "/sign-in",
+  "/create-account",
   "/forgot-password",
   "/reset-password",
   "/invite",

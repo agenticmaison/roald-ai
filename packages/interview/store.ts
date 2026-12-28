@@ -40,7 +40,7 @@ interface InterviewRow {
   started_at: Date;
   status: Interview["status"];
   user_id: string | null;
-  website_host: string;
+  website_host: string | null;
   website_status: Interview["websiteStatus"];
   website_summary: string | null;
 }
@@ -118,9 +118,9 @@ export const enqueuePreparation = (tx: Queryable, userId: string) =>
 export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
   getPreparing: async (userId) => {
     const { rows } = await pool.query<
-      BusinessFacts & { locale: InterviewLocale; websiteHost: string }
+      BusinessFacts & { locale: InterviewLocale; websiteHost: string | null }
     >(
-      `SELECT b.name, b.website, b.website_host AS "websiteHost",
+      `SELECT b.name, b.website, b.description, b.website_host AS "websiteHost",
               b.staff_count AS "staffCount", b.role,
               b.role_other AS "roleOther", b.locale
          FROM invites i JOIN businesses b ON b.owner_user_id = i.user_id
@@ -197,7 +197,7 @@ export const createPgStore = (pool: Pool): InterviewStore => {
 
     getBusiness: async (businessId) => {
       const { rows } = await pool.query<BusinessForInterview>(
-        `SELECT id, owner_user_id AS "ownerUserId", name, website,
+        `SELECT id, owner_user_id AS "ownerUserId", name, website, description,
                 website_host AS "websiteHost", staff_count AS "staffCount",
                 role, role_other AS "roleOther"
            FROM businesses WHERE id = $1`,

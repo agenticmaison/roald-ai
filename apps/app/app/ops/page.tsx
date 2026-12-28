@@ -1,6 +1,7 @@
 import { logOps, requireOperator } from "@repo/ops/access";
 import { opsStore } from "@repo/ops/server";
 import { OpsShell, opsMetadata, when } from "@/components/ops/ui";
+import { InviteCodes } from "./invite-codes";
 import { PipelineTable, type SerializedPipelineRow } from "./pipeline-table";
 
 // Unified Stage 1 pipeline: waitlist requests, invites, interviews, scoping
@@ -11,7 +12,11 @@ export const metadata = opsMetadata("Pipeline");
 const OpsPipelinePage = async () => {
   const operator = await requireOperator();
   logOps(operator, "view", { page: "pipeline" });
-  const rows = await opsStore().listPipeline();
+  const store = opsStore();
+  const [rows, codes] = await Promise.all([
+    store.listPipeline(),
+    store.listCodes(),
+  ]);
   const serialized: SerializedPipelineRow[] = rows.map((row) => ({
     key: row.key,
     email: row.email,
@@ -30,6 +35,12 @@ const OpsPipelinePage = async () => {
       label={`${rows.length} ${rows.length === 1 ? "person" : "people"}`}
       title="Pipeline"
     >
+      <InviteCodes
+        codes={codes.map(({ createdAt, ...code }) => ({
+          ...code,
+          created: when(createdAt),
+        }))}
+      />
       <PipelineTable rows={serialized} />
     </OpsShell>
   );

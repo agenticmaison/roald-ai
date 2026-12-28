@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth-shell";
-import { env } from "@/env";
 import { SignInForm } from "./sign-in-form";
 
 export const dynamic = "force-dynamic";
@@ -32,10 +31,7 @@ const SignInPage = async ({ searchParams }: SignInPageProperties) => {
 
   return (
     <AuthShell lead={t("lead")} title={t("title")}>
-      <SignInForm
-        passwordChanged={reset === "1"}
-        siteUrl={env.NEXT_PUBLIC_WEB_URL}
-      />
+      <SignInForm passwordChanged={reset === "1"} />
     </AuthShell>
   );
 };

@@ -8,6 +8,8 @@ import { LOCALE_COOKIE } from "@/lib/locale-cookie";
 // itself.
 export const PUBLIC_PATHS = [
   "/sign-in",
+  "/create-account",
+  "/confirm",
   "/invite",
   "/forgot-password",
   "/reset-password",

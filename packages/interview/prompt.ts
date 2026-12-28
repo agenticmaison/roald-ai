@@ -19,12 +19,14 @@ export type InterviewLocale = "en" | "zh-Hant";
 export type Role = "owner" | "department_head" | "other";
 
 export interface BusinessFacts {
+  /** What they do, in their words, when they have no website. */
+  description: string | null;
   name: string;
   /** Null when the operator didn't know: Roald asks. The same for staffCount. */
   role: Role | null;
   roleOther: string | null;
   staffCount: string | null;
-  website: string;
+  website: string | null;
 }
 
 export interface TranscriptMessage {
@@ -100,7 +102,7 @@ const COVERAGE_LABEL: Record<keyof Coverage, string> = {
 };
 
 const OPENING_INTRO =
-  "Speak directly, warmly, and naturally to the user in one to two concise sentences summarizing what the business appears to do from its website (if the website could not be read, simply note you couldn't access it), inviting them to correct anything off. Never explain your reasoning or mention what you were given, what the site doesn't say, 'so I'll ask rather than assume', or label your question (no 'First question:'). If the website uses a clearer brand name than the invite's business name, use the brand name naturally without pointing out the mismatch. They were invited to this interview, so do not ask what brought them to Roald.";
+  "Speak directly, warmly, and naturally to the user in one to two concise sentences summarizing what the business appears to do from its website (if it has no website, go by what they told us it does and don't mention a website; if the website could not be read, simply note you couldn't access it), inviting them to correct anything off. Never explain your reasoning or mention what you were given, what the site doesn't say, 'so I'll ask rather than assume', or label your question (no 'First question:'). If the website uses a clearer brand name than the invite's business name, use the brand name naturally without pointing out the mismatch. They were invited to this interview, so do not ask what brought them to Roald.";
 
 const openingQuestion = (business: BusinessFacts): string => {
   if (business.role === "owner") {
@@ -140,12 +142,18 @@ const TASK_TEXT: Record<TurnTask, (business: BusinessFacts) => string> = {
 
 export const businessLines = (business: BusinessFacts): string[] => [
   `Business name: ${business.name}`,
-  `Website: ${business.website}`,
+  business.website
+    ? `Website: ${business.website}`
+    : `They have no website. In their own words, what the business does: ${JSON.stringify(business.description ?? "")}`,
   `Staff: ${business.staffCount ?? "not known. Ask early in the interview."}`,
   business.role
     ? `The user is ${ROLE_LABEL[business.role]}${business.role === "other" && business.roleOther ? ` (${business.roleOther})` : ""}.`
     : "The user's role is not known. Ask early in the interview what their role is and what part of the business they look after.",
 ];
+
+/** In place of a summary of the website. */
+export const NO_WEBSITE_SUMMARY = (business: BusinessFacts): string =>
+  business.website ? "The website could not be read." : "They have no website.";
 
 /** What is still missing for an item that is not covered, from the record. */
 const stillMissing = (key: CoverageKey, record: InterviewRecord): string => {
@@ -235,7 +243,7 @@ export const buildSystemPrompt = (input: PromptInput): string => {
     `## Known facts\n${businessLines(input.business).join("\n")}`,
     input.websiteSummary
       ? `## What the website says (read before the interview)\n${input.websiteSummary}`
-      : "## What the website says\nThe website could not be read. Ask for what you would have learned from it.",
+      : `## What the website says\n${NO_WEBSITE_SUMMARY(input.business)} Ask for what you would have learned from it.`,
     input.questionBank
       ? `## Question bank (prepared for this business before the interview)\n${QUESTION_BANK_RULE}\n${input.questionBank}`
       : "",

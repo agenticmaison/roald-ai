@@ -4,6 +4,7 @@ import type { Role, StaffCount } from "./schema";
 
 export interface Business {
   createdAt: Date;
+  description: string | null;
   id: string;
   name: string;
   ownerUserId: string;
@@ -11,11 +12,12 @@ export interface Business {
   role: Role | null;
   roleOther: string | null;
   staffCount: StaffCount | null;
-  website: string;
-  websiteHost: string;
+  /** Null when they have none: `description` says what they do instead. */
+  website: string | null;
+  websiteHost: string | null;
 }
 
-const COLUMNS = `id, owner_user_id AS "ownerUserId", name, website,
+const COLUMNS = `id, owner_user_id AS "ownerUserId", name, website, description,
   website_host AS "websiteHost", staff_count AS "staffCount", role,
   role_other AS "roleOther", created_at AS "createdAt"`;
 

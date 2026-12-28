@@ -28,12 +28,18 @@ export const AuthShell = ({
     <div
       className={cn(
         "flex flex-col-reverse justify-end gap-2 px-5 pt-5 lg:flex-col lg:justify-start lg:gap-6.5 lg:pt-11.5 lg:pr-8 lg:pl-[max(3rem,calc(50vw-42rem))]",
-        invert && "pt-7"
+        // A pause or an ending says what happened first, also on a phone.
+        invert && "flex-col justify-start gap-4 pt-7"
       )}
     >
       <DisplayHeading className="break-words">{title}</DisplayHeading>
       {lead ? (
-        <p className="max-w-120 text-pretty text-muted-foreground lg:text-lg">
+        <p
+          className={cn(
+            "max-w-120 text-pretty text-muted-foreground lg:text-lg",
+            invert && "max-lg:text-foreground"
+          )}
+        >
           {lead}
         </p>
       ) : null}
@@ -48,6 +54,9 @@ export const AuthShell = ({
     </div>
   </main>
 );
+
+/** The spacing between the fields of a form in the shell. */
+export const FORM = "flex flex-col gap-5.5 lg:gap-6.5";
 
 /** The underlined links beside a form. */
 export const TEXT_LINK =

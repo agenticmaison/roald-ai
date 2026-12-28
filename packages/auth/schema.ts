@@ -28,7 +28,7 @@ export const passwordField = z
   .max(MAX_PASSWORD, "passwordLong");
 
 // A form sends "" for a choice left blank.
-const blankAsNull = (value: unknown) => value || null;
+const blankAsNull = <T>(value: T) => value || null;
 
 /** The operator's "Invite someone" form. */
 export const inviteSchema = z
@@ -66,6 +66,44 @@ export const inviteSchema = z
   }));
 
 export type InviteData = z.output<typeof inviteSchema>;
+
+const optional = (max: number) =>
+  z.string().trim().max(max, "tooLong").transform(blankAsNull);
+
+/** "Tell us about your business": a website, or a sentence instead of one. */
+export const joinSchema = z
+  .object({
+    businessName: z.string().trim().min(1, "required").max(200, "tooLong"),
+    noWebsite: z.boolean(),
+    website: z.string().trim().max(2048, "tooLong"),
+    description: z.string().trim().max(500, "tooLong"),
+    role: z.enum(ROLES, "choose"),
+    staffCount: z.enum(STAFF_COUNTS, "choose"),
+  })
+  .superRefine((value, ctx) => {
+    const field = value.noWebsite ? "description" : "website";
+    const add = (message: string) =>
+      ctx.addIssue({ code: "custom", path: [field], message });
+    if (!value[field]) {
+      add("required");
+    } else if (!(value.noWebsite || normaliseWebsite(value.website))) {
+      add("website");
+    }
+  })
+  .transform(({ businessName, noWebsite, ...value }) => ({
+    ...value,
+    name: businessName,
+    website: noWebsite ? null : value.website,
+    websiteHost: noWebsite ? null : normaliseWebsite(value.website),
+    description: noWebsite ? value.description : null,
+  }));
+
+/** "Tell us a little about you": all optional. */
+export const callDetailsSchema = z.object({
+  name: optional(200),
+  phone: optional(50),
+  website: optional(2048),
+});
 
 /** First error key per field, for the form. */
 export const fieldErrors = (

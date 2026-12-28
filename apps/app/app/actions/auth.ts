@@ -4,6 +4,7 @@ import { authErrorCode } from "@repo/auth/errors";
 import { inviteEmail } from "@repo/auth/invites";
 import { emailField, fieldErrors, passwordField } from "@repo/auth/schema";
 import { auth } from "@repo/auth/server";
+import { cancelSignUp } from "@repo/auth/sign-up";
 import { getPool } from "@repo/database";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -125,6 +126,8 @@ export async function signOut() {
   } catch (error) {
     logFailure("auth.sign_out_failed", error);
   }
+  // The same button leaves a sign-up that is waiting for its number.
+  await cancelSignUp();
   redirect("/sign-in");
 }
 

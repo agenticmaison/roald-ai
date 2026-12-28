@@ -62,6 +62,7 @@ describe.skipIf(!isLocal)("interview store against local Postgres", () => {
       id: (rows[0] as { id: string }).id,
       ownerUserId: userId,
       name: "Acme",
+      description: null,
       website: host,
       websiteHost: host,
       staffCount: "6-20",

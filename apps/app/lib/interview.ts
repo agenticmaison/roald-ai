@@ -1,6 +1,7 @@
 import "server-only";
 import { getBusinessForOwner } from "@repo/auth/businesses";
 import { verifiedUserId } from "@repo/auth/session";
+import { sendStepEmail } from "@repo/email/send";
 import {
   handleWaitlistEmailJob,
   WAITLIST_EMAIL_JOB,
@@ -8,8 +9,10 @@ import {
 import { isLocale } from "@repo/internationalization";
 import type { RouteDeps } from "@repo/interview/routes";
 import {
+  CALL_REQUEST_EMAIL_JOB,
   interviewModel,
   interviewStore,
+  joiningStore,
   registerInterviewJobs,
   SEND_INVITE_JOB,
 } from "@repo/interview/server";
@@ -21,15 +24,27 @@ import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 
-const sendInvitePayload = z.object({ userId: z.string().min(1) });
+const userPayload = z.object({ userId: z.string().min(1) });
 
 registerInterviewJobs();
 registerSynthesisJobs();
 
 if (!registry.has(SEND_INVITE_JOB)) {
   registerJob(registry, SEND_INVITE_JOB, async (payload) => {
-    const { userId } = sendInvitePayload.parse(payload);
+    const { userId } = userPayload.parse(payload);
     const store = opsStore();
+    // Someone who created their own account has a password already.
+    const ready = await store.questionsReady(userId);
+    if (ready) {
+      await sendStepEmail({
+        idempotencyKey: `questions-ready-${userId}`,
+        kind: "questions",
+        locale: ready.locale,
+        to: ready.email,
+      });
+      await store.markInviteSent(userId);
+      return { status: "sent" };
+    }
     const link = await store.issueInitialInviteLink(userId);
     if (!link) {
       return { status: "skipped" };
@@ -37,6 +52,23 @@ if (!registry.has(SEND_INVITE_JOB)) {
     await sendInvite(link, { idempotencyKey: `invite-initial-${userId}` });
     await store.markInviteSent(userId);
     log.info("ops.invite_auto_sent", { subject_user_id: userId });
+    return { status: "sent" };
+  });
+}
+
+if (!registry.has(CALL_REQUEST_EMAIL_JOB)) {
+  registerJob(registry, CALL_REQUEST_EMAIL_JOB, async (payload) => {
+    const { userId } = userPayload.parse(payload);
+    const request = await joiningStore().callEmail(userId);
+    if (!request) {
+      return { status: "skipped" };
+    }
+    await sendStepEmail({
+      idempotencyKey: `call-request-${userId}`,
+      kind: "interest",
+      locale: request.locale,
+      to: request.email,
+    });
     return { status: "sent" };
   });
 }
@@ -60,6 +92,18 @@ export const routeDeps = (): RouteDeps => ({
 /** Runs due jobs right after the response (website read, prep, invite delivery, synthesis). */
 export const kickJobsAfterResponse = () => {
   after(kickJobs);
+};
+
+/**
+ * The same, for a preparation. It usually outlasts the first kick's 20 s claim
+ * window and queues an email when it finishes, so kick again: the email then
+ * goes out now instead of at the next cron run (every 30 min).
+ */
+export const kickPreparationAfterResponse = () => {
+  after(async () => {
+    await kickJobs();
+    await kickJobs();
+  });
 };
 
 /**

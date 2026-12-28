@@ -55,7 +55,7 @@ export interface InterviewSummary extends InterviewFacts {
   staffCount: string | null;
   startedAt: Date;
   userEmail: string | null;
-  websiteHost: string;
+  websiteHost: string | null;
 }
 
 /** Someone who joined the waitlist on the public page. */
@@ -88,10 +88,13 @@ export interface Invite {
   accepted: boolean;
   businessName: string;
   createdAt: Date;
+  /** What the business does, when it has no website. */
+  description: string | null;
   email: string;
   /** The link in the last email is too old to work. */
   expired: boolean;
-  invitedBy: string;
+  /** Null when they created their own account. */
+  invitedBy: string | null;
   name: string;
   preparation: "preparing" | "ready" | "failed";
   role: string | null;
@@ -100,7 +103,16 @@ export interface Invite {
   sentAt: Date | null;
   staffCount: string | null;
   userId: string;
-  website: string;
+  website: string | null;
+}
+
+/** A shared invite code, and how many people have used it. */
+export interface AccessCode {
+  active: boolean;
+  code: string;
+  createdAt: Date;
+  maxUses: number;
+  uses: number;
 }
 
 /** One invitation, with what Roald prepared for it. */
@@ -208,7 +220,7 @@ export interface InterviewCost {
   interviewId: string;
   modelCalls: number;
   modelCostUsd: number;
-  websiteHost: string;
+  websiteHost: string | null;
 }
 
 export interface UsageReport {
@@ -239,6 +251,11 @@ export interface OpsStore {
     optionId: string;
     realCostHkd: number;
   }): Promise<{ interviewId: string } | null>;
+  /** False when the code exists already. */
+  createCode(
+    input: { code: string; maxUses: number },
+    operatorEmail: string
+  ): Promise<boolean>;
   /**
    * Creates the account (no password yet) and its business, and queues
    * Roald's preparation. Returns the new user's id, or null when the email
@@ -261,6 +278,8 @@ export interface OpsStore {
    * initial delivery is still queued or running.
    */
   issueInviteLink(userId: string): Promise<InviteLink | null>;
+  /** Newest first. */
+  listCodes(): Promise<AccessCode[]>;
   /** Unified pipeline rows across waitlist, invites, interviews and choices. */
   listPipeline(): Promise<PipelineRow[]>;
   markChoice(
@@ -276,6 +295,13 @@ export interface OpsStore {
    */
   prepareAgain(userId: string): Promise<boolean>;
   /**
+   * Who to tell that their questions are ready: someone who created their own
+   * account, hasn't been told and hasn't started. Null for anyone else.
+   */
+  questionsReady(
+    userId: string
+  ): Promise<{ email: string; locale: Locale } | null>;
+  /**
    * Re-queues a failed synthesis round, recording who asked. It resumes
    * from its saved steps.
    */
@@ -283,11 +309,13 @@ export interface OpsStore {
     synthesisId: string,
     operatorEmail: string
   ): Promise<RetryResult>;
-  /** The operator's edits. False before it is ready or once they started. */
   savePreparation(
     userId: string,
     input: { opening: string; questionBank: string }
   ): Promise<boolean>;
+  /** The operator's edits. False before it is ready or once they started. */
+  /** False when there is no such code. */
+  setCodeActive(code: string, active: boolean): Promise<boolean>;
   usage(): Promise<UsageReport>;
   /** Full waitlist entry by id (for /ops/waitlist/[id] and pre-filling invites). */
   waitlistDetail(id: string): Promise<WaitlistDetail | null>;
@@ -356,7 +384,7 @@ interface SummaryRow {
   started_at: Date;
   status: InterviewSummary["status"];
   user_email: string | null;
-  website_host: string;
+  website_host: string | null;
 }
 
 const toSummary = (row: SummaryRow): InterviewSummary => ({
@@ -469,7 +497,7 @@ const INVITE_TABLES = `invites i
 
 /** $1 is INVITE_DAYS. */
 const INVITE_COLUMNS = `u.id AS "userId", u.email, u.name,
-  u."emailVerified" AS accepted, b.name AS "businessName", b.website, b.role,
+  u."emailVerified" AS accepted, b.name AS "businessName", b.website, b.description, b.role,
   b.role_other AS "roleOther", b.staff_count AS "staffCount",
   i.invited_by AS "invitedBy", i.created_at AS "createdAt",
   i.sent_at AS "sentAt", i.preparation,
@@ -576,7 +604,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
           sent_at: Date | null;
           updated_at: Date;
           user_id: string;
-          website: string;
+          website: string | null;
         }>(
           `SELECT u.id AS user_id, u.email,
                   coalesce(nullif(u.name, ''), w.name) AS name,
@@ -616,7 +644,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
           name: string | null;
           paid_at: Date | null;
           updated_at: Date;
-          website: string;
+          website: string | null;
         }>(
           `SELECT iv.id AS interview_id, iv.status AS interview_status,
                   coalesce(b.website, iv.website_host) AS website,
@@ -815,6 +843,47 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
         return userId;
       }),
 
+    listCodes: async () => {
+      const { rows } = await pool.query<AccessCode>(
+        `SELECT c.code, c.active, c.max_uses AS "maxUses",
+                c.created_at AS "createdAt", count(u.user_id)::int AS uses
+           FROM access_codes c LEFT JOIN access_code_uses u USING (code)
+          GROUP BY c.code ORDER BY c.created_at DESC`
+      );
+      return rows;
+    },
+
+    createCode: async ({ code, maxUses }, operatorEmail) => {
+      const { rowCount } = await pool.query(
+        `INSERT INTO access_codes (code, max_uses, created_by)
+         VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+        [code, maxUses, operatorEmail]
+      );
+      return rowCount === 1;
+    },
+
+    setCodeActive: async (code, active) => {
+      const { rowCount } = await pool.query(
+        "UPDATE access_codes SET active = $2 WHERE code = $1",
+        [code, active]
+      );
+      return rowCount === 1;
+    },
+
+    questionsReady: async (userId) => {
+      const { rows } = await pool.query<{ email: string; locale: Locale }>(
+        `SELECT u.email, b.locale
+           FROM ${INVITE_TABLES}
+          WHERE i.user_id = $1
+            AND i.invited_by IS NULL
+            AND i.preparation = 'ready'
+            AND i.sent_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM interviews WHERE user_id = $1)`,
+        [userId]
+      );
+      return rows[0] ?? null;
+    },
+
     issueInitialInviteLink: async (userId) => {
       const { rows } = await pool.query<Omit<InviteLink, "token">>(
         `SELECT u.email, b.locale
@@ -1009,7 +1078,7 @@ export const createPgOpsStore = (pool: Pool): OpsStore => {
           id: string;
           model_calls: number;
           model_cost: number;
-          website_host: string;
+          website_host: string | null;
         }>(
           `WITH subjects AS (
              SELECT i.id AS interview_id, i.id::text AS subject_id

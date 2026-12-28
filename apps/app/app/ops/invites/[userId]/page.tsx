@@ -52,7 +52,10 @@ const InvitePage = async ({
           ],
           ["Email", invite.email],
           ["Name", invite.name || <None key="name" />],
-          ["Website", invite.website],
+          [
+            invite.website ? "Website" : "What they do",
+            invite.website ?? invite.description,
+          ],
           ["Role", roleLabel(invite.role, invite.roleOther)],
           ["Staff", invite.staffCount ? STAFF[invite.staffCount] : null],
           ["Last email", when(invite.sentAt)],

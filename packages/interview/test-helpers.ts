@@ -71,6 +71,7 @@ export const business = (
   id: randomUUID(),
   ownerUserId: "user-a",
   name: "Acme Trading",
+  description: null,
   website: "acme.com.hk",
   websiteHost: "acme.com.hk",
   staffCount: "6-20",
@@ -118,7 +119,7 @@ export const memoryStore = () => {
     isHostTakenByOther: (host, userId) =>
       Promise.resolve(
         [...interviews.values()].some(
-          (i) => i.websiteHost === host && i.userId !== userId
+          (i) => host && i.websiteHost === host && i.userId !== userId
         )
       ),
     getBusiness: (id) => Promise.resolve(businesses.get(id) ?? null),

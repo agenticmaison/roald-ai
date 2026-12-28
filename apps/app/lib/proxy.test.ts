@@ -22,6 +22,17 @@ describe("proxy", () => {
     expect(visit("/sign-in?locale=fr").headers.get("location")).toBeNull();
   });
 
+  it("lets a new visitor create an account and confirm it", () => {
+    for (const path of ["/create-account", "/confirm"]) {
+      expect(visit(path).headers.get("location")).toBeNull();
+    }
+    for (const path of ["/code", "/business", "/interest"]) {
+      expect(visit(path).headers.get("location")).toBe(
+        "http://localhost:3000/sign-in"
+      );
+    }
+  });
+
   it("sends a signed-out visitor to /sign-in", () => {
     expect(visit("/interview").headers.get("location")).toBe(
       "http://localhost:3000/sign-in"

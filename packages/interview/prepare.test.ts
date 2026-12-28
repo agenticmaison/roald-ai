@@ -79,6 +79,7 @@ const setup = (overrides: Partial<PrepareDeps> = {}) => {
         Promise.resolve({
           business: {
             name: "Acme",
+            description: null,
             website: "https://acme.hk/menu?token=secret",
             websiteHost: "acme.hk",
             staffCount: null,
@@ -184,6 +185,7 @@ describe("prepare_invite job", () => {
 describe("buildPreparationMessages", () => {
   const baseBusiness: BusinessFacts = {
     name: "Acme Trading",
+    description: null,
     website: "https://acme.hk",
     staffCount: "6-20",
     role: "owner",

@@ -76,8 +76,8 @@ const InterviewPage = async ({
   return (
     <OpsShell
       current="/ops"
-      label={`Interview · ${summary.websiteHost}`}
-      title={summary.businessName ?? summary.websiteHost}
+      label={["Interview", summary.websiteHost].filter(Boolean).join(" · ")}
+      title={summary.businessName ?? summary.websiteHost ?? "No name"}
     >
       <div className="grid gap-6 lg:grid-cols-2" data-testid="interview-facts">
         <Facts

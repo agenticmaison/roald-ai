@@ -27,7 +27,7 @@ export interface Interview {
   startedAt: Date;
   status: InterviewStatus;
   userId: string | null;
-  websiteHost: string;
+  websiteHost: string | null;
   websiteStatus: WebsiteStatus;
   websiteSummary: string | null;
 }
@@ -55,7 +55,7 @@ export type EventKind =
 export interface BusinessForInterview extends BusinessFacts {
   id: string;
   ownerUserId: string;
-  websiteHost: string;
+  websiteHost: string | null;
 }
 
 export type StartResult =
@@ -79,7 +79,7 @@ export interface Preparation {
 export interface PreparationStore {
   /** The business to prepare for, or null when there is nothing to prepare. */
   getPreparing(userId: string): Promise<{
-    business: BusinessFacts & { websiteHost: string };
+    business: BusinessFacts & { websiteHost: string | null };
     locale: InterviewLocale;
   } | null>;
   /** Null: preparing failed. Ignored unless it is still being prepared. */
@@ -125,7 +125,10 @@ export interface InterviewStore {
     }
   ): Promise<InterviewMessage | null>;
   /** True when another account already holds this host's free interview. */
-  isHostTakenByOther(websiteHost: string, userId: string): Promise<boolean>;
+  isHostTakenByOther(
+    websiteHost: string | null,
+    userId: string
+  ): Promise<boolean>;
   listMessages(interviewId: string): Promise<InterviewMessage[]>;
   releaseReply(interviewId: string): Promise<void>;
   /**

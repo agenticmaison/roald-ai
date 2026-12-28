@@ -3,6 +3,7 @@ import { getPool } from "@repo/database";
 import { registerJob, registry } from "@repo/jobs";
 import { complete, stream } from "@repo/model";
 import { search } from "@repo/search";
+import { createPgJoiningStore, type JoiningStore } from "./joining";
 import { runPrepareInvite } from "./prepare";
 import {
   createPgPreparationStore,
@@ -21,6 +22,13 @@ let store: InterviewStore | undefined;
 export const interviewStore = (): InterviewStore => {
   store ??= createPgStore(getPool());
   return store;
+};
+
+let joining: JoiningStore | undefined;
+
+export const joiningStore = (): JoiningStore => {
+  joining ??= createPgJoiningStore(getPool());
+  return joining;
 };
 
 export const interviewModel: ModelPort = { complete, stream };
@@ -57,6 +65,7 @@ export const registerInterviewJobs = (): void => {
   }
 };
 
+export { CALL_REQUEST_EMAIL_JOB } from "./joining";
 export {
   SEND_INVITE_JOB,
   SYNTHESIS_JOB,

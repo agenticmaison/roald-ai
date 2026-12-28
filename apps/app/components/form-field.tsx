@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@repo/design-system/components/ui/input";
+import { fieldStyles, Input } from "@repo/design-system/components/ui/input";
 import { Label } from "@repo/design-system/components/ui/label";
 import { cn } from "@repo/design-system/lib/utils";
 import { useTranslations } from "next-intl";
@@ -52,6 +52,60 @@ export const FormField = ({
           {hint}
         </p>
       ) : null}
+      <FieldError
+        className="mt-2.5 lg:mt-3"
+        id={`${id}-error`}
+        message={error}
+      />
+    </div>
+  );
+};
+
+/** A choice from a short list, with the device's own list. */
+export const SelectField = ({
+  error,
+  label,
+  name,
+  options,
+  placeholder,
+}: {
+  readonly error?: string;
+  readonly label: string;
+  readonly name: string;
+  readonly options: readonly (readonly [value: string, label: string])[];
+  readonly placeholder: string;
+}) => {
+  const id = `field-${name}`;
+  return (
+    <div className="flex flex-col">
+      <Label className="mb-2 lg:mb-2.5" htmlFor={id}>
+        {label}
+      </Label>
+      <div className="relative">
+        <select
+          aria-describedby={error ? `${id}-error` : undefined}
+          aria-invalid={error ? true : undefined}
+          className={cn(fieldStyles, "h-15 appearance-none pr-13 lg:h-17")}
+          defaultValue=""
+          id={id}
+          name={name}
+          required
+        >
+          <option value="">{placeholder}</option>
+          {options.map(([value, text]) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <svg
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-5 my-auto h-2.5 w-5 fill-input"
+          viewBox="0 0 20 10"
+        >
+          <path d="M0 0H20L10 10Z" />
+        </svg>
+      </div>
       <FieldError
         className="mt-2.5 lg:mt-3"
         id={`${id}-error`}
