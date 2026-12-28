@@ -2,13 +2,21 @@
   "common": {
     "wordmark": "ROALD",
     "tagline": "Tell Roald how your business runs. He proposes three things we can build for you.",
-    "themeToggle": "Switch theme",
     "language": {
       "label": "Language",
       "en": "EN",
       "enName": "English",
       "zhHant": "繁",
       "zhHantName": "繁體中文"
+    },
+    "brand": "Agentic Maison",
+    "menu": "Menu",
+    "theme": {
+      "label": "Appearance",
+      "light": "Light",
+      "dark": "Dark",
+      "toLight": "Switch to light mode",
+      "toDark": "Switch to dark mode"
     }
   },
   "web": {
@@ -361,31 +369,41 @@
       "email": "Email",
       "password": "Password",
       "passwordHint": "At least 8 characters.",
-      "newPassword": "New password"
+      "newPassword": "New password",
+      "show": "Show",
+      "hide": "Hide",
+      "showPassword": "Show the password",
+      "hidePassword": "Hide the password"
     },
     "signIn": {
       "title": "Sign in",
       "submit": "Sign in",
-      "noAccount": "No account yet?",
-      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "forgot": "Forgot password?",
       "passwordChanged": "Your password has changed. Sign in with the new one.",
-      "waitlistLink": "Join the waitlist"
+      "waitlistLink": "Join the waitlist",
+      "lead": "Pick up where you left off."
     },
     "forgot": {
-      "title": "Reset your password",
-      "intro": "Enter your email and we'll send you a link to set a new password.",
+      "title": "Forgot your password?",
+      "intro": "We’ll email you a link to set a new one.",
       "submit": "Send the link",
-      "sent": "If an account uses that address, a link is on its way.",
-      "back": "Back to sign in"
+      "sent": "If an account uses that address, a link is on its way. It works for one hour.",
+      "back": "Back to sign in",
+      "sentTitle": "Check your email",
+      "nothing": "Nothing there?",
+      "again": "Send it again"
     },
     "reset": {
       "title": "Choose a new password",
       "submit": "Save the new password",
-      "invalid": "That link didn't work. It may have expired or been used already.",
-      "requestNew": "Ask for a new link"
+      "invalid": "It may have expired, or you may have used it already. We can send you a new one.",
+      "requestNew": "Send a new link",
+      "lead": "You’ll sign in with this from now on.",
+      "invalidTitle": "That link has stopped working"
     },
     "invite": {
-      "title": "Welcome to Roald",
+      "title": "Welcome to Agentic Maison",
       "intro": "Set a password for {email}. You'll use it to sign in and come back to your interview.",
       "submit": "Continue",
       "invalidTitle": "This invitation doesn't work any more",

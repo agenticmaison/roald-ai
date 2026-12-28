@@ -1,6 +1,10 @@
+"use client";
+
 import { Input } from "@repo/design-system/components/ui/input";
 import { Label } from "@repo/design-system/components/ui/label";
-import type { ComponentProps } from "react";
+import { cn } from "@repo/design-system/lib/utils";
+import { useTranslations } from "next-intl";
+import { type ComponentProps, useState } from "react";
 
 type FormFieldProperties = ComponentProps<typeof Input> & {
   readonly error?: string;
@@ -9,12 +13,14 @@ type FormFieldProperties = ComponentProps<typeof Input> & {
   readonly name: string;
 };
 
-// A labelled input with an optional hint and error line.
+// A labelled input with an optional hint and error line. A password field can
+// be shown while typing.
 export const FormField = ({
   error,
   hint,
   label,
   name,
+  type,
   ...properties
 }: FormFieldProperties) => {
   const id = `field-${name}`;
@@ -22,41 +28,84 @@ export const FormField = ({
     [hint ? `${id}-hint` : null, error ? `${id}-error` : null]
       .filter(Boolean)
       .join(" ") || undefined;
+  const input = {
+    "aria-describedby": describedBy,
+    "aria-invalid": error ? true : undefined,
+    id,
+    name,
+    type,
+    ...properties,
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <Input
-        aria-describedby={describedBy}
-        aria-invalid={error ? true : undefined}
-        id={id}
-        name={name}
-        {...properties}
-      />
+    <div className="flex flex-col">
+      <Label className="mb-2 lg:mb-2.5" htmlFor={id}>
+        {label}
+      </Label>
+      {type === "password" ? (
+        <PasswordInput {...input} />
+      ) : (
+        <Input {...input} />
+      )}
       {hint ? (
-        <p className="text-muted-foreground text-sm" id={`${id}-hint`}>
+        <p className="mt-2 text-muted-foreground lg:mt-2.5" id={`${id}-hint`}>
           {hint}
         </p>
       ) : null}
-      <FieldError id={`${id}-error`} message={error} />
+      <FieldError
+        className="mt-2.5 lg:mt-3"
+        id={`${id}-error`}
+        message={error}
+      />
+    </div>
+  );
+};
+
+const PasswordInput = (properties: ComponentProps<typeof Input>) => {
+  const t = useTranslations("auth.fields");
+  const [shown, setShown] = useState(false);
+
+  return (
+    <div className="relative">
+      <Input
+        {...properties}
+        className="pr-19 lg:pr-23"
+        type={shown ? "text" : "password"}
+      />
+      <button
+        aria-label={t(shown ? "hidePassword" : "showPassword")}
+        className="absolute inset-y-0 right-4 my-auto min-h-11 underline decoration-1 underline-offset-6 hover:decoration-2 lg:right-5"
+        onClick={() => setShown(!shown)}
+        type="button"
+      >
+        {t(shown ? "hide" : "show")}
+      </button>
     </div>
   );
 };
 
 export const FieldError = ({
+  className,
   id,
   message,
 }: {
+  readonly className?: string;
   readonly id?: string;
   readonly message?: string;
 }) =>
   message ? (
-    <p className="font-medium text-accent text-sm" id={id}>
+    <p
+      className={cn(
+        "text-balance text-destructive lg:text-[1.1875rem]",
+        className
+      )}
+      id={id}
+    >
       {message}
     </p>
   ) : null;
 
-// A message about the whole form: an ink-bordered box, no colour alone.
+// A message about the whole form.
 export const FormMessage = ({
   children,
   tone = "info",
@@ -65,11 +114,10 @@ export const FormMessage = ({
   readonly tone?: "info" | "error";
 }) => (
   <p
-    className={
-      tone === "error"
-        ? "border-2 border-foreground px-4 py-3"
-        : "border border-foreground px-4 py-3"
-    }
+    className={cn(
+      "text-pretty lg:text-[1.1875rem]",
+      tone === "error" && "text-destructive"
+    )}
     role={tone === "error" ? "alert" : "status"}
   >
     {children}

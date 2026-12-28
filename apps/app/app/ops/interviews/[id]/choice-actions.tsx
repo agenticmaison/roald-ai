@@ -98,7 +98,7 @@ export const ChoiceActions = ({
             disabled={busy}
             onClick={() => run(pending)}
             type="button"
-            variant={confirm.destructive ? "destructive" : "default"}
+            variant={confirm.destructive ? "outline" : "default"}
           >
             Confirm: {confirm.button.toLowerCase()}
           </Button>
@@ -130,7 +130,7 @@ export const ChoiceActions = ({
             setPending(action);
           }}
           type="button"
-          variant={CONFIRM[action].destructive ? "destructive" : "default"}
+          variant={CONFIRM[action].destructive ? "outline" : "default"}
         >
           {CONFIRM[action].button}
         </Button>

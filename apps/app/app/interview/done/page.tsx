@@ -35,8 +35,8 @@ const ReviewPage = async () => {
   const t = await getTranslations("app.reviewing");
 
   return (
-    <Page className="gap-8 pt-6 pb-16" column="text">
-      <DisplayHeading>{t("title")}</DisplayHeading>
+    <Page className="gap-8 pt-7 pb-16 lg:pt-11" invert>
+      <DisplayHeading className="max-w-5xl">{t("title")}</DisplayHeading>
       <p className="max-w-prose text-lg">{t("body")}</p>
       <p className="text-muted-foreground">{t("saved")}</p>
     </Page>

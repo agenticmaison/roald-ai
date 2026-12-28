@@ -91,7 +91,7 @@ const InfoPopover = ({
       <button
         aria-label={ariaLabel}
         className={cn(
-          "label-caps inline-flex cursor-pointer items-center gap-1.5 self-start underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
+          "inline-flex cursor-pointer items-center gap-1.5 self-start text-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2",
           labelClassName
         )}
         data-testid={testId ? `${testId}-trigger` : undefined}
@@ -107,7 +107,7 @@ const InfoPopover = ({
       data-testid={testId ? `${testId}-popover` : undefined}
     >
       {heading ? (
-        <p className="label-caps mb-1.5 text-muted-foreground">{heading}</p>
+        <p className="mb-1.5 text-muted-foreground text-sm">{heading}</p>
       ) : null}
       <p>{body}</p>
     </PopoverContent>
@@ -163,7 +163,9 @@ const ProcessOrientationStrip = ({
           key={step.num}
         >
           <div className="flex items-baseline gap-2">
-            <span className="label-caps text-accent">{step.num}</span>
+            <span className="font-bold text-foreground text-sm">
+              {step.num}
+            </span>
             <span className="font-semibold text-sm">{step.title}</span>
           </div>
           <p className="text-muted-foreground text-xs leading-relaxed">
@@ -236,17 +238,17 @@ const Prices = ({
                 labelClassName="text-muted-foreground"
                 testId="launch-offer"
               />
-              <span className="label-caps text-accent">
+              <span className="font-bold text-foreground text-sm">
                 {t("launchBadge", { discount: launchDiscountPercent })}
               </span>
             </div>
           ) : (
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("buildPrice")}
             </span>
           )}
           {launchOffer ? (
-            <span className="flex items-baseline gap-2 tabular-nums">
+            <span className="flex items-baseline gap-2">
               <s className="text-muted-foreground" data-testid="original-price">
                 <span className="sr-only">{t("originalPrice")} </span>
                 {money(option.originalPrice)}
@@ -261,7 +263,7 @@ const Prices = ({
             </span>
           ) : (
             <span
-              className="font-semibold text-lg tabular-nums"
+              className="font-semibold text-lg"
               data-testid="original-price"
             >
               {money(option.originalPrice)}
@@ -270,10 +272,10 @@ const Prices = ({
         </div>
 
         <div className="flex flex-col gap-1">
-          <span className="label-caps text-muted-foreground">
+          <span className="text-muted-foreground text-sm">
             {t("monthlyFee")}
           </span>
-          <span className="text-lg tabular-nums" data-testid="monthly-fee">
+          <span className="text-lg" data-testid="monthly-fee">
             {monthlyLabel}
           </span>
         </div>
@@ -284,10 +286,10 @@ const Prices = ({
         data-testid="deposit-summary"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <span className="label-caps text-accent">{t("depositLabel")}</span>
-          <span className="font-semibold text-lg tabular-nums">
-            {money(depositHkd)}
+          <span className="font-bold text-foreground text-sm">
+            {t("depositLabel")}
           </span>
+          <span className="font-semibold text-lg">{money(depositHkd)}</span>
         </div>
         <p className="text-muted-foreground text-sm">
           {remainingBalance > 0
@@ -305,7 +307,9 @@ const ScopePickBadge = ({ option }: { readonly option: OptionView }) => {
     return null;
   }
   if (!option.pickReason) {
-    return <span className="label-caps text-accent">{t("pick")}</span>;
+    return (
+      <span className="font-bold text-foreground text-sm">{t("pick")}</span>
+    );
   }
   return (
     <InfoPopover
@@ -313,7 +317,7 @@ const ScopePickBadge = ({ option }: { readonly option: OptionView }) => {
       body={option.pickReason}
       heading={t("whyPick")}
       label={t("pick")}
-      labelClassName="text-accent"
+      labelClassName="font-bold text-foreground"
       testId="pick-reason"
     />
   );
@@ -353,7 +357,7 @@ const Scope = ({
 
       {scope.whatItChanges ? (
         <section className="flex flex-col gap-2 border-border border-t pt-4">
-          <h3 className="label-caps text-muted-foreground">
+          <h3 className="text-muted-foreground text-sm">
             {t("whatItChanges")}
           </h3>
           <p className="text-foreground leading-relaxed">
@@ -367,7 +371,7 @@ const Scope = ({
         data-testid="scope-meta"
       >
         <div className="flex flex-col gap-0.5">
-          <span className="label-caps text-muted-foreground">
+          <span className="text-muted-foreground text-sm">
             {t("estimatedDelivery")}
           </span>
           <span className="text-foreground">
@@ -379,7 +383,7 @@ const Scope = ({
         </div>
         {connections.length > 0 ? (
           <div className="flex flex-col gap-0.5">
-            <span className="label-caps text-muted-foreground">
+            <span className="text-muted-foreground text-sm">
               {t("connections")}
             </span>
             <span className="text-foreground">
@@ -486,17 +490,17 @@ const ChooseConfirmModal = ({
           <dt className="text-muted-foreground">
             {t("confirmModalBuildPrice")}
           </dt>
-          <dd className="text-right tabular-nums">{money(buildPrice)}</dd>
+          <dd className="text-right">{money(buildPrice)}</dd>
           <dt className="font-semibold text-foreground">
             {t("confirmModalDepositNow")}
           </dt>
-          <dd className="text-right font-semibold text-accent tabular-nums">
+          <dd className="text-right font-bold font-semibold text-foreground">
             {money(depositHkd)}
           </dd>
           <dt className="text-muted-foreground">
             {t("confirmModalBalanceLater")}
           </dt>
-          <dd className="text-right tabular-nums">{money(balance)}</dd>
+          <dd className="text-right">{money(balance)}</dd>
         </dl>
 
         <ul className="flex list-disc flex-col gap-2 pl-5 text-foreground text-sm leading-relaxed">
@@ -886,19 +890,17 @@ const OptionListItem = ({
             {option.letter}. {option.name}
           </span>
           {option.isPick ? (
-            <span className="label-caps shrink-0 text-accent">
+            <span className="shrink-0 font-bold text-foreground text-sm">
               {t("pickShort")}
             </span>
           ) : null}
         </span>
         {chosen || updating ? (
           <span className="flex shrink-0 items-center gap-2">
-            {chosen ? (
-              <span className="label-caps">{t("chosenTag")}</span>
-            ) : null}
+            {chosen ? <span className="text-sm">{t("chosenTag")}</span> : null}
             {updating ? (
               <span
-                className="label-caps text-accent"
+                className="font-bold text-foreground text-sm"
                 data-testid="option-updating-tag"
               >
                 {t("updatingOption")}
@@ -911,8 +913,8 @@ const OptionListItem = ({
         <span
           className={
             option.carried
-              ? "label-caps text-muted-foreground"
-              : "label-caps text-accent"
+              ? "text-muted-foreground text-sm"
+              : "font-bold text-foreground text-sm"
           }
           data-testid="option-origin"
         >
@@ -1295,7 +1297,7 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-3.75rem)] w-full flex-1">
+    <div className="flex min-h-[calc(100dvh-var(--navbar-height))] w-full flex-1">
       <main
         className={cn("min-w-0 flex-1", chatOpen ? "pb-96 md:pb-16" : "pb-16")}
       >
@@ -1327,12 +1329,12 @@ export const OptionsView = ({ data, heading }: OptionsViewProperties) => {
               className={cn(
                 "flex flex-col gap-3",
                 chatOpen
-                  ? "xl:sticky xl:top-20 xl:self-start"
-                  : "md:sticky md:top-20 md:self-start"
+                  ? "xl:sticky xl:top-[calc(var(--navbar-height)+1.5rem)] xl:self-start"
+                  : "md:sticky md:top-[calc(var(--navbar-height)+1.5rem)] md:self-start"
               )}
             >
               <span
-                className="label-caps text-muted-foreground"
+                className="text-muted-foreground text-sm"
                 id="options-label"
               >
                 {t("listLabel")}

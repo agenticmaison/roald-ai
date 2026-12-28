@@ -121,7 +121,9 @@ const Turn = ({
   >
     <span
       className={
-        roald ? "label-caps text-accent" : "label-caps text-muted-foreground"
+        roald
+          ? "font-bold text-foreground text-sm"
+          : "text-muted-foreground text-sm"
       }
     >
       {label}
@@ -445,7 +447,9 @@ export const InterviewChat = ({
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-5 py-8 sm:px-8">
         <section aria-live="polite" className="flex flex-col gap-3">
-          <span className="label-caps text-accent">{t("roald")}</span>
+          <span className="font-bold text-foreground text-sm">
+            {t("roald")}
+          </span>
           <p className="text-lg">{t("readingTitle")}</p>
           <p className="text-muted-foreground">{t("readingBody")}</p>
         </section>
@@ -482,7 +486,9 @@ export const InterviewChat = ({
             className="mt-6 flex flex-col gap-1.5"
             data-testid="starting-synthesis"
           >
-            <span className="label-caps text-accent">{t("roald")}</span>
+            <span className="font-bold text-foreground text-sm">
+              {t("roald")}
+            </span>
             <p className="text-muted-foreground">{t("startingSynthesis")}</p>
           </div>
         ) : null}
@@ -543,7 +549,9 @@ const Transcript = ({
       ) : null}
       {draft === null ? null : (
         <li className="flex flex-col gap-1.5" data-role="roald-draft">
-          <span className="label-caps text-accent">{t("roald")}</span>
+          <span className="font-bold text-foreground text-sm">
+            {t("roald")}
+          </span>
           <p className="whitespace-pre-wrap text-foreground leading-relaxed">
             {draft || (
               <span className="text-muted-foreground">{t("thinking")}</span>

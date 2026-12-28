@@ -29,7 +29,7 @@ const Sub = ({
   readonly children: React.ReactNode;
 }) => (
   <div className="flex flex-col gap-2">
-    <h4 className="label-caps">{title}</h4>
+    <h4 className="text-sm">{title}</h4>
     {children}
   </div>
 );
@@ -42,8 +42,8 @@ const Score = ({
   readonly score: { score: number; reasoning: string };
 }) => (
   <p className="text-sm">
-    <span className="label-caps">{label}</span>{" "}
-    <span className="font-mono">{score.score}/5</span> · {score.reasoning}
+    <span className="text-sm">{label}</span> <span>{score.score}/5</span> ·{" "}
+    {score.reasoning}
   </p>
 );
 
@@ -89,7 +89,7 @@ export const RoundView = ({
   return (
     <Section
       aside={
-        <span className="label-caps text-muted-foreground">
+        <span className="text-muted-foreground text-sm">
           {synthesis.status} · step {synthesis.currentStep} ·{" "}
           {synthesis.attempts}{" "}
           {synthesis.attempts === 1 ? "attempt" : "attempts"}
@@ -151,7 +151,7 @@ export const RoundView = ({
           className="flex flex-col gap-1 border-accent border-l-4 pl-3 text-sm"
           data-testid="score-flags"
         >
-          <p className="label-caps">Check these scores</p>
+          <p className="text-sm">Check these scores</p>
           <Lines items={flagged.map((c) => `${c.candidate.name}: ${c.flag}`)} />
         </div>
       ) : null}
@@ -262,13 +262,13 @@ export const RoundView = ({
                 key={candidate.id}
               >
                 <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="font-mono text-muted-foreground text-xs">
+                  <span className="text-muted-foreground text-xs">
                     {candidate.id}
                   </span>
                   <span className="font-semibold">{candidate.name}</span>
                   <Tag>{candidate.value_type.replace("_", " ")}</Tag>
                   {score ? (
-                    <span className="font-mono text-xs">
+                    <span className="text-xs">
                       I{score.impact.score} F{score.feasibility.score} T
                       {score.time.score} · G{score.grounding} A{score.adoption}
                     </span>
@@ -417,7 +417,7 @@ export const RoundView = ({
                 key={option.id}
               >
                 <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="label-caps">Option {option.position}</span>
+                  <span className="text-sm">Option {option.position}</span>
                   <h5 className="font-semibold text-xl">{s.name}</h5>
                   {option.isPick ? <Tag tone="accent">Roald's pick</Tag> : null}
                   {option.carriedFrom ? (
@@ -429,7 +429,7 @@ export const RoundView = ({
                 </header>
                 {option.pickReason ? (
                   <p className="text-sm">
-                    <span className="label-caps">Why the pick</span>{" "}
+                    <span className="text-sm">Why the pick</span>{" "}
                     {option.pickReason}
                   </p>
                 ) : null}
@@ -483,7 +483,7 @@ export const RoundView = ({
                       ]}
                     />
                     <div className="flex flex-col gap-1">
-                      <span className="label-caps">Connections</span>
+                      <span className="text-sm">Connections</span>
                       {s.pricingInputs.connections.length === 0 ? (
                         <None />
                       ) : null}
@@ -518,7 +518,7 @@ export const RoundView = ({
                       className="flex flex-col gap-1 border-accent border-l-2 pl-3"
                       data-testid="reviewer-only"
                     >
-                      <span className="label-caps text-accent">
+                      <span className="text-destructive text-sm">
                         Reviewer only
                       </span>
                       <Score label="Impact" score={s.review.scores.impact} />
@@ -543,7 +543,7 @@ export const RoundView = ({
                       className="flex flex-col gap-1"
                       data-testid="price-breakdown"
                     >
-                      <span className="label-caps">
+                      <span className="text-sm">
                         Price · config {option.pricingConfigVersion}
                       </span>
                       <Table>
@@ -552,20 +552,18 @@ export const RoundView = ({
                             // biome-ignore lint/suspicious/noArrayIndexKey: priced lines in order.
                             <tr key={i}>
                               <Td>{lineLabel(item)}</Td>
-                              <Td className="text-right font-mono tabular-nums">
-                                {hkd(item.amount)}
-                              </Td>
+                              <Td className="text-right">{hkd(item.amount)}</Td>
                             </tr>
                           ))}
                           <tr>
                             <Td>Subtotal</Td>
-                            <Td className="text-right font-mono tabular-nums">
+                            <Td className="text-right">
                               {hkd(option.price.subtotal)}
                             </Td>
                           </tr>
                           <tr className="font-semibold">
                             <Td>Original price (rounded)</Td>
-                            <Td className="text-right font-mono tabular-nums">
+                            <Td className="text-right">
                               {hkd(option.originalPrice)}
                             </Td>
                           </tr>
@@ -574,20 +572,20 @@ export const RoundView = ({
                               Launch price ({pct(option.price.discountRate)}{" "}
                               off)
                             </Td>
-                            <Td className="text-right font-mono tabular-nums">
+                            <Td className="text-right">
                               {hkd(option.launchPrice)}
                             </Td>
                           </tr>
                           <tr>
                             <Td>Monthly, introductory / standard</Td>
-                            <Td className="text-right font-mono tabular-nums">
+                            <Td className="text-right">
                               {hkd(option.monthlyFeeIntroductory)} /{" "}
                               {hkd(option.monthlyFeeStandard)}
                             </Td>
                           </tr>
                           <tr>
                             <Td>Code export fee</Td>
-                            <Td className="text-right font-mono tabular-nums">
+                            <Td className="text-right">
                               {hkd(option.price.exportFee)}
                             </Td>
                           </tr>
@@ -605,36 +603,28 @@ export const RoundView = ({
                       className="flex flex-col gap-2"
                       data-testid="price-reviews"
                     >
-                      <span className="label-caps">Calibration</span>
+                      <span className="text-sm">Calibration</span>
                       {latest ? (
                         <dl className="grid grid-cols-3 gap-2 text-sm">
                           <div>
-                            <dt className="label-caps text-muted-foreground">
+                            <dt className="text-muted-foreground text-sm">
                               Formula
                             </dt>
-                            <dd className="font-mono tabular-nums">
-                              {hkd(option.originalPrice)}
-                            </dd>
+                            <dd>{hkd(option.originalPrice)}</dd>
                           </div>
                           <div>
-                            <dt className="label-caps text-muted-foreground">
+                            <dt className="text-muted-foreground text-sm">
                               Real cost
                             </dt>
-                            <dd
-                              className="font-mono tabular-nums"
-                              data-testid="real-cost"
-                            >
+                            <dd data-testid="real-cost">
                               {hkd(latest.realCostHkd)}
                             </dd>
                           </div>
                           <div>
-                            <dt className="label-caps text-muted-foreground">
+                            <dt className="text-muted-foreground text-sm">
                               Difference
                             </dt>
-                            <dd
-                              className="font-mono tabular-nums"
-                              data-testid="price-difference"
-                            >
+                            <dd data-testid="price-difference">
                               {signedHkd(
                                 latest.realCostHkd - option.originalPrice
                               )}{" "}
@@ -659,9 +649,7 @@ export const RoundView = ({
                               className="border-border border-t pt-1"
                               key={r.id}
                             >
-                              <span className="font-mono tabular-nums">
-                                {hkd(r.realCostHkd)}
-                              </span>{" "}
+                              <span>{hkd(r.realCostHkd)}</span>{" "}
                               <span className="text-muted-foreground">
                                 · {r.operatorEmail} · {when(r.createdAt)}
                               </span>

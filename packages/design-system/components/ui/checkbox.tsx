@@ -6,7 +6,7 @@ import { CheckIcon } from "lucide-react"
 
 import { cn } from "@repo/design-system/lib/utils"
 
-// 20px box with an invisible 44px hit area.
+// 24px box with an invisible 44px hit area.
 function Checkbox({
   className,
   ...props
@@ -15,7 +15,7 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "peer relative size-5 shrink-0 border border-input bg-background transition-colors after:absolute after:-inset-3 hover:border-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-accent data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+        "peer relative size-6 shrink-0 border-2 border-input after:absolute after:-inset-2.5 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
         className
       )}
       {...props}
@@ -24,7 +24,7 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className="grid place-content-center text-current transition-none"
       >
-        <CheckIcon className="size-4" strokeWidth={3} />
+        <CheckIcon className="size-4" strokeWidth={4} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

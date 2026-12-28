@@ -130,7 +130,7 @@ const InterviewPage = async ({
           {CONTENTS.map(([anchor, label]) => (
             <li key={anchor}>
               <a
-                className="label-caps underline underline-offset-4"
+                className="text-sm underline underline-offset-4"
                 href={`#${anchor}`}
               >
                 {label}
@@ -162,7 +162,7 @@ const InterviewPage = async ({
               data-role={m.role}
               key={m.id}
             >
-              <p className="label-caps text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 #{m.sequence} · {m.role === "roald" ? "Roald" : "User"}
                 {m.kind === "answer" ? "" : ` · ${m.kind}`} ·{" "}
                 {when(m.createdAt)}

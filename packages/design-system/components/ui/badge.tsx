@@ -4,10 +4,9 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@repo/design-system/lib/utils"
 
-// Square tags in Geist Mono capitals, never pills. `accent` is reserved for
-// whatever is waiting on the user.
+// Square tags, never pills.
 const badgeVariants = cva(
-  "label-caps inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border px-2 py-1 transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
+  "inline-flex text-sm w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap border px-2 py-1 transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       variant: {

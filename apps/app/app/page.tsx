@@ -12,7 +12,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { signOut } from "@/app/actions/auth";
 import { StartInterviewForm } from "@/app/start-interview-form";
 import { Page } from "@/components/page";
 
@@ -103,7 +102,7 @@ const Home = async () => {
   return (
     <Page className="gap-10 pt-6 pb-16" column="text">
       <div className="flex flex-col gap-3">
-        <p className="label-caps">{t("business")}</p>
+        <p className="text-sm">{t("business")}</p>
         <DisplayHeading>{business?.name ?? t("title")}</DisplayHeading>
       </div>
       {interview ? (
@@ -123,11 +122,6 @@ const Home = async () => {
       ) : (
         <StartInterviewForm host={business?.websiteHost ?? ""} taken={taken} />
       )}
-      <form action={signOut}>
-        <Button type="submit" variant="outline">
-          {t("signOut")}
-        </Button>
-      </form>
     </Page>
   );
 };

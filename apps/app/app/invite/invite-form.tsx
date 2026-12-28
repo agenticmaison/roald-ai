@@ -20,8 +20,11 @@ export const InviteForm = ({
   const passwordError = state.errors?.password;
 
   return (
-    <form action={action} className="flex flex-col gap-6" noValidate>
-      <p className="break-words text-lg">{t("invite.intro", { email })}</p>
+    <form
+      action={action}
+      className="flex flex-col gap-5.5 lg:gap-6.5"
+      noValidate
+    >
       {state.errors?.form ? (
         <FormMessage tone="error">{t(state.errors.form)}</FormMessage>
       ) : null}
@@ -45,7 +48,12 @@ export const InviteForm = ({
         required
         type="password"
       />
-      <Button className="self-start" disabled={pending} type="submit">
+      <Button
+        className="mt-1.5 lg:mt-2.5"
+        disabled={pending}
+        size="lg"
+        type="submit"
+      >
         {t("invite.submit")}
       </Button>
     </form>

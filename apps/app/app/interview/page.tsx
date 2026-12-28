@@ -47,10 +47,10 @@ const InterviewPage = async () => {
     Date.now() - interview.lastActiveAt.getTime() > RECAP_GAP_MS;
 
   return (
-    <main className="flex h-[calc(100dvh-3.75rem)] w-full flex-col overflow-hidden">
+    <main className="flex h-[calc(100dvh-var(--navbar-height))] w-full flex-col overflow-hidden">
       <div className="shrink-0 border-border border-b">
         <div className="mx-auto flex w-full max-w-3xl items-baseline justify-between gap-4 px-5 py-3 sm:px-8">
-          <h1 className="label-caps text-foreground">
+          <h1 className="text-foreground text-sm">
             {business?.name ?? t("title")}
           </h1>
           <p className="hidden text-muted-foreground text-xs sm:block">

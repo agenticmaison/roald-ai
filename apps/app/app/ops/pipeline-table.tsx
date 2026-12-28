@@ -70,7 +70,7 @@ export const PipelineTable = ({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1">
-            <span className="label-caps text-muted-foreground">Status</span>
+            <span className="text-muted-foreground text-sm">Status</span>
             <select
               aria-label="Filter by status"
               className="h-11 border border-input bg-background px-3 text-sm"
@@ -88,7 +88,7 @@ export const PipelineTable = ({
             </select>
           </label>
           <label className="flex flex-col gap-1">
-            <span className="label-caps text-muted-foreground">Sort by</span>
+            <span className="text-muted-foreground text-sm">Sort by</span>
             <select
               aria-label="Sort pipeline"
               className="h-11 border border-input bg-background px-3 text-sm"
@@ -155,9 +155,7 @@ export const PipelineTable = ({
                 <Td className="whitespace-nowrap">
                   <PipelineStatusTag status={row.status} />
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">
-                  {row.updatedLabel}
-                </Td>
+                <Td className="whitespace-nowrap">{row.updatedLabel}</Td>
               </tr>
             ))}
           </tbody>

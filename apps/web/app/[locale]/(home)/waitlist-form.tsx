@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/ui/button";
-import { Input } from "@repo/design-system/components/ui/input";
-import { Label } from "@repo/design-system/components/ui/label";
+import { Button } from "@repo/design-system/public-site/button";
+import { Input } from "@repo/design-system/public-site/input";
+import { Label } from "@repo/design-system/public-site/label";
 import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useId } from "react";
 import type { JoinState } from "@/lib/waitlist";

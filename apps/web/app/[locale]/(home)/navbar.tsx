@@ -1,8 +1,8 @@
 "use client";
 
-import { LanguageMenu } from "@repo/design-system/components/language-menu";
-import { Button } from "@repo/design-system/components/ui/button";
-import { Wordmark } from "@repo/design-system/components/wordmark";
+import { Button } from "@repo/design-system/public-site/button";
+import { LanguageMenu } from "@repo/design-system/public-site/language-menu";
+import { Wordmark } from "@repo/design-system/public-site/wordmark";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 

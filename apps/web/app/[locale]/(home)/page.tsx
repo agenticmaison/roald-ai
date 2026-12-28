@@ -1,4 +1,4 @@
-import { DisplayHeading } from "@repo/design-system/components/display-heading";
+import { DisplayHeading } from "@repo/design-system/public-site/display-heading";
 import { isLocale, sitePaths } from "@repo/internationalization";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";

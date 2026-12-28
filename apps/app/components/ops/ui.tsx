@@ -8,8 +8,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { Page } from "@/components/page";
 
 // The operator screens' building blocks: dense, desktop-first, in the
-// marquee style (ink on paper, square, Geist Mono labels). English only:
-// only Sean uses these screens (see CLAUDE.md).
+// Agentic Maison look. English only: only Sean uses these screens (see CLAUDE.md).
 
 export const opsMetadata = (title: string): Metadata => ({
   title: `${title} · Ops`,
@@ -38,12 +37,12 @@ export const OpsShell = ({
   <Page className="gap-8 pt-6 pb-16">
     <nav aria-label="Operator" className="border-foreground border-y-2">
       <ul className="flex flex-wrap gap-x-6 gap-y-1 py-2">
-        <li className="label-caps text-accent">Ops</li>
+        <li className="font-bold text-sm">Ops</li>
         {NAV.map((item) => (
           <li key={item.href}>
             <Link
               aria-current={item.href === current ? "page" : undefined}
-              className="label-caps underline-offset-4 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2"
+              className="text-sm underline-offset-4 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-2"
               href={item.href}
             >
               {item.label}
@@ -53,7 +52,7 @@ export const OpsShell = ({
       </ul>
     </nav>
     <div className="flex flex-col gap-2">
-      {label ? <span className="label-caps">{label}</span> : null}
+      {label ? <span className="text-sm">{label}</span> : null}
       <DisplayHeading className="break-words" size="section">
         {title}
       </DisplayHeading>
@@ -106,8 +105,8 @@ export const Stat = ({
     className="flex flex-col gap-1 border-border border-t pt-2"
     data-testid={testId}
   >
-    <dt className="label-caps text-muted-foreground">{label}</dt>
-    <dd className="font-mono text-2xl tabular-nums">{value}</dd>
+    <dt className="text-muted-foreground text-sm">{label}</dt>
+    <dd className="text-2xl">{value}</dd>
     {note ? <dd className="text-muted-foreground text-sm">{note}</dd> : null}
   </div>
 );
@@ -134,7 +133,7 @@ export const Table = ({
 export const Th = ({ className, ...properties }: ComponentProps<"th">) => (
   <th
     className={cn(
-      "label-caps whitespace-nowrap border-foreground border-b px-2 py-1.5 align-bottom font-medium text-muted-foreground first:pl-0",
+      "whitespace-nowrap border-foreground border-b px-2 py-1.5 align-bottom font-medium text-muted-foreground text-sm first:pl-0",
       className
     )}
     {...properties}
@@ -156,7 +155,7 @@ export const Facts = ({ items }: { readonly items: [string, ReactNode][] }) => (
   <dl className="grid grid-cols-[minmax(7rem,max-content)_1fr] gap-x-4 gap-y-1 text-sm">
     {items.map(([label, value]) => (
       <div className="contents" key={label}>
-        <dt className="label-caps pt-0.5 text-muted-foreground">{label}</dt>
+        <dt className="pt-0.5 text-muted-foreground text-sm">{label}</dt>
         <dd className="whitespace-pre-wrap break-words">{value ?? <None />}</dd>
       </div>
     ))}
@@ -174,9 +173,9 @@ export const Tag = ({
 }) => (
   <span
     className={cn(
-      "label-caps inline-block whitespace-nowrap border px-1.5 py-0 text-xs",
+      "inline-block whitespace-nowrap border px-1.5 text-xs",
       tone === "plain" && "border-border",
-      tone === "accent" && "border-accent text-accent",
+      tone === "accent" && "border-destructive text-destructive",
       tone === "ink" && "border-foreground bg-foreground text-background"
     )}
   >

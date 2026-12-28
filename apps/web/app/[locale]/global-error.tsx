@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/ui/button";
-import { fonts } from "@repo/design-system/lib/fonts";
+import { Button } from "@repo/design-system/public-site/button";
+import { fonts } from "@repo/design-system/public-site/fonts";
 
 interface GlobalErrorProperties {
   readonly error: Error & { digest?: string };

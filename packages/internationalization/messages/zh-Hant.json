@@ -2,13 +2,21 @@
   "common": {
     "wordmark": "ROALD",
     "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。",
-    "themeToggle": "切換深淺色模式",
     "language": {
       "label": "語言",
       "en": "EN",
       "enName": "English",
       "zhHant": "繁",
       "zhHantName": "繁體中文"
+    },
+    "brand": "Agentic Maison",
+    "menu": "選單",
+    "theme": {
+      "label": "外觀",
+      "light": "淺色",
+      "dark": "深色",
+      "toLight": "轉用淺色模式",
+      "toDark": "轉用深色模式"
     }
   },
   "web": {
@@ -361,31 +369,41 @@
       "email": "電郵",
       "password": "密碼",
       "passwordHint": "最少 8 個字元。",
-      "newPassword": "新密碼"
+      "newPassword": "新密碼",
+      "show": "顯示",
+      "hide": "隱藏",
+      "showPassword": "顯示密碼",
+      "hidePassword": "隱藏密碼"
     },
     "signIn": {
       "title": "登入",
       "submit": "登入",
-      "noAccount": "未有帳戶？",
+      "noAccount": "第一次來？",
       "forgot": "忘記密碼？",
       "passwordChanged": "密碼已更改，請用新密碼登入。",
-      "waitlistLink": "加入候補名單"
+      "waitlistLink": "加入候補名單",
+      "lead": "由上次停下的地方繼續。"
     },
     "forgot": {
-      "title": "重設密碼",
-      "intro": "輸入你的電郵，我們會寄出設定新密碼的連結。",
+      "title": "忘記密碼？",
+      "intro": "我們會電郵一條連結給你，讓你設定新密碼。",
       "submit": "寄出連結",
-      "sent": "如有帳戶使用該地址，連結已寄出。",
-      "back": "返回登入"
+      "sent": "如果這個電郵地址有帳戶，連結正在寄出。連結在一小時內有效。",
+      "back": "返回登入",
+      "sentTitle": "請查看電郵",
+      "nothing": "收不到？",
+      "again": "再寄一次"
     },
     "reset": {
       "title": "設定新密碼",
       "submit": "儲存新密碼",
-      "invalid": "連結無效，可能已過期或已被使用。",
-      "requestNew": "索取新連結"
+      "invalid": "連結可能已過期，或者你已經用過。我們可以再寄一條給你。",
+      "requestNew": "寄一條新連結",
+      "lead": "以後請用這個密碼登入。",
+      "invalidTitle": "這條連結已失效"
     },
     "invite": {
-      "title": "歡迎使用 Roald",
+      "title": "歡迎來到 Agentic Maison",
       "intro": "為 {email} 設定密碼。之後你可以用它登入，繼續你的訪談。",
       "submit": "繼續",
       "invalidTitle": "此邀請已失效",
