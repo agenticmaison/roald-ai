@@ -1,3 +1,4 @@
+import { EmailError } from "@repo/email/error";
 import { setLogWriter } from "@repo/log";
 import { INTERVIEW, upload } from "@repo/proposals/fixtures";
 import type { Findings } from "@repo/proposals/store";
@@ -234,8 +235,14 @@ describe("ops routes", () => {
     vi.mocked(d.sendProposals).mockResolvedValueOnce("not_found");
     expect((await send()).status).toBe(404);
     const restore = setLogWriter(() => undefined);
-    vi.mocked(d.sendProposals).mockRejectedValueOnce(new Error("mail down"));
-    expect((await send()).status).toBe(502);
+    vi.mocked(d.sendProposals).mockRejectedValueOnce(
+      new EmailError("validation_error", "Resend says: not verified.")
+    );
+    const refused = await send();
+    expect(refused.status).toBe(502);
+    expect(await refused.json()).toMatchObject({
+      reason: "Resend says: not verified.",
+    });
     setLogWriter(restore);
     expect(d.log).toHaveBeenCalledOnce();
   });

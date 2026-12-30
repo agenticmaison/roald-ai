@@ -2,6 +2,7 @@ import { render } from "@react-email/components";
 import { type Locale, loadMessages } from "@repo/internationalization";
 import { deadlineText } from "@repo/internationalization/moment";
 import { Resend } from "resend";
+import { EmailError } from "./error";
 import { keys } from "./keys";
 import { MessageEmail } from "./templates/message-email";
 
@@ -33,13 +34,13 @@ const deliver = async ({
   const { CONTACT_EMAIL, RESEND_FROM, RESEND_TOKEN } = keys();
   if (!RESEND_TOKEN) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("RESEND_TOKEN is not set: cannot send email.");
+      throw new EmailError("not_configured", "RESEND_TOKEN is not set.");
     }
     console.info(JSON.stringify({ level: "info", ...dev, kind, locale }));
     return;
   }
   if (!RESEND_FROM) {
-    throw new Error("RESEND_FROM is not set: cannot send email.");
+    throw new EmailError("not_configured", "RESEND_FROM is not set.");
   }
   const { error } = await new Resend(RESEND_TOKEN).emails.send(
     {
@@ -52,7 +53,7 @@ const deliver = async ({
     idempotencyKey ? { idempotencyKey } : undefined
   );
   if (error) {
-    throw new Error(`Resend refused the ${kind} email: ${error.name}`);
+    throw new EmailError(error.name, `Resend says: ${error.message}`);
   }
 };
 

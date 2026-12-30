@@ -1,6 +1,6 @@
 import "server-only";
 import { getPool } from "@repo/database";
-import { sendNumberEmail, sendResetEmail } from "@repo/email/send";
+import { sendResetEmail } from "@repo/email/send";
 import { betterAuth } from "better-auth";
 import { nextCookies, toNextJsHandler } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins";
@@ -29,12 +29,9 @@ const emailNumber = emailOTP({
   allowedAttempts: 5,
   expiresIn: 60 * 10,
   otpLength: 6,
-  sendVerificationOTP: async ({ email, otp }) =>
-    sendNumberEmail({
-      locale: await emailLocale(),
-      number: otp,
-      to: email,
-    }),
+  // Required, but never called: sign-up.ts sends the number itself.
+  sendVerificationOTP: () =>
+    Promise.reject(new Error("sign-up.ts sends the number.")),
   storeOTP: "hashed",
 });
 
