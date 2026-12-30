@@ -209,7 +209,7 @@ Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–
 - [ ] **Chinese:** A native reader checks `zh-Hant.json`.
 - [ ] **Production infrastructure (ask Sean before creating paid/external accounts):**
   - Neon Postgres database + run `pnpm db:migrate`
-  - The new address (Sean said yes, 2026-12-30): `app.agenticmaison.com` on the Vercel project for `apps/app`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in Vercel, and the repository variable `APP_URL` for the Jobs workflow (it calls `https://app.roald.ai` until then). Redirect the old address
+  - The new address (Sean said yes, 2026-12-30): `app.agenticmaison.com` on the Vercel project for `apps/app`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in Vercel. Live since 2026-12-30. Redirect the old address
   - Resend verification of `agenticmaison.com` + `RESEND_FROM` / `RESEND_TOKEN`
   - OpenRouter API key + `MODEL_*` slugs/providers/reasoning settings
   - Parallel Search API key (`PARALLEL_API_KEY`)
