@@ -122,9 +122,9 @@ Implemented in `packages/proposals/` and `packages/scope/`. Automatic proposals 
 
 Prices are worked out in code from what a build needs (names normalised, counted once, in any order, rounded to the nearest HK\$1,000). Sean can change a full price before he sends it.
 
-**Current placeholder weights (uncalibrated — to be calibrated against real builds in Stage 1):**
+**Prices (confirmed by Sean, 2026-12-30; to be checked against real builds in Stage 1):**
 
-| Component | Placeholder (HK\$) |
+| Component | Price (HK\$) |
 |---|---|
 | Base build | 8,000 |
 | Standard connection | 6,000 each |
@@ -137,10 +137,10 @@ Prices are worked out in code from what a build needs (names normalised, counted
 | Rounding | Nearest 1,000 (halves round up) |
 | **Cap (original price)** | **60,000** (→ **30,000** at 50% launch offer) |
 | **Offer** | **50% off** for 24 hours after sending |
-| **Monthly fee** | **900**, first 2 months free (placeholder) |
+| **Monthly fee** | **900**, first 2 months free |
 
 **Pricing principles (decided):**
-- The price at 50% off must cover build cost + margin + the 2 free months. The formula doesn't add the free months as a line, so check this when setting the real weights.
+- The price at 50% off must cover build cost + margin + the 2 free months. The formula doesn't add the free months as a line, so check this against the first real builds.
 - Monthly fee is the main recurring income and is driven by monthly upkeep hours + hosting + margin (not server cost alone).
 
 ---
@@ -209,12 +209,12 @@ Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–
 - [ ] **Chinese:** A native reader checks `zh-Hant.json`.
 - [ ] **Production infrastructure (ask Sean before creating paid/external accounts):**
   - Neon Postgres database + run `pnpm db:migrate`
-  - The new address: `app.agenticmaison.com` on the Vercel project for `apps/app`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in Vercel, and the repository variable `APP_URL` for the Jobs workflow (it calls `https://app.roald.ai` until then). Redirect the old address
+  - The new address (Sean said yes, 2026-12-30): `app.agenticmaison.com` on the Vercel project for `apps/app`, `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` in Vercel, and the repository variable `APP_URL` for the Jobs workflow (it calls `https://app.roald.ai` until then). Redirect the old address
   - Resend verification of `agenticmaison.com` + `RESEND_FROM` / `RESEND_TOKEN`
   - OpenRouter API key + `MODEL_*` slugs/providers/reasoning settings
   - Parallel Search API key (`PARALLEL_API_KEY`)
   - Secrets: `BETTER_AUTH_SECRET`, `CRON_SECRET`, `OPERATOR_EMAILS`, `CONTACT_EMAIL`
-  - Cal.com (free plan, Sean's account): one event "Talk through your builds", 30 minutes, Cal Video, no confirmation; a webhook to `<app>/api/calls` for bookings created, rescheduled and cancelled; `CAL_LINK` and `CAL_WEBHOOK_SECRET`. Then book, move and cancel one call for real
+  - Cal.com (free plan, Sean's account): one event (made 2026-12-30: 30 minutes, Cal Video, no confirmation; to be titled "Talk through your builds"); a webhook to `<app>/api/calls` for bookings created, rescheduled and cancelled; `CAL_LINK` and `CAL_WEBHOOK_SECRET`. Then book, move and cancel one call for real
   - Sean creates an account with an address in `OPERATOR_EMAILS`
   - Rename the repository to `agentic-maison-app`
 
@@ -225,7 +225,7 @@ Stage 1 code is implemented end-to-end on `main`. Before inviting the first 5–
 Unverified commercial, legal, and technical questions (primarily for calibrating Stage 1 results and preparing Stage 2–3):
 
 1. **Monthly upkeep hours per live build:** Most important unknown — sets the monthly base fee and Sean's solo customer capacity.
-2. **Pricing formula calibration:** Tune weights, margin, and monthly base fees (`HK$900`, a placeholder) against real Stage 1 builds.
+2. **Pricing formula calibration:** Tune weights, margin, and monthly base fees (`HK$900`) against real Stage 1 builds.
 3. **WhatsApp / WeChat demand:** Track `needs_whatsapp_or_wechat` in Stage 1 and confirm whether official WhatsApp Business Platform (Cloud API) stays enabled in Stage 1 scopes or is held back.
 4. **Model cost per interview & hosting cost per customer:** Measure actual OpenRouter + Parallel spend per finished interview (early unverified estimate was US\$3–10) and EC2 cost per customer.
 5. **OpenRouter per-key spend caps:** Verify whether OpenRouter supports hard spend limits per customer build key (for Stage 3).

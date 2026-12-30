@@ -3,8 +3,9 @@ import type { Channel, ConnectionDifficulty } from "./price.ts";
 /**
  * Inputs to the price formula. All amounts are whole HK dollars.
  *
- * UNCALIBRATED PLACEHOLDERS, until they are checked against real builds: the
- * launch price (50% off) has to cover cost, margin and two months of fees.
+ * Sean confirmed these prices, and the two free months, on 2026-12-30. Check
+ * them against the first real builds: the launch price (50% off) has to cover
+ * cost, margin and the two months without a fee.
  * Worked examples (see price.test.ts):
  *   - 1 standard connection, 1 data source, 1 role, web: HK$19,000
  *   - 2 standard connections, 2 data sources, 1 role, web + email: HK$28,000
