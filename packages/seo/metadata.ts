@@ -7,12 +7,12 @@ type MetadataGenerator = Omit<Metadata, "description" | "title"> & {
   image?: string;
 };
 
-const applicationName = "Roald";
+const applicationName = "Agentic Maison";
 const author: Metadata["authors"] = {
-  name: "Roald",
-  url: "https://roald.ai/",
+  name: applicationName,
+  url: "https://agenticmaison.com/",
 };
-const publisher = "Roald";
+const publisher = applicationName;
 const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
 const productionUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 

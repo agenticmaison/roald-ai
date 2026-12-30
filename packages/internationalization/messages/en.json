@@ -1,20 +1,27 @@
 {
   "common": {
-    "wordmark": "ROALD",
-    "tagline": "Tell Roald how your business runs. He proposes three things we can build for you.",
-    "themeToggle": "Switch theme",
+    "wordmark": "Agentic Maison",
     "language": {
       "label": "Language",
       "en": "EN",
       "enName": "English",
       "zhHant": "繁",
       "zhHantName": "繁體中文"
+    },
+    "brand": "Agentic Maison",
+    "menu": "Menu",
+    "theme": {
+      "label": "Appearance",
+      "light": "Light",
+      "dark": "Dark",
+      "toLight": "Switch to light mode",
+      "toDark": "Switch to dark mode"
     }
   },
   "web": {
     "meta": {
       "title": "Software built around how your business runs",
-      "description": "For business owners and department heads in Hong Kong. Tell Roald how your business runs and he proposes three things we could build for you. Join the waitlist."
+      "description": "Tell us how your business runs, and we’ll propose three builds for your team."
     },
     "nav": {
       "label": "On this page",
@@ -24,246 +31,192 @@
     },
     "hero": {
       "title": "Software built around how your business runs",
-      "intro": "For business owners and department heads in Hong Kong. <roald>Roald</roald>, our AI interviewer, asks how your business runs. Then he proposes three things we could build for you. You pick one."
+      "intro": "Tell us how your business runs, and we’ll propose three builds for your team, each with a price and a date.",
+      "join": "Create your account"
     },
     "steps": {
-      "title": "From interview to running build",
+      "title": "How it works",
       "interview": {
         "title": "Interview",
-        "body": "Roald asks how your business runs, in a typed chat of 30 to 45 minutes."
-      },
-      "options": {
-        "title": "Three options",
-        "body": "He proposes three things we could build for you."
-      },
-      "deposit": {
-        "title": "Choose and pay a deposit",
-        "body": "Pick the one you want and pay a deposit."
-      },
-      "files": {
-        "title": "Upload sample files",
-        "body": "Send us samples of the files your build will work with."
+        "body": "Answer questions about how your business runs. You can stop at any point and come back."
       },
       "review": {
-        "title": "Review",
-        "body": "We review your choice and your files within 3 working days."
+        "title": "Our review",
+        "body": "We go through your answers within 2 working days."
       },
-      "balance": {
-        "title": "Pay the balance",
-        "body": "Pay the rest and we start building."
+      "proposals": {
+        "title": "Your proposals",
+        "body": "You get three builds for your team, each with a price and a date."
       },
-      "build": {
-        "title": "Ready to try",
-        "body": "Your build is ready to try within 4 weeks."
-      },
-      "trial": {
-        "title": "7-day trial",
-        "body": "Try it for 7 days against checks we agree in writing."
-      },
-      "live": {
-        "title": "Live",
-        "body": "It runs in your business, with a monthly fee to keep it running."
+      "call": {
+        "title": "A call",
+        "body": "Book a call to go through the builds and ask your questions."
       }
-    },
-    "waitlist": {
-      "label": "Email",
-      "placeholder": "What's your email?",
-      "submit": "Join waitlist",
-      "pending": "Joining…",
-      "privacy": "We use your email only to contact you about Roald.",
-      "invalid": "Enter a valid email address.",
-      "error": "Something went wrong. Try again, or email us.",
-      "joinedTitle": "You've joined the waitlist.",
-      "joinedBody": "We'll contact you soon.",
-      "detailsTitle": "Help us learn more about your business",
-      "detailsBody": "All optional. Sharing a few details helps us prepare for our conversation with you.",
-      "name": "Your name",
-      "phone": "Phone number",
-      "website": "Business website",
-      "websiteHint": "For example example.com.hk",
-      "save": "Save details",
-      "saving": "Saving…",
-      "savedBody": "Thanks, we've saved your details. We'll contact you soon.",
-      "backHome": "Back to home"
     },
     "contact": {
       "title": "Talk to a person",
-      "body": "Questions before you pay a deposit? Email us. A person, not Roald, will reply."
+      "body": "Do you have a question first? Email us, and a person will reply."
     }
   },
   "app": {
     "meta": {
-      "title": "Roald",
-      "description": "Your interview with Roald."
+      "title": "Agentic Maison",
+      "description": "Your interview and proposals from Agentic Maison."
     },
     "home": {
-      "title": "Your business",
-      "business": "Business",
-      "start": "Start the interview",
-      "startNote": "Roald reads your website first. The interview takes 30 to 45 minutes, and you can stop and come back on any device.",
       "signOut": "Sign out",
-      "starting": "Starting…",
       "startError": "We couldn't start the interview. Try again.",
-      "continue": "Continue the interview",
-      "continueNote": "Roald picks up where you left off.",
-      "seeProgress": "See where Roald is",
-      "completeNote": "Your interview is done. Roald is working on your proposals.",
       "takenTitle": "This business has already had its interview",
       "takenBody": "Each business gets one free interview, and one for {host} was started from another account. If that was you, sign in with that account. If it was someone else in your business, ask them to continue it."
     },
     "interview": {
       "metaTitle": "Interview",
-      "title": "Interview",
-      "roald": "Roald",
-      "you": "You",
-      "readingTitle": "Roald is reading your website.",
-      "readingBody": "This takes a minute. The interview starts when he's done.",
-      "progressLabel": "Progress",
-      "progress": "{covered} of {total} covered",
-      "savedNote": "Saved automatically — come back anytime",
-      "thinking": "Roald is writing…",
       "inputLabel": "Your answer",
-      "placeholder": "Type your answer",
-      "waiting": "Wait for Roald to finish",
-      "hint": "Enter sends. Shift+Enter starts a new line.",
+      "placeholder": "Type your answer.",
+      "placeholderWide": "Type your answer. Enter sends the message. Shift + Enter adds a new line.",
+      "writing": "We’re writing the next question.",
+      "last": "Thank you. That was the last question.",
+      "reading": "We’re reading your website. This takes about a minute.",
       "send": "Send",
-      "errorTitle": "Roald couldn't reply",
-      "errorBody": "Your answer is saved. Try again in a moment.",
+      "sendAgain": "Send again",
+      "unsent": "Your answer didn’t send. It’s still here, so nothing is lost.",
+      "noReply": "We couldn’t write the next question. Your answers are saved.",
+      "notFinished": "Your answers are saved, but we couldn’t finish the interview.",
       "retry": "Try again",
-      "finishTitle": "Roald has what he needs",
-      "finishBody": "Finish the interview and Roald starts working on your proposals.",
-      "finish": "Finish the interview",
-      "finishing": "Finishing…",
-      "finishError": "We couldn't finish the interview. Try again.",
-      "startingSynthesis": "Preparing your proposals…",
-      "synthesisError": "We couldn't start preparing your proposals. Try again.",
-      "retrySynthesis": "Prepare my proposals"
+      "seeAnswers": "See your earlier answers",
+      "answers": "Your earlier answers",
+      "topics": "{covered} of {total} topics done",
+      "topic": "Topic {number} of {total}: {name}",
+      "topicNames": {
+        "mandate": "What you need",
+        "number": "Your numbers",
+        "workflows": "How the work runs",
+        "feasibility_facts": "Your systems",
+        "confirm_pass": "Final check"
+      }
     },
-    "waiting": {
-      "metaTitle": "Preparing your proposals",
-      "label": "Interview done",
-      "labelRound": "Round {round}",
-      "title": "Preparing your proposals",
-      "titleRescope": "Drafting new proposals",
-      "body": "This takes a few minutes. Feel free to close this tab — Roald will email you as soon as your proposals are ready.",
-      "leave": "You don't need to wait here. Close this page if you like: we'll email you when your proposals are ready.",
-      "stepsLabel": "What Roald is doing",
+    "reviewing": {
+      "metaTitle": "We’re reviewing your answers",
+      "title": "Thank you for taking the time\nto answer our questions.",
+      "body": "We’ll review your answers and send you our build proposals within 2 working days.",
       "steps": {
-        "record": "Reading the interview record",
-        "feedback": "Reading what you told Roald",
-        "map": "Mapping how things run today",
-        "candidates": "Finding what could be built",
-        "research": "Checking your systems can connect",
-        "score": "Scoring each idea",
-        "scopes": "Writing the scopes",
-        "price": "Pricing the proposals"
+        "read": "We review your answers and the builds.",
+        "email": "We email you a link to your proposals.",
+        "call": "You book a call with us if you’d like to go ahead."
       },
-      "stepDone": "Done",
-      "stepCurrent": "Working on it",
-      "stepNext": "Next",
-      "ready": "Your proposals are ready.",
-      "seeOptions": "View proposals",
-      "failedTitle": "Roald couldn't finish your proposals",
-      "failedBody": "Something went wrong on our side. Sean has been told and will be in touch. You don't need to do anything.",
-      "contact": "You can also write to {email}.",
-      "bodyRescope": "This takes a few minutes. Feel free to close this tab — Roald will email you as soon as your proposals are ready."
+      "readBack": "Read back your answers",
+      "saved": "Your answers are saved. You can close this page."
     },
-    "options": {
-      "metaTitle": "Build proposals",
-      "label": "Your proposals",
-      "labelRound": "Your proposals, round {round}",
-      "title": "Build Proposals",
-      "intro": "Select a proposal to see its scope. Roald's pick is selected first.",
-      "listLabel": "Proposals",
-      "pick": "Roald's pick",
-      "whyPick": "Why Roald picks it",
-      "originalPrice": "Original price",
-      "launchPrice": "Launch price",
-      "buildPrice": "Build price",
-      "monthlyFee": "Monthly fee",
-      "perMonth": "{amount} a month",
-      "freeThenPerMonth": "Free for {months} months, then {amount}",
-      "monthlyLater": "{amount} a month at first, then {standard} a month.",
-      "firstTwoMonthsFree": "First 2 months free.",
-      "launchOfferInfo": "Launch offer details",
-      "launchNote": "Launch offer: our first customers pay the launch price.",
-      "scopeLabel": "Scope",
-      "chatButton": "Chat about this build",
-      "chatResume": "Resume chat ({count})",
-      "chatMinimize": "Minimize chat",
-      "chatResize": "Drag to resize chat",
-      "chatClose": "Minimize chat",
-      "chattingAbout": "Chatting about {name}",
-      "chatTitle": "Ask Roald",
-      "chatSubtitle": "Ask how {name} works, suggest changes, or tell Roald if you'd like different proposals.",
-      "chatPlaceholder": "Ask about {name}, or tell Roald what you'd like changed…",
-      "chatNonePlaceholder": "Tell Roald what's missing or what you'd rather see…",
-      "chatSend": "Send",
-      "chatThinking": "Roald is writing…",
-      "chatError": "Roald couldn't reply. Try again in a moment.",
-      "noneOption": "None of the above",
-      "noneTitle": "None of these fit?",
-      "noneBody": "Tell Roald what's missing or what you'd rather see — he'll put together a fresh set of proposals. This replaces the current set, and the previous proposals won't stay available afterward.",
-      "regenerate": "Regenerate proposals from this chat",
-      "regenerating": "Drafting new proposals…",
-      "regenerateError": "We couldn't start new proposals. Try again.",
-      "updatingOption": "Updating this proposal…",
-      "updatingAll": "Preparing updated proposals…",
-      "updatingHint": "You can keep reading the other proposals while Roald works.",
-      "regenerateFailedTitle": "Roald couldn't finish the updated proposals",
-      "regenerateFailedBody": "Your current proposals are still available below. Reload the page to check again, or write to {email}.",
-      "regenerateReload": "Reload page",
-      "finalRoundNotice": "This is your final automated revision with Roald — include all key adjustments together.",
+    "joining": {
+      "code": {
+        "title": "Do you have an invite code?",
+        "lead": "A code lets you start the interview straight away.",
+        "label": "Invite code",
+        "wrong": "That code didn’t work. Check the spelling, or continue without a code.",
+        "tooMany": "That’s a lot of tries. Wait an hour, or continue without a code.",
+        "submit": "Start now",
+        "noCode": "No code yet? We’ll email you to arrange a call.",
+        "without": "I don’t have a code"
+      },
+      "interest": {
+        "title": "Thank you for your interest",
+        "lead": "Our team will email you to arrange an introductory call.",
+        "heading": "Tell us a little about you",
+        "optional": "This is optional. It helps us prepare for the call.",
+        "name": "Your name",
+        "phone": "Phone number",
+        "website": "Business website",
+        "save": "Save",
+        "saved": "Saved. Thank you.",
+        "gotCode": "Got a code since?",
+        "enter": "Enter it here"
+      },
+      "business": {
+        "title": "Tell us about your business",
+        "lead": "We read this before we write your questions.",
+        "name": "Business name",
+        "website": "Website",
+        "websitePlaceholder": "yourbusiness.com",
+        "description": "What does your business do?",
+        "descriptionPlaceholder": "One sentence is enough",
+        "noWebsite": "We don’t have a website",
+        "role": "Your role",
+        "chooseRole": "Choose your role",
+        "roles": {
+          "owner": "Owner",
+          "department_head": "Department head",
+          "other": "Other"
+        },
+        "staffCount": "Team size",
+        "chooseSize": "Choose a size",
+        "sizes": {
+          "1-5": "1 to 5",
+          "6-20": "6 to 20",
+          "21-50": "21 to 50",
+          "51-200": "51 to 200",
+          "200+": "More than 200"
+        },
+        "submit": "Prepare my questions",
+        "taken": "This business has already started its interview from another account. Ask your colleague to continue it, or sign in with that account."
+      }
+    },
+    "progress": {
+      "label": "Your progress",
+      "interview": "1. Interview",
+      "waiting": "2. Our review",
+      "proposals": "3. Your proposals"
+    },
+    "preparing": {
+      "title": "We’re preparing\nyour questions.",
+      "lead": "This can take a few minutes. You can close this page, and we’ll email you when they’re ready.",
+      "reading": "Reading your website",
+      "readingAbout": "Reading about your business",
+      "searching": "Looking up your industry",
+      "writing": "Writing your questions",
+      "now": "Working on it",
+      "next": "Next",
+      "done": "Done",
+      "start": "Start the interview",
+      "ready": "Your questions are ready.",
+      "ring": "{done} of 3 steps done"
+    },
+    "proposals": {
+      "metaTitle": "Your proposals",
+      "title": "Three builds for your team",
+      "pick": "Our pick",
+      "problem": "Your problem",
       "whatItDoes": "What it does",
-      "whatItChanges": "Why it's valuable",
-      "checks": "How you'll know it works",
-      "assumes": "Assumes: {assumption}",
-      "connections": "Connects to",
-      "connection": "{system}, through {method} ({planTier})",
-      "noConnections": "Nothing: it works from files you upload.",
-      "delivery": "Delivery",
-      "deliveryDate": "Ready by {date}",
-      "trial": "Trial",
-      "trialDays": "{days}-day trial. {reason}",
-      "files": "Files we'll need",
-      "wontDo": "What it won't do",
-      "choose": "Choose this build",
-      "chooseInstead": "Choose this build instead",
-      "choosing": "Saving…",
-      "chooseError": "We couldn't save your choice. Try again.",
-      "chosenTag": "Your choice",
-      "confirmTitle": "You chose {name}",
-      "confirmBody": "Sean will email you an invoice for the {deposit} deposit. There's nothing to pay here.",
-      "confirmChange": "You can change your choice until the invoice is sent.",
-      "confirmContact": "Questions? Write to {email}.",
-      "locked": "Sean has sent your invoice, so this choice is fixed. Write to {email} to change it.",
-      "notRight": "Not right? Tell Roald",
-      "roundsLeft": "{left, plural, =0 {No free rounds left} one {# free round left} other {# free rounds left}}",
-      "noRoundsTitle": "Want something different?",
-      "noRoundsBody": "You've used both of your automated revisions. To go further, talk to a person: write to {email}.",
-      "titleFewer": "{count, plural, =0 {Nothing new we could build this round} one {One thing we could build} other {# things we could build}}",
-      "keptTag": "Kept from round {round}",
-      "newTag": "New this round",
-      "rescopeIntro": "You kept {kept, plural, =0 {none of your options} one {one option} other {# options}} from round {round}, unchanged and at the same price. {replaced, plural, =0 {} one {Roald found one new option for the rest.} other {Roald found # new options for the rest.}}",
-      "notFoundTitle": "Roald couldn't find a workable build for that request",
-      "fewer": "{count, plural, =0 {So this round has no options. Tell Roald more and he'll look again.} one {So this round has one option, not three.} other {So this round has # options, not three.}}"
-    },
-    "rescope": {
-      "metaTitle": "Tell Roald",
-      "label": "Different options",
-      "title": "Tell Roald what doesn't fit",
-      "intro": "Say what's wrong with these options. Roald will ask one question, then work on new ones.",
-      "roald": "Roald",
-      "you": "You",
-      "wrongLabel": "What doesn't fit?",
-      "wrongPlaceholder": "For example: we don't need help with orders, quotes are the real problem.",
-      "answerLabel": "Your answer",
-      "send": "Send",
-      "sending": "Sending…",
-      "start": "Work on new options",
-      "starting": "Starting…",
-      "error": "Roald couldn't reply. Try again in a moment.",
-      "back": "Back to the options"
+      "price": "Price",
+      "readyToTry": "Ready to try",
+      "connectsTo": "Connects to",
+      "monthlyFee": "Monthly fee",
+      "call": "Your call",
+      "hoursLeft": "{hours, plural, one {hour} other {hours}} left",
+      "minutesLeft": "{minutes, plural, one {minute} other {minutes}} left",
+      "offer": "Prices include 50% off if you book by {deadline}",
+      "offerMore": "None of these quite right? Book the call anyway and we’ll work it out together.",
+      "ended": "Your builds are still here. The 50% off ended at {deadline}.",
+      "endedMore": "Book a call and we’ll talk through whichever one you like.",
+      "book": "Book a call",
+      "bookNow": "Book by {deadline} to keep 50% off. The call itself can be later.",
+      "back": "Back to your proposals",
+      "calendar": "Choose a time",
+      "calendarFailed": "The calendar didn’t load. Reload the page, or write to {email}.",
+      "changeTime": "Change the time",
+      "changeKeeps": "Your 50% off stays saved, whichever time you pick.",
+      "changeMore": "Pick a new time, and we’ll move the call.",
+      "callOn": "Your call is on {day} at {time}.",
+      "callWas": "Your call was on {day} at {time}.",
+      "saved": "Your 50% off is saved.",
+      "callMore": "The video link is in your calendar invitation.",
+      "booked": "Your call is booked.",
+      "bookedAt": "<b>{day}, {time}</b> your time, for {minutes} minutes.",
+      "bookedSteps": {
+        "email": "We’ve emailed you a calendar invitation with the video link.",
+        "call": "On the call, we go through the builds and answer your questions.",
+        "saved": "Your 50% off is saved, because you booked in time."
+      },
+      "seeProposals": "See your proposals"
     }
   },
   "auth": {
@@ -271,36 +224,38 @@
       "email": "Email",
       "password": "Password",
       "passwordHint": "At least 8 characters.",
-      "newPassword": "New password"
+      "newPassword": "New password",
+      "show": "Show",
+      "hide": "Hide",
+      "showPassword": "Show the password",
+      "hidePassword": "Hide the password"
     },
     "signIn": {
       "title": "Sign in",
       "submit": "Sign in",
-      "noAccount": "No account yet?",
-      "forgot": "Forgot your password?",
+      "noAccount": "New here?",
+      "forgot": "Forgot password?",
       "passwordChanged": "Your password has changed. Sign in with the new one.",
-      "waitlistLink": "Join the waitlist"
+      "lead": "Pick up where you left off.",
+      "createAccount": "Create an account"
     },
     "forgot": {
-      "title": "Reset your password",
-      "intro": "Enter your email and we'll send you a link to set a new password.",
+      "title": "Forgot your password?",
+      "intro": "We’ll email you a link to set a new one.",
       "submit": "Send the link",
-      "sent": "If an account uses that address, a link is on its way.",
-      "back": "Back to sign in"
+      "sent": "If an account uses that address, a link is on its way. It works for one hour.",
+      "back": "Back to sign in",
+      "sentTitle": "Check your email",
+      "nothing": "Nothing there?",
+      "again": "Send it again"
     },
     "reset": {
       "title": "Choose a new password",
       "submit": "Save the new password",
-      "invalid": "That link didn't work. It may have expired or been used already.",
-      "requestNew": "Ask for a new link"
-    },
-    "invite": {
-      "title": "Welcome to Roald",
-      "intro": "Set a password for {email}. You'll use it to sign in and come back to your interview.",
-      "submit": "Continue",
-      "invalidTitle": "This invitation doesn't work any more",
-      "invalidBody": "It may have expired, or you may have used it already. If you've set a password, sign in. If not, write to {email} and we'll send you a new one.",
-      "signIn": "Sign in"
+      "invalid": "It may have expired, or you may have used it already. We can send you a new one.",
+      "requestNew": "Send a new link",
+      "lead": "You’ll sign in with this from now on.",
+      "invalidTitle": "That link has stopped working"
     },
     "errors": {
       "required": "Fill this in.",
@@ -308,41 +263,80 @@
       "passwordShort": "Use at least 8 characters.",
       "passwordLong": "Use at most 128 characters.",
       "invalidCredentials": "That email and password don't match.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "website": "Enter a website address, such as yourbusiness.com.",
+      "tooLong": "This is too long.",
+      "choose": "Choose one.",
+      "number": "That number didn’t work. Check it, or send a new one.",
+      "numberGone": "This took too long. Start again with your email and password.",
+      "tooManyNumbers": "We’ve sent a few numbers already. Try again in an hour."
+    },
+    "signUp": {
+      "title": "Create your account",
+      "lead": "You’ll use these to come back at any time.",
+      "emailPlaceholder": "you@company.com",
+      "submit": "Continue",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in"
+    },
+    "confirm": {
+      "title": "Check your email",
+      "lead": "We sent a 6-digit number to {email}.",
+      "label": "The 6-digit number",
+      "digit": "Digit {position}",
+      "submit": "Continue",
+      "nothing": "Nothing there?",
+      "again": "Send a new number",
+      "sent": "We sent you a new number. The old one no longer works."
     }
   },
   "email": {
-    "fallback": "If the button doesn't work, copy this link into your browser:",
-    "invite": {
-      "subject": "Your invitation to Roald",
-      "preview": "Set a password and start your interview.",
-      "heading": "You're invited",
-      "body": "Roald is our AI interviewer. He asks how your business runs, then proposes three things we could build for you. Open this link to set a password and start. It works for 7 days.",
-      "action": "Accept the invitation",
-      "ignore": "If you weren't expecting this, ignore this email."
-    },
     "reset": {
-      "subject": "Reset your Roald password",
-      "preview": "Set a new password for Roald.",
-      "heading": "Reset your password",
-      "body": "Open this link to choose a new password. The link works for one hour.",
+      "heading": "Choose a new password",
+      "body": "Use the button below to choose a new password. It works for one hour.",
       "action": "Choose a new password",
-      "ignore": "If you didn't ask to reset your password, ignore this email. Your password stays the same."
+      "footer": "If you didn’t ask for this, ignore this email. Your password stays the same."
     },
-    "optionsReady": {
-      "subject": "Roald has proposals waiting for you",
-      "preview": "Your proposals from Roald are ready to review.",
-      "heading": "Your proposals are ready",
-      "body": "Roald has prepared your proposals.",
-      "action": "View proposals",
-      "ignore": "You're getting this email because you finished an interview with Roald."
+    "number": {
+      "subject": "{number} is your Agentic Maison number",
+      "heading": "Your 6-digit number",
+      "body": "Type this number on the page you have open. It works for 10 minutes.",
+      "footer": "If you didn’t create an account, ignore this email."
     },
-    "waitlistJoined": {
-      "subject": "You've joined the Roald waitlist",
-      "preview": "We'll contact you soon.",
-      "heading": "You've joined the waitlist",
-      "body": "Thanks for your interest in Roald. We'll contact you soon with next steps.",
-      "ignore": "If you didn't join the waitlist, you can ignore this email."
+    "interest": {
+      "heading": "Thank you for your interest",
+      "body": "Our team will email you to arrange an introductory call.",
+      "more": "If you get an invite code before then, sign in and enter it to start your interview straight away.",
+      "action": "Enter a code",
+      "footer": "You’re getting this email because you created an account with Agentic Maison."
+    },
+    "questions": {
+      "heading": "Your questions are ready",
+      "body": "We’ve read about your business and prepared your interview.",
+      "more": "You can stop at any point and come back on any device.",
+      "action": "Start the interview",
+      "footer": "You’re getting this email because you asked us to prepare an interview."
+    },
+    "code": {
+      "heading": "Your invite code",
+      "body": "Your invite code is {code}. It lets you start your interview straight away.",
+      "account": {
+        "more": "Sign in and enter it. We’ll then prepare your questions.",
+        "action": "Enter the code",
+        "footer": "You’re getting this email because you created an account with Agentic Maison."
+      },
+      "waitlist": {
+        "more": "Create an account with this email address, then enter it.",
+        "action": "Create your account",
+        "footer": "You’re getting this email because you joined our waitlist."
+      }
+    },
+    "proposals": {
+      "heading": "Your three proposals are ready",
+      "body": "We’ve reviewed your answers and chosen three builds for your team, each with a price and a date.",
+      "more": "Book a call by {deadline} and the price is 50% off.",
+      "action": "See your proposals",
+      "footer": "You’re getting this email because you finished an interview with us."
     }
   },
   "errors": {

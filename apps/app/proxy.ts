@@ -8,12 +8,15 @@ import { LOCALE_COOKIE } from "@/lib/locale-cookie";
 // itself.
 export const PUBLIC_PATHS = [
   "/sign-in",
-  "/invite",
+  "/create-account",
+  "/confirm",
   "/forgot-password",
   "/reset-password",
   "/api/auth",
   "/dev/design",
   "/api/jobs/run",
+  // Cal.com, which signs what it sends.
+  "/api/calls",
 ];
 
 const isPublic = (pathname: string) =>

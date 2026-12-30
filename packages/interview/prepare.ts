@@ -9,12 +9,14 @@ import { z } from "zod";
 import {
   type BusinessFacts,
   businessLines,
-  HOW_ROALD_ASKS,
+  HOW_WE_ASK,
   type InterviewLocale,
   LANGUAGE_RULE,
   NO_GUESSED_NUMBERS,
+  NO_WEBSITE_SUMMARY,
   openingBrief,
-  WHAT_ROALD_COVERS,
+  WHAT_WE_COVER,
+  WHO,
 } from "./prompt";
 import type { PreparationStore } from "./types";
 import {
@@ -24,11 +26,9 @@ import {
   type WebsiteSummary,
 } from "./website/read-job";
 
-// The prepare_invite job: what Roald does before an operator sends an
-// invitation. He reads the business's website, searches the web for the
-// business and its industry, then writes a question bank and his opening
-// message. The operator edits both (/ops/invites/[userId]); the interview
-// starts from them.
+// The prepare_invite job, before someone's interview: reads the business's
+// website, searches the web for the business and its industry, then writes a
+// question bank and the opening message. The interview starts from them.
 
 const TOPICS = {
   mandate: "The mandate",
@@ -47,7 +47,7 @@ export const preparationSchema = z.strictObject({
     z.strictObject({
       topic: z.enum(Object.keys(TOPICS) as [Topic, ...Topic[]]),
       question: z.string(),
-      // What the answer tells Roald.
+      // What the answer tells the interviewer.
       why: z.string(),
     })
   ),
@@ -61,17 +61,19 @@ type Written = z.infer<typeof preparationSchema>;
  * Only the website's host: the address as typed may hold a private token.
  */
 export const backgroundSearches = (
-  business: { name: string; websiteHost: string },
+  business: {
+    description: string | null;
+    name: string;
+    websiteHost: string | null;
+  },
   website: WebsiteSummary | null
 ): Pick<SearchRequest, "objective" | "queries">[] => {
+  const about = business.websiteHost ?? business.description ?? "";
   const locationSuffix = website?.locations ? ` (${website.locations})` : "";
   return [
     {
-      objective: `Find background on the business "${business.name}" (${business.websiteHost})${locationSuffix}: what it does, its size, its customers, its branches and recent news.`,
-      queries: [
-        `${business.name} ${business.websiteHost}`,
-        `${business.name} company`,
-      ],
+      objective: `Find background on the business "${business.name}" (${about})${locationSuffix}: what it does, its size, its customers, its branches and recent news.`,
+      queries: [`${business.name} ${about}`, `${business.name} company`],
     },
     ...(website?.industry
       ? [
@@ -98,9 +100,9 @@ export const buildPreparationMessages = (input: {
   {
     role: "system",
     content: [
-      "You are Roald, an operational interviewer for Roald.ai. You interview the owner, a department head, or another team member of a business about how their business actually runs, in a typed chat of 30 to 45 minutes. This is your preparation before you invite them.",
-      `## What you cover\n${WHAT_ROALD_COVERS.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
-      `## How you ask\n${HOW_ROALD_ASKS.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
+      `${WHO} This is your preparation before the interview, which takes 30 to 45 minutes.`,
+      `## What you cover\n${WHAT_WE_COVER.map((item, i) => `${i + 1}. ${item}`).join("\n")}`,
+      `## How you ask\n${HOW_WE_ASK.map((rule) => `- ${rule}`).join("\n")}\n- ${NO_GUESSED_NUMBERS}`,
       [
         "## What to write",
         `opening: your opening message, as the user will read it. ${openingBrief(input.business)} Use only the website and the known facts here, not the search results: they may be about another business. Any "The website doesn't say:" lines in the website summary are only for writing questions — never mention them in opening. Plain text, no headings, no lists, no emoji. ${LANGUAGE_RULE[input.locale]}`,
@@ -114,16 +116,16 @@ export const buildPreparationMessages = (input: {
   {
     role: "user",
     content: [
-      `## Website summary\n${input.websiteSummary ?? "(The website could not be read.)"}`,
+      `## Website summary\n${input.websiteSummary ?? NO_WEBSITE_SUMMARY(input.business)}`,
       `${RESULTS_START}\n${JSON.stringify(input.results.map(({ excerpts, title, url }) => ({ url, title, excerpts })))}`,
     ].join("\n\n"),
   },
 ];
 
-// What the model wrote can't add headings of its own to Roald's prompt.
+// What the model wrote can't add headings of its own to the interviewer's prompt.
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/** The bank as the operator edits it and Roald reads it: plain text. */
+/** The bank as the operator edits it and the interviewer reads it: plain text. */
 export const formatQuestionBank = (questions: Written["questions"]): string =>
   (Object.keys(TOPICS) as Topic[])
     .flatMap((topic) => {
@@ -155,7 +157,11 @@ const searchOrNothing = async (
   }
 };
 
-const payloadSchema = z.object({ userId: z.string() });
+const payloadSchema = z.object({
+  userId: z.string(),
+  /** Sean chose to go on as if the website couldn't be read. */
+  withoutWebsite: z.boolean().optional(),
+});
 
 /** The job handler. `lastAttempt`: mark it failed, so the operator can act. */
 export const runPrepareInvite = async (
@@ -163,7 +169,7 @@ export const runPrepareInvite = async (
   ctx: { signal: AbortSignal; lastAttempt: boolean },
   deps: PrepareDeps
 ): Promise<{ status: string }> => {
-  const { userId } = payloadSchema.parse(payload);
+  const { userId, withoutWebsite } = payloadSchema.parse(payload);
   const target = await deps.store.getPreparing(userId);
   if (!target) {
     return { status: "skipped" };
@@ -171,8 +177,13 @@ export const runPrepareInvite = async (
   const { business, locale } = target;
   const subject = { type: "invite", id: userId };
   try {
-    const website = await summarizeWebsite(business, subject, ctx.signal, deps);
+    // Again on a retry, which starts over.
+    await deps.store.setStep(userId, "reading");
+    const website = withoutWebsite
+      ? null
+      : await summarizeWebsite(business, subject, ctx.signal, deps);
     const websiteSummary = website && formatSummary(website);
+    await deps.store.setStep(userId, "searching");
     const results = (
       await Promise.all(
         backgroundSearches(business, website).map((request) =>
@@ -183,6 +194,7 @@ export const runPrepareInvite = async (
         )
       )
     ).flat();
+    await deps.store.setStep(userId, "writing");
     const { data } = await deps.complete({
       // The longest output any purpose allows.
       purpose: "synthesis",

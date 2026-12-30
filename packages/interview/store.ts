@@ -18,7 +18,6 @@ import type {
 export const PREPARE_INVITE_JOB = "prepare_invite";
 export const SEND_INVITE_JOB = "send_invite";
 export const WEBSITE_READ_JOB = "website_read";
-export const SYNTHESIS_JOB = "synthesis";
 
 /** The longest a single heartbeat may add, in seconds. */
 export const MAX_HEARTBEAT_SECONDS = 30;
@@ -40,7 +39,7 @@ interface InterviewRow {
   started_at: Date;
   status: Interview["status"];
   user_id: string | null;
-  website_host: string;
+  website_host: string | null;
   website_status: Interview["websiteStatus"];
   website_summary: string | null;
 }
@@ -111,16 +110,29 @@ export const withTransaction = async <T>(
 const websiteStatusOf = (summary: string | null): Interview["websiteStatus"] =>
   summary === null ? "unreadable" : "read";
 
-/** Queues Roald's preparation for an invitation. Use the write's transaction. */
-export const enqueuePreparation = (tx: Queryable, userId: string) =>
-  enqueueJob(tx, PREPARE_INVITE_JOB, { userId }, { maxAttempts: 3 });
+/** Queues the preparation of someone's questions. Use the write's transaction. */
+export const enqueuePreparation = (
+  tx: Queryable,
+  userId: string,
+  options: { withoutWebsite?: boolean } = {}
+) =>
+  enqueueJob(
+    tx,
+    PREPARE_INVITE_JOB,
+    { userId, ...options },
+    { maxAttempts: 3 }
+  );
+
+/** The email that says the questions are ready. */
+export const enqueueQuestionsEmail = (tx: Queryable, userId: string) =>
+  enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
 
 export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
   getPreparing: async (userId) => {
     const { rows } = await pool.query<
-      BusinessFacts & { locale: InterviewLocale; websiteHost: string }
+      BusinessFacts & { locale: InterviewLocale; websiteHost: string | null }
     >(
-      `SELECT b.name, b.website, b.website_host AS "websiteHost",
+      `SELECT b.name, b.website, b.description, b.website_host AS "websiteHost",
               b.staff_count AS "staffCount", b.role,
               b.role_other AS "roleOther", b.locale
          FROM invites i JOIN businesses b ON b.owner_user_id = i.user_id
@@ -155,10 +167,18 @@ export const createPgPreparationStore = (pool: Pool): PreparationStore => ({
         return false;
       }
       if (preparation && rows[0].sent_at === null) {
-        await enqueueJob(tx, SEND_INVITE_JOB, { userId }, { maxAttempts: 3 });
+        await enqueueQuestionsEmail(tx, userId);
       }
       return true;
     }),
+
+  setStep: async (userId, step) => {
+    await pool.query(
+      `UPDATE invites SET preparation_step = $2
+        WHERE user_id = $1 AND preparation = 'preparing'`,
+      [userId, step]
+    );
+  },
 });
 
 export const createPgStore = (pool: Pool): InterviewStore => {
@@ -197,7 +217,7 @@ export const createPgStore = (pool: Pool): InterviewStore => {
 
     getBusiness: async (businessId) => {
       const { rows } = await pool.query<BusinessForInterview>(
-        `SELECT id, owner_user_id AS "ownerUserId", name, website,
+        `SELECT id, owner_user_id AS "ownerUserId", name, website, description,
                 website_host AS "websiteHost", staff_count AS "staffCount",
                 role, role_other AS "roleOther"
            FROM businesses WHERE id = $1`,
@@ -245,7 +265,7 @@ export const createPgStore = (pool: Pool): InterviewStore => {
           if (prepared) {
             await tx.query(
               `INSERT INTO interview_messages (interview_id, sequence, role, kind, content)
-               VALUES ($1, 1, 'roald', 'opening', $2)`,
+               VALUES ($1, 1, 'interviewer', 'opening', $2)`,
               [row.id, prepared.opening]
             );
           } else {
@@ -426,9 +446,6 @@ export const createPgStore = (pool: Pool): InterviewStore => {
         if (rowCount !== 1) {
           return false;
         }
-        // The synthesis handler comes with the next task; until then the
-        // job waits in the queue (workers only claim kinds they handle).
-        await enqueueJob(tx, SYNTHESIS_JOB, { interviewId });
         return true;
       }),
   };

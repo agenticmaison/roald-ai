@@ -1,13 +1,9 @@
-// Web search: for synthesis, does a system have a published, documented way
-// to connect, and on which plan; before an invitation, what is public about
-// the business and its industry. One interface, a Parallel
-// implementation (parallel.ts) and a canned fake for dev and tests (fake.ts).
+// Web search: what is public about a business and its industry, for preparing
+// its interview. One interface, a Parallel implementation (parallel.ts) and a
+// canned fake for dev and tests (fake.ts).
 
 /** Why a search was made. Stored on the usage row; never the query text. */
-export type SearchPurpose =
-  | "business_background"
-  | "options_chat"
-  | "system_connection_docs";
+export type SearchPurpose = "business_background";
 
 export interface SearchRequest {
   /** Restrict results to these domains, e.g. a vendor's developer site. */
@@ -18,7 +14,7 @@ export interface SearchRequest {
   purpose: SearchPurpose;
   /** 1 to 3 short keyword queries. */
   queries: string[];
-  /** What the search is for, stored on the usage row (e.g. a synthesis id). */
+  /** What the search is for, stored on the usage row (e.g. a user id). */
   subject?: { type: string; id: string };
 }
 

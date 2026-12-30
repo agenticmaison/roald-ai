@@ -7,13 +7,13 @@
 // Then point the app at it in apps/app/.env.local:
 //   OPENROUTER_API_KEY="sk-or-dev-fake"
 //   OPENROUTER_BASE_URL="http://127.0.0.1:4010/api/v1"
-//   MODEL_INTERVIEW="fakemaker/roald-dev" (and the other MODEL_* purposes)
+//   MODEL_INTERVIEW="fakemaker/dev" (and the other MODEL_* purposes)
 //
 // POST /api/v1/chat/completions, OpenAI-compatible, with SSE streaming and a
 // usage chunk. It echoes the requested model as the served model, so the
 // model layer's served-model check passes. Replies are scripted and
 // deterministic:
-//   - Roald's turns: an opening based on the website summary in the system
+//   - The interviewer's turns: an opening based on the website summary in the system
 //     prompt, then one question per turn, walking the interview in order:
 //     mandate, number, test, workflow, decisions, systems, sweep, playback.
 //     In Traditional Chinese when the latest user message is Chinese or the
@@ -21,10 +21,7 @@
 //   - Structured output (response_format json_schema): JSON generated from
 //     the schema. For the interview record, coverage follows the number of
 //     user answers so far (all five after eight answers).
-//   - Synthesis steps (map, candidates, research, scores, scopes, shrink,
-//     pick) get scripted, valid replies from fake-synthesis.ts, and the
-//     rescoping follow-up gets a scripted question.
-//   - A Roald turn whose latest user message contains "#fail" gets HTTP 500
+//   - An interviewer's turn whose latest user message contains "#fail" gets HTTP 500
 //     the first two times (the model layer retries once), so the chat shows
 //     its error and retry. Structured calls are never failed.
 
@@ -33,16 +30,10 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { RESCOPE_FOLLOW_UP, synthesisReply } from "./fake-synthesis.ts";
 
 const PORT = Number(process.env.FAKE_OPENROUTER_PORT ?? 4010);
 const PROVIDER = "FakeRouter";
 const DELAY_MS = Number(process.env.FAKE_OPENROUTER_DELAY_MS ?? 12);
-// Slows synthesis calls so the waiting page's steps can be watched.
-const SYNTHESIS_DELAY_MS = Number(
-  process.env.FAKE_OPENROUTER_SYNTHESIS_DELAY_MS ?? 0
-);
-
 interface Message {
   content: string;
   role: string;
@@ -88,7 +79,7 @@ const between = (text: string, start: string, end: string): string | null => {
   return text.slice(from + start.length, to === -1 ? undefined : to).trim();
 };
 
-// ---------------------------------------------------------------- Roald's turns
+// ---------------------------------------------------------------- The interviewer's turns
 
 const EN_QUESTIONS = [
   "Thanks. Let me pin a number so I can size things properly. Roughly what is the business's annual revenue? If you'd rather not say, a number you run on, such as orders per week, works too. My guess from the site is a small team, so somewhere under HK$20M?",
@@ -96,8 +87,8 @@ const EN_QUESTIONS = [
   "Let's walk the order workflow. Who starts it when a customer orders, and what gets handed to whom until it's done? My guess: a customer messages sales, sales writes it into a spreadsheet, and the warehouse picks from that.",
   "When sales takes an order, what do they decide at that point, and what information do they decide it on? For example, whether the stock is there, or whether the customer's credit is good.",
   "Which systems does this workflow touch, and which plan or edition are you on? Where does the order data live, and in what form: a spreadsheet, a WhatsApp chat, an accounting system? And how many orders a week come through?",
-  "Before I play it back: is there anything that eats time that we haven't talked about? Quotes, chasing payment, stock counts?",
-  "Here's what I understood. Orders come in by WhatsApp to sales, get typed into a shared spreadsheet, and the warehouse picks from it; the pain is orders lost between the chat and the sheet. You run about the number you gave me. Is that right, or what did I get wrong?",
+  "Before we play it back: is there anything that eats time that we haven't talked about? Quotes, chasing payment, stock counts?",
+  "Here is what we understood. Orders come in by WhatsApp to sales, get typed into a shared spreadsheet, and the warehouse picks from it; the pain is orders lost between the chat and the sheet. You run about the number you gave me. Is that right, or what did we get wrong?",
 ];
 
 const ZH_QUESTIONS = [
@@ -111,9 +102,9 @@ const ZH_QUESTIONS = [
 ];
 
 const EN_DONE =
-  "Thank you, that's everything I need. You can finish the interview now, and I'll start working on your options.";
+  "Thank you, that's everything we need. We'll review your answers and send you three proposals within 2 working days.";
 const ZH_DONE =
-  "多謝你，我需要嘅資料已經齊。你而家可以完成訪談，我會開始準備方案。";
+  "多謝你，我哋需要嘅資料已經齊。我哋會睇你嘅回答，兩個工作天內send方案俾你。";
 
 const FIRST_SENTENCE = /^(.{10,240}?[.!?。])(\s|$)/;
 const CHAT_APPS = /whatsapp|wechat|微信/i;
@@ -127,11 +118,10 @@ const firstSentence = (text: string): string => {
 const LINES = {
   en: {
     known: (site: string) =>
-      `Hello, I'm Roald. From your website, here's what I understood: ${site} Tell me if I've got that wrong. To start: what made you come to Roald, and where do you think the biggest pain or opportunity in the business is?`,
+      `We read your website. Here is what we understood: ${site} Tell us if we've got that wrong. To start: where do you think the biggest pain or opportunity in the business is?`,
     unknown:
-      "Hello, I'm Roald. I couldn't read your website, so I'll ask instead. To start: what made you come to Roald, and where do you think the biggest pain or opportunity in the business is?",
-    mandate:
-      "What made you come to Roald, and where is the biggest pain or opportunity?",
+      "We couldn't read your website, so we'll ask instead. To start: where do you think the biggest pain or opportunity in the business is?",
+    mandate: "Where is the biggest pain or opportunity?",
     recap: (question: string) =>
       `Welcome back. So far we've covered why you came and part of how the business runs. Where we left off: ${question}`,
     questions: EN_QUESTIONS,
@@ -139,10 +129,10 @@ const LINES = {
   },
   zh: {
     known: (site: string) =>
-      `你好，我係 Roald。我睇過你哋網站，理解係：${site} 如果有錯請話我知。咁你今次點解會搵 Roald？你覺得公司最大嘅痛點或者機會喺邊？`,
+      `我哋睇過你哋網站，理解係：${site} 如果有錯請話我哋知。你覺得公司最大嘅痛點或者機會喺邊？`,
     unknown:
-      "你好，我係 Roald。我未能讀到你哋網站，所以會直接問你。你今次點解會搵 Roald？你覺得公司最大嘅痛點或者機會喺邊？",
-    mandate: "你今次點解會搵 Roald？最大嘅痛點或者機會喺邊？",
+      "我哋未能讀到你哋網站，所以會直接問你。你覺得公司最大嘅痛點或者機會喺邊？",
+    mandate: "最大嘅痛點或者機會喺邊？",
     recap: (question: string) =>
       `歡迎返嚟。到目前為止，我哋講咗你嚟嘅原因同部分運作。我上次問到：${question}`,
     questions: ZH_QUESTIONS,
@@ -150,7 +140,7 @@ const LINES = {
   },
 };
 
-const roaldReply = (messages: Message[]): string => {
+const interviewerReply = (messages: Message[]): string => {
   const system = messages.find((m) => m.role === "system")?.content ?? "";
   const userTurns = messages.filter(
     (m) => m.role === "user" && !m.content.startsWith("(The user has")
@@ -168,11 +158,6 @@ const roaldReply = (messages: Message[]): string => {
   );
   const answered = userTurns.length;
 
-  if (system.includes("TASK: rescope_follow_up")) {
-    const wrong = messages.at(-1)?.content ?? "";
-    const said = wrong.slice(wrong.indexOf("What the user says is wrong:"));
-    return CJK.test(said) ? RESCOPE_FOLLOW_UP.zh : RESCOPE_FOLLOW_UP.en;
-  }
   if (system.includes("TASK: opening")) {
     return website ? lines.known(firstSentence(website)) : lines.unknown;
   }
@@ -405,10 +390,6 @@ const structuredReply = (body: Body): string => {
       ? { interview_preparation: preparationFill(messages) }
       : {}),
   };
-  const canned = synthesisReply(format?.name ?? "", messages);
-  if (canned !== undefined) {
-    return JSON.stringify(canned);
-  }
   const fill = fills[format?.name ?? ""] ?? (() => undefined);
   return JSON.stringify(generate(format?.schema ?? {}, [], fill));
 };
@@ -461,16 +442,9 @@ const handle = async (request: IncomingMessage, response: ServerResponse) => {
     }
   }
 
-  const formatName = body.response_format?.json_schema?.name ?? "";
-  if (
-    SYNTHESIS_DELAY_MS > 0 &&
-    (formatName.startsWith("synthesis") || formatName === "scope")
-  ) {
-    await sleep(SYNTHESIS_DELAY_MS);
-  }
   const reply = body.response_format
     ? structuredReply(body)
-    : roaldReply(messages);
+    : interviewerReply(messages);
   const id = `gen-fake-${Date.now()}`;
 
   if (!body.stream) {

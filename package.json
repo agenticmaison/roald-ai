@@ -1,5 +1,5 @@
 {
-  "name": "roald-ai",
+  "name": "agentic-maison-app",
   "private": true,
   "scripts": {
     "build": "turbo build",
@@ -12,7 +12,6 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @repo/database migrate",
     "db:new": "pnpm --filter @repo/database new",
-    "operator:invite": "node packages/ops/scripts/invite-operator.ts",
     "clean": "git clean -xdf node_modules",
     "model:fake": "node packages/model/dev/fake-openrouter.ts"
   },

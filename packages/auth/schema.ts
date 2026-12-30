@@ -1,10 +1,8 @@
-import { locales } from "@repo/internationalization";
 import { z } from "zod";
 import { normaliseWebsite } from "./website";
 
-// What an invitation and the password forms accept. Error messages are keys:
-// under `auth.errors` in the message files for the user's forms, and in the
-// invite form itself for the operator's (English only).
+// What the forms for joining accept. Error messages are keys under
+// `auth.errors` in the message files.
 
 export const STAFF_COUNTS = ["1-5", "6-20", "21-50", "51-200", "200+"] as const;
 export type StaffCount = (typeof STAFF_COUNTS)[number];
@@ -27,45 +25,46 @@ export const passwordField = z
   .min(MIN_PASSWORD, "passwordShort")
   .max(MAX_PASSWORD, "passwordLong");
 
-// A form sends "" for a choice left blank.
-const blankAsNull = (value: unknown) => value || null;
+// A form sends "" for a field left blank.
+const blankAsNull = (value: string) => value || null;
 
-/** The operator's "Invite someone" form. */
-export const inviteSchema = z
+const optional = (max: number) =>
+  z.string().trim().max(max, "tooLong").transform(blankAsNull);
+
+/** "Tell us about your business": a website, or a sentence instead of one. */
+export const joinSchema = z
   .object({
-    email: emailField,
-    /** The person's name. Optional, like team size and role. */
-    name: z.string().trim().max(200, "tooLong"),
     businessName: z.string().trim().min(1, "required").max(200, "tooLong"),
-    website: z
-      .string()
-      .trim()
-      .min(1, "required")
-      .max(2048, "tooLong")
-      .refine((value) => normaliseWebsite(value) !== null, "website"),
-    staffCount: z.preprocess(blankAsNull, z.enum(STAFF_COUNTS).nullable()),
-    role: z.preprocess(blankAsNull, z.enum(ROLES).nullable()),
-    roleOther: z.string().trim().max(100, "tooLong"),
-    /** The language of the email, and of the app when they open it. */
-    locale: z.enum(locales),
+    noWebsite: z.boolean(),
+    website: z.string().trim().max(2048, "tooLong"),
+    description: z.string().trim().max(500, "tooLong"),
+    role: z.enum(ROLES, "choose"),
+    staffCount: z.enum(STAFF_COUNTS, "choose"),
   })
   .superRefine((value, ctx) => {
-    if (value.role === "other" && !value.roleOther) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["roleOther"],
-        message: "required",
-      });
+    const field = value.noWebsite ? "description" : "website";
+    const add = (message: string) =>
+      ctx.addIssue({ code: "custom", path: [field], message });
+    if (!value[field]) {
+      add("required");
+    } else if (!(value.noWebsite || normaliseWebsite(value.website))) {
+      add("website");
     }
   })
-  .transform((value) => ({
+  .transform(({ businessName, noWebsite, ...value }) => ({
     ...value,
-    // Only kept when the role is "other".
-    roleOther: value.role === "other" ? value.roleOther : null,
-    websiteHost: normaliseWebsite(value.website) as string,
+    name: businessName,
+    website: noWebsite ? null : value.website,
+    websiteHost: noWebsite ? null : normaliseWebsite(value.website),
+    description: noWebsite ? value.description : null,
   }));
 
-export type InviteData = z.output<typeof inviteSchema>;
+/** "Tell us a little about you": all optional. */
+export const callDetailsSchema = z.object({
+  name: optional(200),
+  phone: optional(50),
+  website: optional(2048),
+});
 
 /** First error key per field, for the form. */
 export const fieldErrors = (

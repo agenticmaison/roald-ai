@@ -19,8 +19,10 @@ jobs:
     steps:
       - name: Run due jobs
         env:
+          # The repository variable APP_URL says where the app is.
+          APP_URL: ${{ vars.APP_URL || 'https://app.roald.ai' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: >-
           curl --fail-with-body --silent --show-error --max-time 320
           -H "Authorization: Bearer $CRON_SECRET"
-          https://app.roald.ai/api/jobs/run
+          "$APP_URL/api/jobs/run"

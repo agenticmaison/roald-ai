@@ -71,6 +71,7 @@ export const business = (
   id: randomUUID(),
   ownerUserId: "user-a",
   name: "Acme Trading",
+  description: null,
   website: "acme.com.hk",
   websiteHost: "acme.com.hk",
   staffCount: "6-20",
@@ -118,7 +119,7 @@ export const memoryStore = () => {
     isHostTakenByOther: (host, userId) =>
       Promise.resolve(
         [...interviews.values()].some(
-          (i) => i.websiteHost === host && i.userId !== userId
+          (i) => host && i.websiteHost === host && i.userId !== userId
         )
       ),
     getBusiness: (id) => Promise.resolve(businesses.get(id) ?? null),
@@ -292,7 +293,7 @@ export const scriptedModel = (
   const model: ModelPort = {
     stream: (input): ModelStream => {
       calls.push(input);
-      const text = opts.reply ?? "What made you come to Roald?";
+      const text = opts.reply ?? "What made you come to us?";
       const fail = opts.failStream !== undefined;
       async function* run() {
         if (opts.failStream === "start") {

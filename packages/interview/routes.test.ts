@@ -124,11 +124,11 @@ describe("turns", () => {
       deps
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("x-roald-task")).toBe("opening");
-    expect(await response.text()).toBe("What made you come to Roald?");
+    expect(response.headers.get("x-interview-task")).toBe("opening");
+    expect(await response.text()).toBe("What made you come to us?");
     await settle();
     expect(messages.get(interview.id)?.map((m) => [m.role, m.kind])).toEqual([
-      ["roald", "opening"],
+      ["interviewer", "opening"],
     ]);
   });
 
@@ -142,7 +142,7 @@ describe("turns", () => {
     );
     const interview = seed();
     await deps.store.insertMessage(interview.id, {
-      role: "roald",
+      role: "interviewer",
       kind: "opening",
       content: "Why did you come?",
     });
@@ -164,9 +164,9 @@ describe("turns", () => {
       true
     );
     expect(messages.get(interview.id)?.map((m) => m.role)).toEqual([
-      "roald",
+      "interviewer",
       "user",
-      "roald",
+      "interviewer",
     ]);
     expect(events.map((e) => e.kind)).toEqual(["message_sent"]);
     expect(interviews.get(interview.id)?.coverage.mandate).toBe(true);
@@ -203,7 +203,7 @@ describe("turns", () => {
     const failing = setup("user-a", scriptedModel({ failStream: "start" }));
     const interview = failing.seed();
     await failing.store.insertMessage(interview.id, {
-      role: "roald",
+      role: "interviewer",
       kind: "opening",
       content: "Why did you come?",
     });
@@ -219,7 +219,7 @@ describe("turns", () => {
     expect(await response.json()).toEqual({ error: "reply_failed" });
     await failing.settle();
     const stored = failing.messages.get(interview.id) ?? [];
-    expect(stored.map((m) => m.role)).toEqual(["roald", "user"]);
+    expect(stored.map((m) => m.role)).toEqual(["interviewer", "user"]);
     expect(interview.replyingUntil).toBeNull();
 
     // Retry with a working model: replies to the saved message.
@@ -228,13 +228,13 @@ describe("turns", () => {
       post("/api/interview/turn", { interviewId: interview.id }),
       retryDeps
     );
-    expect(retry.headers.get("x-roald-task")).toBe("reply");
+    expect(retry.headers.get("x-interview-task")).toBe("reply");
     await retry.text();
     await failing.settle();
     expect(failing.messages.get(interview.id)?.map((m) => m.role)).toEqual([
-      "roald",
+      "interviewer",
       "user",
-      "roald",
+      "interviewer",
     ]);
   });
 
@@ -259,7 +259,7 @@ describe("turns", () => {
     const { deps, seed, messages, settle } = setup();
     const interview = seed();
     await deps.store.insertMessage(interview.id, {
-      role: "roald",
+      role: "interviewer",
       kind: "opening",
       content: "Why did you come?",
     });
@@ -274,7 +274,7 @@ describe("turns", () => {
       post("/api/interview/turn", { interviewId: interview.id, recap: true }),
       deps
     );
-    expect(later.headers.get("x-roald-task")).toBe("recap");
+    expect(later.headers.get("x-interview-task")).toBe("recap");
     await later.text();
     await settle();
     expect(messages.get(interview.id)?.at(-1)?.kind).toBe("recap");
@@ -303,7 +303,7 @@ describe("closing the interview", () => {
       coverage: coverageOf(record),
     });
     await context.deps.store.insertMessage(interview.id, {
-      role: "roald",
+      role: "interviewer",
       kind: "reply",
       content: "Here's what I understood. Is that right?",
     });

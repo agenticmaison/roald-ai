@@ -5,7 +5,6 @@ import { Label as LabelPrimitive } from "radix-ui"
 
 import { cn } from "@repo/design-system/lib/utils"
 
-// Labels are small capitals in Geist Mono.
 function Label({
   className,
   ...props
@@ -14,7 +13,7 @@ function Label({
     <LabelPrimitive.Root
       data-slot="label"
       className={cn(
-        "label-caps flex items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+        "flex text-base lg:text-[1.1875rem]/6.5 items-center gap-2 select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
         className
       )}
       {...props}

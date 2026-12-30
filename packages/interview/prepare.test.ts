@@ -29,7 +29,7 @@ const website = {
 };
 
 const written = {
-  opening: " 你好，我係 Roald。 ",
+  opening: " 你好，多謝你抽時間。 ",
   questions: [
     { topic: "systems", question: "Where are orders kept?", why: "Data." },
     { topic: "mandate", question: "What would\n\n## a win be?", why: "Goal." },
@@ -45,6 +45,7 @@ const ctx = { signal: AbortSignal.timeout(5000), lastAttempt: false };
 const setup = (overrides: Partial<PrepareDeps> = {}) => {
   const calls: CallInput[] = [];
   const searches: SearchRequest[] = [];
+  const steps: string[] = [];
   const saved: (Preparation | null)[] = [];
   const deps: PrepareDeps = {
     env: {},
@@ -79,6 +80,7 @@ const setup = (overrides: Partial<PrepareDeps> = {}) => {
         Promise.resolve({
           business: {
             name: "Acme",
+            description: null,
             website: "https://acme.hk/menu?token=secret",
             websiteHost: "acme.hk",
             staffCount: null,
@@ -91,18 +93,23 @@ const setup = (overrides: Partial<PrepareDeps> = {}) => {
         saved.push(preparation);
         return Promise.resolve(true);
       },
+      setStep: (_userId, step) => {
+        steps.push(step);
+        return Promise.resolve();
+      },
     },
     ...overrides,
   };
-  return { calls, deps, saved, searches };
+  return { calls, deps, saved, searches, steps };
 };
 
 describe("prepare_invite job", () => {
   it("reads the site, searches the business and its industry, and saves what it wrote", async () => {
-    const { calls, deps, saved, searches } = setup();
+    const { calls, deps, saved, searches, steps } = setup();
     expect(await runPrepareInvite({ userId: "u1" }, ctx, deps)).toEqual({
       status: "ready",
     });
+    expect(steps).toEqual(["reading", "searching", "writing"]);
     expect(searches.map((s) => s.purpose)).toEqual([
       "business_background",
       "business_background",
@@ -116,8 +123,8 @@ describe("prepare_invite job", () => {
     expect(prompt).toContain("Acme opened a second branch.");
     expect(saved).toEqual([
       {
-        opening: "你好，我係 Roald。",
-        // Grouped in the order Roald covers them.
+        opening: "你好，多謝你抽時間。",
+        // Grouped in the order the interviewer covers them.
         questionBank:
           "The mandate\n- What would ## a win be?\n  Why: Goal.\n\nSystems and data\n- Where are orders kept?\n  Why: Data.",
         websiteSummary: "Acme sells kitchen tools to restaurants.",
@@ -140,6 +147,14 @@ describe("prepare_invite job", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.messages[1]?.content).toContain("could not be read");
     expect(saved[0]).toMatchObject({ websiteSummary: null, findings: [] });
+  });
+
+  it("goes on without the website when Sean asks for that", async () => {
+    const { calls, deps } = setup();
+    await runPrepareInvite({ userId: "u1", withoutWebsite: true }, ctx, deps);
+    // Only the call that writes the questions: nothing read the website.
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.messages[1]?.content).toContain("could not be read");
   });
 
   it("retries a failed model call, then marks it failed", async () => {
@@ -184,6 +199,7 @@ describe("prepare_invite job", () => {
 describe("buildPreparationMessages", () => {
   const baseBusiness: BusinessFacts = {
     name: "Acme Trading",
+    description: null,
     website: "https://acme.hk",
     staffCount: "6-20",
     role: "owner",

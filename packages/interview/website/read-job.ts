@@ -7,7 +7,7 @@ import { parseDevAllowHosts } from "./guard";
 
 // The website_read job: reads the business website before the first
 // question and writes a short factual summary, plus what it couldn't tell.
-// If the site can't be read, the interview starts anyway and Roald says so
+// If the site can't be read, the interview starts anyway and the interviewer says so
 // and asks instead. Only for interviews that start without a preparation
 // (../prepare.ts), which reads the website the same way.
 
@@ -46,7 +46,7 @@ export const buildWebsiteReadMessages = (
   },
 ];
 
-/** The summary as Roald reads it in his prompt. */
+/** The summary as the interviewer reads it in the prompt. */
 export const formatSummary = (summary: WebsiteSummary): string =>
   [
     summary.summary,
@@ -79,15 +79,18 @@ export interface WebsiteReadDeps extends WebsiteDeps {
 
 /**
  * Reads the website and summarizes it. Null when it can't be read, which is
- * an answer, not a failure: Roald says so and asks. Throws when the model
+ * an answer, not a failure: the interviewer says so and asks. Throws when the model
  * call fails.
  */
 export const summarizeWebsite = async (
-  business: { name: string; website: string },
+  business: { name: string; website: string | null },
   subject: { type: string; id: string },
   signal: AbortSignal,
   deps: WebsiteDeps
 ): Promise<WebsiteSummary | null> => {
+  if (!business.website) {
+    return null;
+  }
   const env = deps.env ?? process.env;
   let website: WebsiteText;
   try {

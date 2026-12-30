@@ -1,20 +1,27 @@
 {
   "common": {
-    "wordmark": "ROALD",
-    "tagline": "告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。",
-    "themeToggle": "切換深淺色模式",
+    "wordmark": "Agentic Maison",
     "language": {
       "label": "語言",
       "en": "EN",
       "enName": "English",
       "zhHant": "繁",
       "zhHantName": "繁體中文"
+    },
+    "brand": "Agentic Maison",
+    "menu": "選單",
+    "theme": {
+      "label": "外觀",
+      "light": "淺色",
+      "dark": "深色",
+      "toLight": "切換至淺色模式",
+      "toDark": "切換至深色模式"
     }
   },
   "web": {
     "meta": {
-      "title": "按你業務運作方式打造的軟件",
-      "description": "為香港的老闆和部門主管而設。告訴 Roald 你的業務如何運作，他會提出三個我們可以為你打造的方案。立即加入候補名單。"
+      "title": "配合你業務運作的工具",
+      "description": "告訴我們你的業務如何運作，我們會為你的團隊提出三個項目。"
     },
     "nav": {
       "label": "本頁內容",
@@ -23,326 +30,313 @@
       "signIn": "登入"
     },
     "hero": {
-      "title": "按你業務運作方式打造的軟件",
-      "intro": "為香港的老闆和部門主管而設。我們的 AI 訪談員 <roald>Roald</roald> 會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。你揀一個。"
+      "title": "配合你業務運作的工具",
+      "intro": "告訴我們你的業務如何運作，我們會為你的團隊提出三個項目，每個都有價格和日期。",
+      "join": "建立帳戶"
     },
     "steps": {
-      "title": "由訪談到正式運作",
+      "title": "流程",
       "interview": {
         "title": "訪談",
-        "body": "Roald 透過文字對話了解你的業務如何運作，約 30 至 45 分鐘。"
-      },
-      "options": {
-        "title": "三個方案",
-        "body": "他會提出三個我們可以為你打造的方案。"
-      },
-      "deposit": {
-        "title": "揀選並付訂金",
-        "body": "揀選你想要的方案，並支付訂金。"
-      },
-      "files": {
-        "title": "上載樣本檔案",
-        "body": "把系統要處理的檔案樣本傳給我們。"
+        "body": "回答關於你業務運作的問題。你可以隨時停下，之後再繼續。"
       },
       "review": {
-        "title": "審視",
-        "body": "我們會在 3 個工作天內審視你的選擇和檔案。"
+        "title": "我們審閱",
+        "body": "我們會在 2 個工作天內看過你的回答。"
       },
-      "balance": {
-        "title": "支付餘款",
-        "body": "支付餘款，我們便開始製作。"
+      "proposals": {
+        "title": "你的方案",
+        "body": "你會收到為你的團隊準備的三個項目，每個都有價格和日期。"
       },
-      "build": {
-        "title": "可以試用",
-        "body": "4 星期內交付，供你試用。"
-      },
-      "trial": {
-        "title": "7 日試用",
-        "body": "按雙方以書面議定的檢查項目試用 7 日。"
-      },
-      "live": {
-        "title": "正式運作",
-        "body": "在你的業務中正式運作，每月收取月費以維持運作。"
+      "call": {
+        "title": "通話",
+        "body": "預約通話，我們逐一介紹各個項目，並回答你的問題。"
       }
-    },
-    "waitlist": {
-      "label": "電郵地址",
-      "placeholder": "你的電郵地址？",
-      "submit": "加入候補名單",
-      "pending": "提交中…",
-      "privacy": "你的電郵只會用於就 Roald 聯絡你。",
-      "invalid": "請輸入有效的電郵地址。",
-      "error": "出現問題。請再試一次，或直接電郵給我們。",
-      "joinedTitle": "你已加入候補名單。",
-      "joinedBody": "我們很快會聯絡你。",
-      "detailsTitle": "讓我們更了解你的業務",
-      "detailsBody": "全部選填。提供多一點資料有助我們為接下來的交流做好準備。",
-      "name": "你的姓名",
-      "phone": "電話號碼",
-      "website": "業務網站",
-      "websiteHint": "例如 example.com.hk",
-      "save": "儲存資料",
-      "saving": "儲存中…",
-      "savedBody": "多謝，我們已儲存你的資料。我們很快會聯絡你。",
-      "backHome": "返回首頁"
     },
     "contact": {
       "title": "與真人聯絡",
-      "body": "付訂金前有問題？請電郵給我們，會由真人（不是 Roald）回覆。"
+      "body": "想先問問題？請寄電子郵件給我們，會由真人回覆。"
     }
   },
   "app": {
     "meta": {
-      "title": "Roald",
-      "description": "你與 Roald 的訪談。"
+      "title": "Agentic Maison",
+      "description": "你在 Agentic Maison 的訪談和方案。"
     },
     "home": {
-      "title": "你的業務",
-      "business": "業務",
-      "start": "開始訪談",
-      "startNote": "Roald 會先閱讀你的網站。訪談需時 30 至 45 分鐘，你可以隨時停下，之後用任何裝置繼續。",
       "signOut": "登出",
-      "starting": "開始中…",
       "startError": "未能開始訪談，請再試一次。",
-      "continue": "繼續訪談",
-      "continueNote": "Roald 會從你上次停下的地方繼續。",
-      "seeProgress": "查看 Roald 的進度",
-      "completeNote": "訪談已完成，Roald 正在準備你的方案。",
       "takenTitle": "這間公司已經做過訪談",
       "takenBody": "每間公司有一次免費訪談，{host} 的訪談已由另一個帳戶開始。如果是你，請用那個帳戶登入。如果是公司裡的其他人，請他繼續。"
     },
     "interview": {
       "metaTitle": "訪談",
-      "title": "訪談",
-      "roald": "Roald",
-      "you": "你",
-      "readingTitle": "Roald 正在閱讀你的網站。",
-      "readingBody": "大約需要一分鐘，讀完便會開始訪談。",
-      "progressLabel": "進度",
-      "progress": "已完成 {covered} / {total}",
-      "savedNote": "自動儲存，隨時可回來繼續",
-      "thinking": "Roald 正在回覆…",
       "inputLabel": "你的回答",
-      "placeholder": "輸入你的回答",
-      "waiting": "請等 Roald 回覆完",
-      "hint": "按 Enter 傳送，Shift+Enter 換行。",
+      "placeholder": "輸入你的回答。",
+      "placeholderWide": "輸入你的回答。按 Enter 傳送，按 Shift + Enter 換行。",
+      "writing": "我們正在寫下一個問題。",
+      "last": "謝謝你。這是最後一個問題。",
+      "reading": "我們正在閱讀你的網站，大約需要一分鐘。",
       "send": "傳送",
-      "errorTitle": "Roald 未能回覆",
-      "errorBody": "你的回答已儲存，請稍後再試。",
+      "sendAgain": "再傳送一次",
+      "unsent": "回答未能傳送。內容還在這裡，沒有遺失。",
+      "noReply": "我們未能寫出下一個問題。你的回答已儲存。",
+      "notFinished": "你的回答已儲存，但未能完成訪談。",
       "retry": "再試一次",
-      "finishTitle": "Roald 已取得所需資料",
-      "finishBody": "完成訪談後，Roald 便會開始準備你的方案。",
-      "finish": "完成訪談",
-      "finishing": "完成中…",
-      "finishError": "未能完成訪談，請再試一次。",
-      "startingSynthesis": "正在為你整理方案…",
-      "synthesisError": "未能開始整理方案，請再試一次。",
-      "retrySynthesis": "整理我的方案"
+      "seeAnswers": "查看之前的回答",
+      "answers": "你之前的回答",
+      "topics": "已完成 {total} 個主題中的 {covered} 個",
+      "topic": "主題 {number}／{total}：{name}",
+      "topicNames": {
+        "mandate": "你的需要",
+        "number": "你的數字",
+        "workflows": "工作怎樣進行",
+        "feasibility_facts": "你用的系統",
+        "confirm_pass": "最後確認"
+      }
     },
-    "waiting": {
-      "metaTitle": "正在準備你的方案",
-      "label": "訪談已完成",
-      "labelRound": "第 {round} 輪",
-      "title": "正在準備你的方案",
-      "titleRescope": "正在撰寫新方案",
-      "body": "這可能需要幾分鐘。你可以先關閉這個分頁，方案準備好後 Roald 會立即電郵通知你。",
-      "leave": "你不用留在這頁。可以先關閉：方案準備好後，我們會電郵通知你。",
-      "stepsLabel": "Roald 正在做甚麼",
+    "reviewing": {
+      "metaTitle": "我們正在審閱你的回答",
+      "title": "感謝你抽時間回答我們的問題。",
+      "body": "我們會審閱你的回答，並在 2 個工作天內把方案發送給你。",
       "steps": {
-        "record": "閱讀訪談紀錄",
-        "feedback": "閱讀你告訴 Roald 的意見",
-        "map": "整理現時的運作流程",
-        "candidates": "找出可以建立的項目",
-        "research": "查核你的系統能否連接",
-        "score": "為每個構思評分",
-        "scopes": "撰寫項目範圍",
-        "price": "計算方案價格"
+        "read": "我們審閱你的回答和各個方案。",
+        "email": "我們用電子郵件把方案的連結寄給你。",
+        "call": "如果想繼續，就跟我們預約通話。"
       },
-      "stepDone": "完成",
-      "stepCurrent": "進行中",
-      "stepNext": "稍後",
-      "ready": "你的方案已準備好。",
-      "seeOptions": "查看你的方案",
-      "failedTitle": "Roald 未能完成你的方案",
-      "failedBody": "我們這邊出了問題。Sean 已收到通知，會再聯絡你。你不需要做任何事。",
-      "contact": "你亦可以電郵至 {email}。",
-      "bodyRescope": "這可能需要幾分鐘。你可以先關閉這個分頁，方案準備好後 Roald 會立即電郵通知你。"
+      "readBack": "重看你的回答",
+      "saved": "你的回答已儲存，可以關閉這個頁面。"
     },
-    "options": {
+    "joining": {
+      "code": {
+        "title": "你有邀請碼嗎？",
+        "lead": "有邀請碼就可以馬上開始訪談。",
+        "label": "邀請碼",
+        "wrong": "邀請碼不正確。請檢查一下，或者不用邀請碼繼續。",
+        "tooMany": "你已經試了很多次。請等一小時，或者不用邀請碼繼續。",
+        "submit": "馬上開始",
+        "noCode": "還沒有邀請碼？我們會寄電子郵件給你，安排通話。",
+        "without": "我沒有邀請碼"
+      },
+      "interest": {
+        "title": "感謝你的興趣",
+        "lead": "我們的團隊會寄電子郵件給你，安排一次初步通話。",
+        "heading": "簡單介紹一下你自己",
+        "optional": "可以不填。這些資料有助我們準備通話。",
+        "name": "你的姓名",
+        "phone": "電話號碼",
+        "website": "公司網站",
+        "save": "儲存",
+        "saved": "已儲存，謝謝。",
+        "gotCode": "已經有邀請碼？",
+        "enter": "在這裡輸入"
+      },
+      "business": {
+        "title": "介紹一下你的業務",
+        "lead": "我們會先看這些資料，再準備問題。",
+        "name": "公司名稱",
+        "website": "網站",
+        "websitePlaceholder": "yourbusiness.com",
+        "description": "你的公司做什麼？",
+        "descriptionPlaceholder": "一句話就夠",
+        "noWebsite": "我們沒有網站",
+        "role": "你的職位",
+        "chooseRole": "選擇職位",
+        "roles": {
+          "owner": "老闆",
+          "department_head": "部門主管",
+          "other": "其他"
+        },
+        "staffCount": "團隊人數",
+        "chooseSize": "選擇人數",
+        "sizes": {
+          "1-5": "1 至 5 人",
+          "6-20": "6 至 20 人",
+          "21-50": "21 至 50 人",
+          "51-200": "51 至 200 人",
+          "200+": "超過 200 人"
+        },
+        "submit": "準備我的問題",
+        "taken": "這間公司已經用另一個帳戶開始了訪談。請同事繼續，或者用那個帳戶登入。"
+      }
+    },
+    "progress": {
+      "label": "你的進度",
+      "interview": "1. 訪談",
+      "waiting": "2. 我們審閱",
+      "proposals": "3. 你的方案"
+    },
+    "preparing": {
+      "title": "我們正在準備你的問題。",
+      "lead": "可能需要幾分鐘。你可以關閉這一頁，準備好後我們會用電子郵件通知你。",
+      "reading": "閱讀你的網站",
+      "readingAbout": "了解你的業務",
+      "searching": "了解你的行業",
+      "writing": "撰寫你的問題",
+      "now": "進行中",
+      "next": "下一步",
+      "done": "完成",
+      "start": "開始訪談",
+      "ready": "你的問題已準備好。",
+      "ring": "已完成 3 步中的 {done} 步"
+    },
+    "proposals": {
       "metaTitle": "你的方案",
-      "label": "你的方案",
-      "labelRound": "你的方案（第 {round} 輪）",
-      "title": "方案選項",
-      "intro": "選擇一個方案以查看其範圍。頁面打開時已選取 Roald 的推薦。",
-      "listLabel": "方案",
-      "pick": "Roald 推薦",
-      "whyPick": "Roald 推薦的原因",
-      "originalPrice": "原價",
-      "launchPrice": "推出價",
-      "buildPrice": "建立費用",
+      "title": "為你的團隊準備的三個項目",
+      "pick": "我們的推薦",
+      "problem": "你的問題",
+      "whatItDoes": "它做什麼",
+      "price": "價格",
+      "readyToTry": "可以試用",
+      "connectsTo": "連接",
       "monthlyFee": "月費",
-      "perMonth": "每月 {amount}",
-      "freeThenPerMonth": "首 {months} 個月免費，之後 {amount}",
-      "monthlyLater": "首段期間每月 {amount}，之後每月 {standard}。",
-      "firstTwoMonthsFree": "首兩個月免費。",
-      "launchOfferInfo": "推出優惠詳情",
-      "launchNote": "推出優惠：首批客戶以推出價付款。",
-      "scopeLabel": "項目範圍",
-      "chatButton": "討論這個方案",
-      "chatResume": "繼續對話（{count}）",
-      "chatMinimize": "收起對話",
-      "chatResize": "拖曳以調整對話視窗大小",
-      "chatClose": "收起對話",
-      "chattingAbout": "正在討論：{name}",
-      "chatTitle": "問 Roald",
-      "chatSubtitle": "想了解「{name}」如何運作、調整內容，或想看其他方案，都可以直接告訴 Roald。",
-      "chatPlaceholder": "問有關「{name}」的問題，或告訴 Roald 你想調整的地方…",
-      "chatNonePlaceholder": "告訴 Roald 缺少了甚麼，或你想看到怎樣的方案…",
-      "chatSend": "傳送",
-      "chatThinking": "Roald 正在回覆…",
-      "chatError": "Roald 未能回覆，請稍後再試。",
-      "noneOption": "以上皆不合適",
-      "noneTitle": "這些方案都不合適？",
-      "noneBody": "告訴 Roald 缺少了甚麼，或你更希望解決哪個問題，他會為你重新整理一組方案。新方案會取代現有方案，原有的方案之後不會再保留。",
-      "regenerate": "根據這段對話重新整理方案",
-      "regenerating": "正在開始準備新方案…",
-      "regenerateError": "未能重新整理方案，請再試一次。",
-      "updatingOption": "正在更新這個方案…",
-      "updatingAll": "正在準備新方案…",
-      "updatingHint": "Roald 處理期間，你可以繼續查看其他方案。",
-      "regenerateFailedTitle": "Roald 未能完成更新方案",
-      "regenerateFailedBody": "你現有的方案仍然保留在下方。請重新整理頁面再試，或電郵至 {email}。",
-      "regenerateReload": "重新整理頁面",
-      "finalRoundNotice": "這是你與 Roald 最後一次自動調整方案的機會，請一併列出所有主要改動。",
-      "whatItDoes": "功能",
-      "whatItChanges": "為甚麼有價值",
-      "checks": "如何知道它有效",
-      "assumes": "假設：{assumption}",
-      "connections": "連接系統",
-      "connection": "{system}，經 {method}（{planTier}）",
-      "noConnections": "不需要：使用你上載的檔案運作。",
-      "delivery": "交付",
-      "deliveryDate": "{date} 前完成",
-      "trial": "試用",
-      "trialDays": "試用 {days} 日。{reason}",
-      "files": "我們需要的檔案",
-      "wontDo": "不包括的事項",
-      "choose": "選擇這個項目",
-      "chooseInstead": "改為選擇這個項目",
-      "choosing": "儲存中…",
-      "chooseError": "未能儲存你的選擇，請再試一次。",
-      "chosenTag": "你的選擇",
-      "confirmTitle": "你選擇了 {name}",
-      "confirmBody": "Sean 會電郵發票給你，收取 {deposit} 訂金。你不需要在這裡付款。",
-      "confirmChange": "發票寄出前，你可以更改選擇。",
-      "confirmContact": "有疑問？請電郵至 {email}。",
-      "locked": "Sean 已寄出發票，選擇已確定。如要更改，請電郵至 {email}。",
-      "notRight": "不合適？告訴 Roald",
-      "roundsLeft": "{left, plural, =0 {已沒有免費輪次} other {尚餘 # 次免費輪次}}",
-      "noRoundsTitle": "想要不同的方案？",
-      "noRoundsBody": "你已用完兩次自動調整機會。如需進一步調整，請與我們的同事聯絡：電郵至 {email}。",
-      "titleFewer": "{count, plural, =0 {這一輪沒有可以建立的新項目} other {# 個我們可以建立的項目}}",
-      "keptTag": "保留自第 {round} 輪",
-      "newTag": "本輪新方案",
-      "rescopeIntro": "你保留了第 {round} 輪的 {kept} 個方案，內容和價格不變。{replaced, plural, =0 {} other {Roald 為其餘部分找到 # 個新方案。}}",
-      "notFoundTitle": "Roald 未能為這個要求找到可行的項目",
-      "fewer": "{count, plural, =0 {所以這一輪沒有方案。告訴 Roald 更多資料，他會再找。} other {所以這一輪只有 # 個方案，而不是三個。}}"
-    },
-    "rescope": {
-      "metaTitle": "告訴 Roald",
-      "label": "不同的方案",
-      "title": "告訴 Roald 哪裡不合適",
-      "intro": "說說這些方案哪裡不合適。Roald 會問一條問題，然後準備新方案。",
-      "roald": "Roald",
-      "you": "你",
-      "wrongLabel": "哪裡不合適？",
-      "wrongPlaceholder": "例如：我們接單沒問題，真正的問題是報價。",
-      "answerLabel": "你的回答",
-      "send": "傳送",
-      "sending": "傳送中…",
-      "start": "準備新方案",
-      "starting": "開始中…",
-      "error": "Roald 未能回覆，請稍後再試。",
-      "back": "返回方案"
+      "call": "你的通話",
+      "hoursLeft": "小時後結束",
+      "minutesLeft": "分鐘後結束",
+      "offer": "在{deadline}前預約，價格已是半價",
+      "offerMore": "都不太適合？照樣預約通話，我們一起想辦法。",
+      "ended": "你的項目仍然在這裡。半價優惠已於{deadline}結束。",
+      "endedMore": "預約通話，我們一起談談你喜歡的那一個。",
+      "book": "預約通話",
+      "bookNow": "在{deadline}前預約，即可保留半價。通話本身可以遲一點。",
+      "back": "返回你的方案",
+      "calendar": "選擇時間",
+      "calendarFailed": "未能載入日曆。請重新載入頁面，或寄電子郵件至 {email}。",
+      "changeTime": "更改時間",
+      "changeKeeps": "無論你選哪個時間，半價優惠都會保留。",
+      "changeMore": "選一個新時間，我們就會更改通話。",
+      "callOn": "你的通話在{day}{time}。",
+      "callWas": "你的通話已在{day}{time}進行。",
+      "saved": "半價優惠已為你保留。",
+      "callMore": "通話連結在你的日曆邀請內。",
+      "booked": "已預約通話。",
+      "bookedAt": "<b>{day} {time}</b>（你的時間），為時 {minutes} 分鐘。",
+      "bookedSteps": {
+        "email": "我們已把日曆邀請寄到你的電子郵件信箱，裡面有通話連結。",
+        "call": "通話時，我們會逐一介紹各個項目，並回答你的問題。",
+        "saved": "你在限時內預約，所以半價優惠已為你保留。"
+      },
+      "seeProposals": "查看你的方案"
     }
   },
   "auth": {
     "fields": {
-      "email": "電郵",
+      "email": "電子郵件",
       "password": "密碼",
-      "passwordHint": "最少 8 個字元。",
-      "newPassword": "新密碼"
+      "passwordHint": "至少 8 個字元。",
+      "newPassword": "新密碼",
+      "show": "顯示",
+      "hide": "隱藏",
+      "showPassword": "顯示密碼",
+      "hidePassword": "隱藏密碼"
     },
     "signIn": {
       "title": "登入",
       "submit": "登入",
-      "noAccount": "未有帳戶？",
+      "noAccount": "第一次來？",
       "forgot": "忘記密碼？",
       "passwordChanged": "密碼已更改，請用新密碼登入。",
-      "waitlistLink": "加入候補名單"
+      "lead": "從上次停下的地方繼續。",
+      "createAccount": "建立帳戶"
     },
     "forgot": {
-      "title": "重設密碼",
-      "intro": "輸入你的電郵，我們會寄出設定新密碼的連結。",
+      "title": "忘記密碼？",
+      "intro": "我們會用電子郵件寄一個連結給你，讓你設定新密碼。",
       "submit": "寄出連結",
-      "sent": "如有帳戶使用該地址，連結已寄出。",
-      "back": "返回登入"
+      "sent": "如果這個電子郵件地址有帳戶，連結正在寄出。連結在一小時內有效。",
+      "back": "返回登入",
+      "sentTitle": "請查看電子郵件",
+      "nothing": "收不到？",
+      "again": "再寄一次"
     },
     "reset": {
       "title": "設定新密碼",
       "submit": "儲存新密碼",
-      "invalid": "連結無效，可能已過期或已被使用。",
-      "requestNew": "索取新連結"
-    },
-    "invite": {
-      "title": "歡迎使用 Roald",
-      "intro": "為 {email} 設定密碼。之後你可以用它登入，繼續你的訪談。",
-      "submit": "繼續",
-      "invalidTitle": "此邀請已失效",
-      "invalidBody": "邀請可能已過期，或你已經使用過。如你已設定密碼，請直接登入；如未設定，請電郵至 {email}，我們會再寄一個給你。",
-      "signIn": "登入"
+      "invalid": "連結可能已過期，或者你已經用過。我們可以再寄一個給你。",
+      "requestNew": "寄一個新連結",
+      "lead": "以後請用這個密碼登入。",
+      "invalidTitle": "這個連結已失效"
     },
     "errors": {
       "required": "請填寫此欄。",
-      "email": "請輸入有效的電郵地址。",
-      "passwordShort": "最少使用 8 個字元。",
+      "email": "請輸入有效的電子郵件地址。",
+      "passwordShort": "至少使用 8 個字元。",
       "passwordLong": "最多使用 128 個字元。",
-      "invalidCredentials": "電郵與密碼不符。",
-      "generic": "出現問題，請再試一次。"
+      "invalidCredentials": "電子郵件與密碼不符。",
+      "generic": "出現問題，請再試一次。",
+      "website": "請輸入網址，例如 yourbusiness.com。",
+      "tooLong": "內容太長。",
+      "choose": "請選擇一項。",
+      "number": "驗證碼不正確。請檢查一下，或者再寄一個。",
+      "numberGone": "等候時間太長了。請重新輸入電子郵件和密碼。",
+      "tooManyNumbers": "我們已經寄出幾個驗證碼了。請一小時後再試。"
+    },
+    "signUp": {
+      "title": "建立帳戶",
+      "lead": "之後你可以隨時用它們登入。",
+      "emailPlaceholder": "you@company.com",
+      "submit": "繼續",
+      "haveAccount": "已有帳戶？",
+      "signIn": "登入"
+    },
+    "confirm": {
+      "title": "請查看電子郵件",
+      "lead": "我們已把 6 位數驗證碼寄到 {email}。",
+      "label": "6 位數驗證碼",
+      "digit": "第 {position} 位",
+      "submit": "繼續",
+      "nothing": "收不到？",
+      "again": "再寄一個新的驗證碼",
+      "sent": "新的驗證碼已寄出，舊的已失效。"
     }
   },
   "email": {
-    "fallback": "如按鈕無法使用，請將此連結複製到瀏覽器：",
-    "invite": {
-      "subject": "Roald 邀請你參加訪談",
-      "preview": "設定密碼，開始你的訪談。",
-      "heading": "誠邀你使用 Roald",
-      "body": "Roald 是我們的 AI 訪談員。他會了解你的業務如何運作，然後提出三個我們可以為你打造的方案。打開此連結設定密碼，即可開始。連結 7 日內有效。",
-      "action": "接受邀請",
-      "ignore": "如你沒有預期收到此電郵，請忽略。"
-    },
     "reset": {
-      "subject": "重設你的 Roald 密碼",
-      "preview": "為 Roald 設定新密碼。",
-      "heading": "重設密碼",
-      "body": "打開此連結以設定新密碼。連結一小時內有效。",
+      "heading": "設定新密碼",
+      "body": "請按以下按鈕設定新密碼。一小時內有效。",
       "action": "設定新密碼",
-      "ignore": "如你沒有要求重設密碼，請忽略此電郵，你的密碼不會改變。"
+      "footer": "如果你沒有要求更改密碼，請忽略此郵件，你的密碼不會改變。"
     },
-    "optionsReady": {
-      "subject": "Roald 已為你準備好方案",
-      "preview": "Roald 為你準備的方案已可以查閱。",
-      "heading": "你的方案已準備好",
-      "body": "Roald 已為你準備好方案。",
-      "action": "查看方案",
-      "ignore": "你收到此電郵，是因為你完成了 Roald 的訪談。"
+    "number": {
+      "subject": "{number} 是你的 Agentic Maison 驗證碼",
+      "heading": "你的 6 位數驗證碼",
+      "body": "請在你打開的頁面輸入這個驗證碼。10 分鐘內有效。",
+      "footer": "如果你沒有建立帳戶，請忽略此郵件。"
     },
-    "waitlistJoined": {
-      "subject": "你已加入 Roald 候補名單",
-      "preview": "我們很快會聯絡你。",
-      "heading": "你已加入候補名單",
-      "body": "感謝你對 Roald 的興趣。我們很快會聯絡你並交代下一步。",
-      "ignore": "如你沒有加入候補名單，請忽略此電郵。"
+    "interest": {
+      "heading": "感謝你的興趣",
+      "body": "我們的團隊會寄電子郵件給你，安排一次初步通話。",
+      "more": "如果在此之前收到邀請碼，登入後輸入就可以馬上開始訪談。",
+      "action": "輸入邀請碼",
+      "footer": "你收到此郵件，是因為你在 Agentic Maison 建立了帳戶。"
+    },
+    "questions": {
+      "heading": "你的問題已準備好",
+      "body": "我們已經了解過你的業務，並準備好訪談。",
+      "more": "你可以隨時停下，之後用任何裝置繼續。",
+      "action": "開始訪談",
+      "footer": "你收到此郵件，是因為你請我們準備訪談。"
+    },
+    "code": {
+      "heading": "你的邀請碼",
+      "body": "你的邀請碼是 {code}，輸入後就可以馬上開始訪談。",
+      "account": {
+        "more": "登入後輸入邀請碼，我們就會開始準備你的問題。",
+        "action": "輸入邀請碼",
+        "footer": "你收到此郵件，是因為你在 Agentic Maison 建立了帳戶。"
+      },
+      "waitlist": {
+        "more": "用這個電子郵件地址建立帳戶，然後輸入邀請碼。",
+        "action": "建立帳戶",
+        "footer": "你收到此郵件，是因為你加入了我們的候補名單。"
+      }
+    },
+    "proposals": {
+      "heading": "你的三個方案已準備好",
+      "body": "我們已看過你的回答，並為你的團隊選出三個項目，每個都有價格和日期。",
+      "more": "在{deadline}前預約通話，即享半價。",
+      "action": "查看你的方案",
+      "footer": "你收到此郵件，是因為你完成了我們的訪談。"
     }
   },
   "errors": {

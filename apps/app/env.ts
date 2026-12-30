@@ -5,8 +5,8 @@ import { keys as jobs } from "@repo/jobs/keys";
 import { keys as model } from "@repo/model/keys";
 import { keys as core } from "@repo/next-config/keys";
 import { keys as ops } from "@repo/ops/keys";
+import { keys as proposals } from "@repo/proposals/keys";
 import { keys as search } from "@repo/search/keys";
-import { keys as synthesis } from "@repo/synthesis/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 
 // A missing or malformed value stops the app at startup (engineering conventions).
@@ -20,7 +20,7 @@ export const env = createEnv({
     jobs(),
     model(),
     search(),
-    synthesis(),
+    proposals(),
     ops(),
   ],
   server: {},

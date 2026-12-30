@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// The interview record: what Roald keeps from the interview for synthesis
-// and the reviewer. The user sees none of it except through the confirm pass.
+// The interview record: what the interviewer keeps from the interview for
+// Sean's proposals. The user sees none of it except through the confirm pass.
 // It is rewritten after every user turn by an `interview_record` model call
 // with this schema in strict mode, so every field is required (null or an
 // empty list when unknown) and no other field is allowed. Nothing in it is a
@@ -105,7 +105,7 @@ export const interviewRecordSchema = z.strictObject({
     number: z.boolean(),
     workflows: z.boolean(),
     feasibility_facts: z.boolean(),
-    // True only once the user has confirmed Roald's playback.
+    // True only once the user has confirmed the interviewer's playback.
     confirm_pass: z.boolean(),
   }),
   // Stage 1 counts interviews with a need that depends on WhatsApp or WeChat.
@@ -158,7 +158,7 @@ export type Decision = InterviewRecord["decisions"][number];
 type WorkflowFact = readonly [keyof Workflow, string];
 
 /**
- * Load-bearing facts every recorded workflow needs, with the words Roald sees
+ * Load-bearing facts every recorded workflow needs, with the words the interviewer sees
  * for them. Obvious or premature fields (`what_done_looks_like`,
  * `who_would_use_a_build`, `channel`) stay in the schema so the note-taker can
  * capture them when stated or implied, without blocking completion.
@@ -209,7 +209,7 @@ const isMissing = (
 /**
  * What is missing for the workflows (including decisions) or the feasibility
  * facts; empty when every load-bearing fact is covered. The prompt and the end
- * conditions both read this, so Roald knows exactly what still blocks the
+ * conditions both read this, so the interviewer knows exactly what still blocks the
  * Finish button.
  */
 export const missingFacts = (

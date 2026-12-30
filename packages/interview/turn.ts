@@ -26,22 +26,22 @@ import type {
   MessageKind,
 } from "./types";
 
-// One of Roald's turns, from the user's message to the stored reply.
+// One of the interviewer's turns, from the user's message to the stored reply.
 //
 // 1. Take the interview's reply lock, so only one reply is written at a time.
 // 2. Save the user's message first (idempotent on the browser's message id).
-// 3. Stream Roald's reply to the browser while reading it to the end, even if
+// 3. Stream the interviewer's reply to the browser while reading it to the end, even if
 //    the browser goes away, and save it whole when the stream ends. A call
 //    that fails part way saves nothing; the user's message stays and the
 //    browser offers a retry, which writes the reply once.
 // 4. In the background, rewrite the interview record from the transcript.
 //    Near the end of the interview the reply waits for that rewrite, because
-//    what Roald says next (confirm, or "you can finish") depends on it.
+//    what the interviewer says next (confirm, or "you can finish") depends on it.
 
 /** How long a reply may hold the lock before it expires on its own. */
 export const REPLY_LOCK_MS = 3 * 60_000;
 
-/** A return after this long gets a recap from Roald. */
+/** A return after this long gets a recap from the interviewer. */
 export const RECAP_GAP_MS = 30 * 60_000;
 
 export const MAX_MESSAGE_CHARS = 8000;
@@ -102,6 +102,7 @@ const businessFacts = async (
     ? {
         name: business.name,
         website: business.website,
+        description: business.description,
         staffCount: business.staffCount,
         role: business.role,
         roleOther: business.roleOther,
@@ -109,7 +110,7 @@ const businessFacts = async (
     : null;
 };
 
-/** Decides what Roald writes now, saving the user's message if there is one. */
+/** Decides what the interviewer writes now, saving the user's message if there is one. */
 const planTurn = async (
   interview: Interview,
   request: TurnRequest,
@@ -137,7 +138,7 @@ const planTurn = async (
       clientMessageId: request.clientMessageId ?? null,
     });
     if (!saved) {
-      // Already stored and already answered (the last message is Roald's).
+      // Already stored and already answered (the last message is the interviewer's).
       return { refusal: "nothing_to_do" };
     }
     await store.addEvent(interview.id, "message_sent");
@@ -189,7 +190,7 @@ export const isRecordCurrent = (
 /**
  * The record a reply is written from. The update for the user's new message
  * runs alongside the reply so the chat never waits for it, except once only
- * the confirm pass is left: then Roald may be about to say the user can
+ * the confirm pass is left: then the interviewer may be about to say the user can
  * finish, which is true only if the update is saved.
  */
 const recordForReply = async (
@@ -211,7 +212,7 @@ const recordForReply = async (
 };
 
 /**
- * Starts one of Roald's turns for an interview the caller has already
+ * Starts one of the interviewer's turns for an interview the caller has already
  * checked belongs to the signed-in user.
  */
 export const startTurn = async (
@@ -288,7 +289,7 @@ export const startTurn = async (
     }
   };
 
-  // The response starts with Roald's first words, so a call that fails
+  // The response starts with the interviewer's first words, so a call that fails
   // before any arrive is answered with a plain error status instead of a
   // stream that breaks before its first byte (which browsers may resend).
   let markStarted: (started: boolean) => void = () => undefined;
@@ -311,7 +312,7 @@ export const startTurn = async (
         throw new Error("Empty reply");
       }
       await deps.store.insertMessage(interview.id, {
-        role: "roald",
+        role: "interviewer",
         kind: KIND[task],
         content: reply,
         modelUsageId: result.usageId,

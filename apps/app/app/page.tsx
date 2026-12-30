@@ -1,16 +1,13 @@
 import { getBusinessForOwner } from "@repo/auth/businesses";
 import { requireSession } from "@repo/auth/session";
 import { DisplayHeading } from "@repo/design-system/components/display-heading";
-import { Button } from "@repo/design-system/components/ui/button";
-import { interviewStore } from "@repo/interview/server";
+import { interviewStore, joiningStore } from "@repo/interview/server";
 import { currentOperator } from "@repo/ops/access";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { signOut } from "@/app/actions/auth";
-import { StartInterviewForm } from "@/app/start-interview-form";
+import { Preparing } from "@/app/preparing";
 import { Page } from "@/components/page";
 
 // Signed-in pages are always rendered fresh (engineering conventions).
@@ -21,57 +18,51 @@ export const generateMetadata = async (): Promise<Metadata> => {
   return createMetadata({ title: t("title"), description: t("description") });
 };
 
+// Sends people to where they are. The only page of its own is the wait for
+// the first questions.
 const Home = async () => {
   const session = await requireSession();
-  const business = await getBusinessForOwner(session.user.id);
-  // An operator has no interview of their own to show here.
-  if (!business && (await currentOperator())) {
-    redirect("/ops");
+  const userId = session.user.id;
+  const [business, interview] = await Promise.all([
+    getBusinessForOwner(userId),
+    interviewStore().getInterviewForUser(userId),
+  ]);
+  if (interview) {
+    // It goes on to the proposals once they are sent.
+    redirect(
+      interview.status === "complete" ? "/interview/done" : "/interview"
+    );
   }
-  const t = await getTranslations("app.home");
-  const store = interviewStore();
-  const interview = await store.getInterviewForUser(session.user.id);
-  const taken =
-    !interview && business
-      ? await store.isHostTakenByOther(business.websiteHost, session.user.id)
-      : false;
-
+  if (!business) {
+    // An operator has no interview of their own to show here.
+    redirect(
+      (await currentOperator())
+        ? "/ops"
+        : `/${await joiningStore().step(userId)}`
+    );
+  }
+  if (await interviewStore().isHostTakenByOther(business.websiteHost, userId)) {
+    const t = await getTranslations("app.home");
+    return (
+      <Page className="gap-6 pt-7 pb-16 lg:pt-11" column="text" invert>
+        <DisplayHeading>{t("takenTitle")}</DisplayHeading>
+        <p>{t("takenBody", { host: business.websiteHost ?? "" })}</p>
+      </Page>
+    );
+  }
+  // A failed preparation is ours to fix, so they still see it as under way.
+  const preparation = await joiningStore().preparation(userId);
   return (
-    <Page className="gap-10 pt-6 pb-16" column="text">
-      <div className="flex flex-col gap-3">
-        <p className="label-caps">{t("business")}</p>
-        <DisplayHeading>{business?.name ?? t("title")}</DisplayHeading>
-      </div>
-      {interview ? (
-        <div className="flex flex-col gap-3">
-          <Button asChild className="self-start" size="lg">
-            <Link
-              href={
-                interview.status === "complete"
-                  ? "/interview/done"
-                  : "/interview"
-              }
-            >
-              {interview.status === "complete"
-                ? t("seeProgress")
-                : t("continue")}
-            </Link>
-          </Button>
-          <p className="text-muted-foreground">
-            {interview.status === "complete"
-              ? t("completeNote")
-              : t("continueNote")}
-          </p>
-        </div>
-      ) : (
-        <StartInterviewForm host={business?.websiteHost ?? ""} taken={taken} />
-      )}
-      <form action={signOut}>
-        <Button type="submit" variant="outline">
-          {t("signOut")}
-        </Button>
-      </form>
-    </Page>
+    <main className="swap-mode flex-1">
+      <Preparing
+        hasWebsite={business.websiteHost !== null}
+        step={
+          preparation && preparation.status !== "ready"
+            ? preparation.step
+            : null
+        }
+      />
+    </main>
   );
 };
 

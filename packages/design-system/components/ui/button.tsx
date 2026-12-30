@@ -4,37 +4,25 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@repo/design-system/lib/utils"
 
-// Marquee buttons: square, ink, never the accent. The primary (default) button
-// is 48px tall; every other control is at least 44px.
+// Brass with black text, square, no icons inside. `lg` is the one action a page
+// is for; everything else is 48px tall.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap border border-transparent text-base font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-accent [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-bold text-base tracking-[-0.01em] transition-colors duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/85",
-        // Destructive actions don't rely on red (the accent is red-orange):
-        // an ink outline, a plain verb, and a confirm step in the caller.
-        destructive:
-          "border-foreground bg-transparent text-foreground hover:bg-foreground hover:text-background",
+        default:
+          "bg-primary text-primary-foreground hover:bg-[color-mix(in_srgb,var(--primary)_86%,#fff)]",
         outline:
-          "border-input bg-background text-foreground hover:border-foreground hover:bg-muted",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/70",
+          "text-foreground shadow-[inset_0_0_0_2px_var(--input)] hover:bg-primary hover:text-primary-foreground",
         ghost: "text-foreground hover:bg-muted",
-        link: "h-auto px-0 text-foreground underline decoration-1 underline-offset-4 hover:decoration-2",
       },
       size: {
-        default: "h-11 px-5",
-        lg: "h-12 px-6",
+        default: "h-12 px-6",
+        lg: "h-14.5 px-6 text-[1.1875rem] lg:h-16 lg:px-9 lg:text-[1.25rem]",
         icon: "size-11",
-        "icon-lg": "size-12",
       },
     },
-    compoundVariants: [
-      // The primary button is 48px by default.
-      { variant: "default", size: "default", className: "h-12 px-6" },
-      { variant: "link", size: ["default", "lg"], className: "h-auto px-0" },
-    ],
     defaultVariants: {
       variant: "default",
       size: "default",

@@ -1,6 +1,5 @@
 import "./styles.css";
-import { DesignSystemProvider } from "@repo/design-system";
-import { fonts } from "@repo/design-system/lib/fonts";
+import { fonts } from "@repo/design-system/public-site/fonts";
 import { isLocale, locales } from "@repo/internationalization";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -28,9 +27,7 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
   return (
     <html className={fonts} lang={locale}>
       <body>
-        <NextIntlClientProvider>
-          <DesignSystemProvider>{children}</DesignSystemProvider>
-        </NextIntlClientProvider>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>
   );

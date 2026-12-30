@@ -7,40 +7,28 @@ import { type StartState, startInterview } from "@/app/actions/interview";
 
 const initial: StartState = { status: "idle" };
 
-interface StartInterviewFormProperties {
-  readonly host: string;
-  readonly taken: boolean;
-}
-
-// The home page's "Start the interview" button. When another account has
-// already used this business's free interview, it says so instead.
-export const StartInterviewForm = ({
-  host,
-  taken,
-}: StartInterviewFormProperties) => {
-  const t = useTranslations("app.home");
+// "Start the interview". The page itself says so when another account has
+// already used this business's free interview; `taken` here means it happened
+// since the page was drawn.
+export const StartInterviewForm = () => {
+  const t = useTranslations("app");
   const [state, action, pending] = useActionState(startInterview, initial);
 
-  if (taken || state.status === "taken") {
-    return (
-      <div className="flex flex-col gap-2 border border-foreground p-4">
-        <p className="font-medium">{t("takenTitle")}</p>
-        <p className="text-muted-foreground">{t("takenBody", { host })}</p>
-      </div>
-    );
-  }
-
   return (
-    <form action={action} className="flex flex-col gap-3">
-      <Button className="self-start" disabled={pending} size="lg" type="submit">
-        {pending ? t("starting") : t("start")}
+    <form
+      action={action}
+      className="mt-7 flex flex-col-reverse gap-3 lg:flex-row lg:items-center lg:gap-8"
+    >
+      <Button disabled={pending} size="lg" type="submit">
+        {t("preparing.start")}
       </Button>
-      <p className="text-muted-foreground">{t("startNote")}</p>
-      {state.status === "error" ? (
-        <p className="text-foreground" role="alert">
-          {t("startError")}
+      {state.status === "idle" ? (
+        <p aria-live="polite">{t("preparing.ready")}</p>
+      ) : (
+        <p className="text-destructive" role="alert">
+          {t(state.status === "taken" ? "home.takenTitle" : "home.startError")}
         </p>
-      ) : null}
+      )}
     </form>
   );
 };

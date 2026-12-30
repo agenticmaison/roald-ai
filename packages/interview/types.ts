@@ -18,7 +18,7 @@ export interface Interview {
   lastActiveAt: Date;
   locale: InterviewLocale;
   needsWhatsappOrWechat: boolean;
-  /** Written and edited before the invitation. Null without a preparation. */
+  /** Written and edited before the interview. Null without a preparation. */
   questionBank: string | null;
   record: InterviewRecord | null;
   recordThroughSequence: number;
@@ -27,12 +27,12 @@ export interface Interview {
   startedAt: Date;
   status: InterviewStatus;
   userId: string | null;
-  websiteHost: string;
+  websiteHost: string | null;
   websiteStatus: WebsiteStatus;
   websiteSummary: string | null;
 }
 
-export type MessageRole = "roald" | "user";
+export type MessageRole = "interviewer" | "user";
 export type MessageKind = "opening" | "reply" | "recap" | "answer";
 
 export interface InterviewMessage {
@@ -55,7 +55,7 @@ export type EventKind =
 export interface BusinessForInterview extends BusinessFacts {
   id: string;
   ownerUserId: string;
-  websiteHost: string;
+  websiteHost: string | null;
 }
 
 export type StartResult =
@@ -68,7 +68,7 @@ export interface Finding {
   url: string;
 }
 
-/** What Roald writes before an invitation goes out. */
+/** What we write before the interview. */
 export interface Preparation {
   findings: Finding[];
   opening: string;
@@ -76,10 +76,13 @@ export interface Preparation {
   websiteSummary: string | null;
 }
 
+/** What the preparation is doing, in order. */
+export type PreparationStep = "reading" | "searching" | "writing";
+
 export interface PreparationStore {
   /** The business to prepare for, or null when there is nothing to prepare. */
   getPreparing(userId: string): Promise<{
-    business: BusinessFacts & { websiteHost: string };
+    business: BusinessFacts & { websiteHost: string | null };
     locale: InterviewLocale;
   } | null>;
   /** Null: preparing failed. Ignored unless it is still being prepared. */
@@ -87,6 +90,8 @@ export interface PreparationStore {
     userId: string,
     preparation: Preparation | null
   ): Promise<boolean>;
+  /** Shown to the customer while they wait. */
+  setStep(userId: string, step: PreparationStep): Promise<void>;
 }
 
 /** Everything the interview needs from the database. */
@@ -100,12 +105,12 @@ export interface InterviewStore {
    */
   claimRecap(interviewId: string, gapMs: number): Promise<boolean>;
   /**
-   * Takes the reply lock. False when Roald is already writing a reply for
+   * Takes the reply lock. False when the interviewer is already writing a reply for
    * this interview (another tab, a double submit).
    */
   claimReply(interviewId: string, holdMs: number): Promise<boolean>;
   /**
-   * Marks the interview complete and enqueues synthesis, in one transaction.
+   * Marks the interview complete.
    * False when the record is no longer the version the caller checked, a
    * reply is being written, or the latest answer isn't in the record yet.
    */
@@ -125,7 +130,10 @@ export interface InterviewStore {
     }
   ): Promise<InterviewMessage | null>;
   /** True when another account already holds this host's free interview. */
-  isHostTakenByOther(websiteHost: string, userId: string): Promise<boolean>;
+  isHostTakenByOther(
+    websiteHost: string | null,
+    userId: string
+  ): Promise<boolean>;
   listMessages(interviewId: string): Promise<InterviewMessage[]>;
   releaseReply(interviewId: string): Promise<void>;
   /**
@@ -144,7 +152,7 @@ export interface InterviewStore {
     summary: string | null
   ): Promise<boolean>;
   /**
-   * Starts from what was prepared for the invitation (the opening message is
+   * Starts from what was prepared for them (the opening message is
    * already there), or else enqueues the website read.
    */
   startInterview(

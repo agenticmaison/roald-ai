@@ -120,7 +120,7 @@ const turnSchema = z.object({
   recap: z.boolean().optional(),
 });
 
-/** POST /api/interview/turn: streams Roald's next turn as plain text. */
+/** POST /api/interview/turn: streams the interviewer's next turn as plain text. */
 export const handleTurn = async (
   request: Request,
   deps: RouteDeps
@@ -148,7 +148,7 @@ export const handleTurn = async (
       ...NO_STORE,
       "Content-Type": "text/plain; charset=utf-8",
       "X-Accel-Buffering": "no",
-      "X-Roald-Task": outcome.task,
+      "X-Interview-Task": outcome.task,
     },
   });
 };
@@ -223,11 +223,11 @@ export const handleEvent = async (
  * conditions are covered, read again from the record. The store refuses
  * when the record has changed since, or while a message is still being
  * answered or isn't in the record yet. Marks
- * it complete and enqueues synthesis.
+ * it complete.
  */
 export const handleComplete = async (
   request: Request,
-  deps: Pick<RouteDeps, "userId" | "store"> & { afterComplete?: () => void }
+  deps: Pick<RouteDeps, "userId" | "store">
 ): Promise<Response> => {
   const body = z
     .object({ interviewId: z.string() })
@@ -250,6 +250,5 @@ export const handleComplete = async (
     return json({ error: "not_in_progress" }, 409);
   }
   await deps.store.addEvent(interview.id, "completed");
-  deps.afterComplete?.();
   return json({ ok: true });
 };
