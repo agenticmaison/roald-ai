@@ -47,7 +47,8 @@ describe("sendResetEmail with RESEND_TOKEN", () => {
 
   it("sends the email in the user's locale through Resend", async () => {
     vi.stubEnv("RESEND_TOKEN", "re_test_token");
-    vi.stubEnv("RESEND_FROM", "hello@example.com");
+    vi.stubEnv("RESEND_FROM", "hello@mail.example.com");
+    vi.stubEnv("CONTACT_EMAIL", "person@example.com");
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ id: "email_1" }), {
         status: 200,
@@ -60,10 +61,14 @@ describe("sendResetEmail with RESEND_TOKEN", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(String(init.body)) as {
+      from: string;
       html: string;
+      reply_to: string;
       subject: string;
       to: string;
     };
+    expect(body.from).toBe("Agentic Maison <hello@mail.example.com>");
+    expect(body.reply_to).toBe("person@example.com");
     expect(body.subject).toBe("設定新密碼");
     expect(body.to).toBe("owner@example.com");
     expect(body.html).toContain('lang="zh-Hant"');
