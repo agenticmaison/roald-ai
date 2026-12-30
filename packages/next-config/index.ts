@@ -15,7 +15,7 @@ export const config: NextConfig = {
 export const noStoreHeaders: NextConfig["headers"] = async () => [
   {
     source:
-      "/((?!_next/static|_next/image|favicon.ico|icon.png|apple-icon.png).*)",
+      "/((?!_next/static|_next/image|favicon.ico|icon.png|icon.svg|apple-icon.png).*)",
     headers: [{ key: "Cache-Control", value: "private, no-store" }],
   },
 ];
