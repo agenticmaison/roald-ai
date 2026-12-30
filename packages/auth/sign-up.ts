@@ -1,6 +1,7 @@
 import "server-only";
 import { getPool } from "@repo/database";
 import { takeAttempt } from "@repo/database/attempts";
+import { sendNumberEmail } from "@repo/email/send";
 import {
   hashPassword,
   symmetricDecrypt,
@@ -10,6 +11,7 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { keys } from "./keys";
 import { closeLinks } from "./links";
+import { localeFromHeaders } from "./locale";
 import { auth } from "./server";
 
 // Creating an account: an email and a password, then the 6-digit number we
@@ -64,9 +66,14 @@ const sendNumber = async (email: string): Promise<boolean> => {
     (!ip || (await takeAttempt(getPool(), "email_number_ip", ip))) &&
     (await takeAttempt(getPool(), "email_number", email));
   if (allowed) {
-    await auth.api.sendVerificationOTP({
+    // Not Better Auth's own sending, which hides an email that failed.
+    const number = await auth.api.createVerificationOTP({
       body: { email, type: "sign-in" },
-      headers: requestHeaders,
+    });
+    await sendNumberEmail({
+      locale: localeFromHeaders(requestHeaders),
+      number,
+      to: email,
     });
   }
   return allowed;

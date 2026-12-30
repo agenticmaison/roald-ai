@@ -30,4 +30,10 @@ export const sendOps = async (
   ...action: Parameters<typeof callOps>
 ): Promise<number> => (await callOps(...action)).status;
 
+/** Why an email didn't go out, when the server knows. */
+export const emailProblem = (text: string, data: unknown): string => {
+  const reason = (data as { reason?: unknown } | null)?.reason;
+  return typeof reason === "string" ? `${text} ${reason}` : text;
+};
+
 export const TRY_AGAIN = "That didn’t work. Try again.";
