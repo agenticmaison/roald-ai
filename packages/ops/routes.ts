@@ -1,4 +1,5 @@
 import { fieldErrors } from "@repo/auth/schema";
+import { EmailError } from "@repo/email/error";
 import type { CodeEmailInput } from "@repo/email/send";
 import { formatCode } from "@repo/interview/joining";
 import { errorFields, log } from "@repo/log";
@@ -125,6 +126,16 @@ export const handleSaveProposals = async (
   return saved ? json(saved) : json({ error: "conflict" }, 409);
 };
 
+/** Tells Sean why the email didn't go. */
+const emailFailed = (error: unknown): Response =>
+  json(
+    {
+      error: "email_failed",
+      reason: error instanceof EmailError ? error.message : undefined,
+    },
+    502
+  );
+
 /**
  * POST /api/ops/proposals/send: "Send now". The customer gets the email and
  * can open the proposals. A failed email is a 502 and leaves them unsent.
@@ -150,7 +161,7 @@ export const handleSendProposals = async (
       interview_id: interviewId,
       ...errorFields(error),
     });
-    return json({ error: "email_failed" }, 502);
+    return emailFailed(error);
   }
   if (outcome !== "sent") {
     return outcome === "not_found"
@@ -302,7 +313,7 @@ export const handleEmailCode = async (
       subject_user_id: id,
       ...errorFields(error),
     });
-    return json({ error: "email_failed" }, 502);
+    return emailFailed(error);
   }
   await deps.store.markCodeSent(id);
   deps.log(operator, "code_email", { subject_user_id: id });

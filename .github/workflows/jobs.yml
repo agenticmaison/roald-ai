@@ -20,7 +20,7 @@ jobs:
       - name: Run due jobs
         env:
           # The repository variable APP_URL says where the app is.
-          APP_URL: ${{ vars.APP_URL || 'https://app.roald.ai' }}
+          APP_URL: ${{ vars.APP_URL || 'https://app.agenticmaison.com' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: >-
           curl --fail-with-body --silent --show-error --max-time 320

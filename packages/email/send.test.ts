@@ -74,6 +74,25 @@ describe("sendResetEmail with RESEND_TOKEN", () => {
     expect(body.html).toContain('lang="zh-Hant"');
     expect(body.html).toContain(input.url.replace("&", "&amp;"));
   });
+
+  it("keeps Resend's reason when it refuses", async () => {
+    vi.stubEnv("RESEND_TOKEN", "re_test_token");
+    vi.stubEnv("RESEND_FROM", "hello@mail.example.com");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          message: "The mail.example.com domain is not verified.",
+          name: "validation_error",
+          statusCode: 403,
+        },
+        { status: 403 }
+      )
+    );
+    await expect(sendResetEmail(input)).rejects.toMatchObject({
+      code: "validation_error",
+      message: "Resend says: The mail.example.com domain is not verified.",
+    });
+  });
 });
 
 describe("sendProposalsEmail", () => {

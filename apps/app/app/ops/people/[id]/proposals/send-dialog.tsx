@@ -9,7 +9,7 @@ import {
 import { useRouter } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { FormMessage } from "@/components/form-field";
-import { sendOps, TRY_AGAIN } from "@/lib/ops-fetch";
+import { callOps, emailProblem, TRY_AGAIN } from "@/lib/ops-fetch";
 import { PANEL, PANEL_TITLE } from "./icon-dialog";
 
 const PROBLEMS: Record<number, string> = {
@@ -49,7 +49,7 @@ export const SendDialog = ({
       );
       return;
     }
-    const status = await sendOps("/api/ops/proposals/send", {
+    const { data, status } = await callOps("/api/ops/proposals/send", {
       interviewId,
       version: version(),
     });
@@ -58,7 +58,7 @@ export const SendDialog = ({
       return;
     }
     setBusy(false);
-    setProblem(PROBLEMS[status] ?? TRY_AGAIN);
+    setProblem(emailProblem(PROBLEMS[status] ?? TRY_AGAIN, data));
   };
 
   return (

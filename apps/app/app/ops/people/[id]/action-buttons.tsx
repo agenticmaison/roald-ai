@@ -4,7 +4,7 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormMessage } from "@/components/form-field";
-import { sendOps, TRY_AGAIN } from "@/lib/ops-fetch";
+import { callOps, emailProblem, TRY_AGAIN } from "@/lib/ops-fetch";
 
 interface Action {
   readonly body: Record<string, boolean | string>;
@@ -31,12 +31,12 @@ export const ActionButtons = ({
   const run = async ({ body, path }: Action) => {
     setBusy(true);
     setProblem(null);
-    const status = await sendOps(`/api/ops/people/${path}`, body);
+    const { data, status } = await callOps(`/api/ops/people/${path}`, body);
     setBusy(false);
     if (status === 200) {
       router.refresh();
     } else {
-      setProblem(PROBLEMS[status] ?? TRY_AGAIN);
+      setProblem(emailProblem(PROBLEMS[status] ?? TRY_AGAIN, data));
     }
   };
 
