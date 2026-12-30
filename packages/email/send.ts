@@ -30,7 +30,7 @@ const deliver = async ({
   subject,
   to,
 }: Delivery): Promise<void> => {
-  const { RESEND_FROM, RESEND_TOKEN } = keys();
+  const { CONTACT_EMAIL, RESEND_FROM, RESEND_TOKEN } = keys();
   if (!RESEND_TOKEN) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("RESEND_TOKEN is not set: cannot send email.");
@@ -42,7 +42,13 @@ const deliver = async ({
     throw new Error("RESEND_FROM is not set: cannot send email.");
   }
   const { error } = await new Resend(RESEND_TOKEN).emails.send(
-    { from: RESEND_FROM, to, subject, html: await html() },
+    {
+      from: `Agentic Maison <${RESEND_FROM}>`,
+      html: await html(),
+      replyTo: CONTACT_EMAIL,
+      subject,
+      to,
+    },
     idempotencyKey ? { idempotencyKey } : undefined
   );
   if (error) {
