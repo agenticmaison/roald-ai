@@ -1,11 +1,13 @@
 import "./styles.css";
-import { fonts } from "@repo/design-system/public-site/fonts";
-import { isLocale, locales } from "@repo/internationalization";
+import { fonts } from "@repo/design-system/lib/fonts";
+import { cn } from "@repo/design-system/lib/utils";
+import { isLocale, loadMessages, locales } from "@repo/internationalization";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
+import { MOTION_INIT_SCRIPT } from "@/lib/house/init-script";
 
 interface RootLayoutProperties {
   readonly children: ReactNode;
@@ -23,11 +25,21 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
     notFound();
   }
   setRequestLocale(locale);
+  // Only what the page's own controls say: the rest stays on the server.
+  const { common, web } = await loadMessages(locale);
+  const messages = { common, web: { nav: web.nav, signUp: web.signUp } };
 
   return (
-    <html className={fonts} lang={locale}>
+    // The script below changes the class before React starts.
+    <html className={cn(fonts, "dark")} lang={locale} suppressHydrationWarning>
+      <head>
+        {/* biome-ignore lint/security/noDangerouslySetInnerHtml: static inline script, so nothing is drawn twice */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_INIT_SCRIPT }} />
+      </head>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={messages}>
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

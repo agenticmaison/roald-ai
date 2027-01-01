@@ -20,42 +20,126 @@
   },
   "web": {
     "meta": {
-      "title": "Software built around how your business runs",
-      "description": "Tell us how your business runs, and we’ll propose three builds for your team."
+      "title": "AI agents built around your business",
+      "description": "Tell us how your team works. We send you three builds that would help, and we make the one you choose."
     },
     "nav": {
-      "label": "On this page",
-      "steps": "How it works",
-      "contact": "Contact",
+      "top": "Agentic Maison, top of the page",
       "signIn": "Sign in"
     },
     "hero": {
-      "title": "Software built around how your business runs",
-      "intro": "Tell us how your business runs, and we’ll propose three builds for your team, each with a price and a date.",
-      "join": "Create your account"
+      "title": "AI agents built around your business",
+      "lead": "Tell us how your team works. We send you three builds that would help, and we make the one you choose."
     },
-    "steps": {
-      "title": "How it works",
-      "interview": {
-        "title": "Interview",
-        "body": "Answer questions about how your business runs. You can stop at any point and come back."
+    "signUp": {
+      "email": "Work email",
+      "submit": "Get started",
+      "note": "Invite-only. No code? Sign up and we’ll email you to arrange a call.",
+      "error": "Enter your email address, like name@company.com."
+    },
+    "clients": {
+      "title": "We’ve worked with"
+    },
+    "examples": {
+      "title": "Three examples of what we build",
+      "label": "Example builds",
+      "example": "Example",
+      "assistant": "Assistant:",
+      "person": "Person:",
+      "sales": {
+        "title": "Sales assistant",
+        "body": "Tells each salesperson who to contact today, and writes the message for them.",
+        "short": "Who to contact today, with the message written",
+        "alt": "A brass robot stands in a round stone room with its arms out, facing five chat windows, one for each salesperson."
       },
-      "review": {
-        "title": "Our review",
-        "body": "We go through your answers within 2 working days."
+      "quote": {
+        "title": "Quote assistant",
+        "body": "Turns a pile of requests into finished quotations that your team only has to check.",
+        "short": "Requests turned into quotations to check",
+        "alt": "A brass robot takes a request from a tall pile and writes a quotation on a large sheet. Finished copies go in a tray marked Ready to check."
       },
-      "proposals": {
-        "title": "Your proposals",
-        "body": "You get three builds for your team, each with a price and a date."
-      },
-      "call": {
-        "title": "A call",
-        "body": "Book a call to go through the builds and ask your questions."
+      "brain": {
+        "title": "Company brain",
+        "body": "Answers questions using your company’s own emails, chats and files.",
+        "short": "Answers from your own emails, chats and files",
+        "alt": "A brass robot sits in a chair, joined by a glowing cord to a large dark globe. Signs for chats, emails and files are wired into the globe.",
+        "card": "Ask the company brain",
+        "question": "Have we made a folding table before?",
+        "answer": "Yes, for a hotel. The design team kept the drawing, and the client asked for a stronger hinge.",
+        "sourcesLabel": "Sources",
+        "sources": ["Drawing", "Email", "Chat"]
       }
     },
-    "contact": {
-      "title": "Talk to a person",
-      "body": "Do you have a question first? Email us, and a person will reply."
+    "house": {
+      "salesperson": "Salesperson {number}",
+      "talks": [
+        [
+          "Your new lead from the trade show hasn’t had a reply yet.",
+          "I’ll call now.",
+          "Great. I’ll remind you to follow up on Friday."
+        ],
+        [
+          "Just met the hotel buyer. They want samples.",
+          "Noted. I’ve added a to-do for you to send them tomorrow.",
+          "Thanks!"
+        ],
+        [
+          "One customer has gone quiet since spring. Shall I write a message to check in?",
+          "Yes please.",
+          "It’s ready. Change anything before you send it."
+        ],
+        [
+          "Good morning. One of your customers usually orders every spring and hasn’t yet. It’s his birthday today, so I’d suggest sending him a message to wish him a happy birthday.",
+          "Good idea. Can you draft it for me?"
+        ],
+        [
+          "Four of today’s five calls are done. The café owner is the last one.",
+          "Move it to tomorrow.",
+          "Done. I’ll remind you at 9."
+        ]
+      ],
+      "quotation": {
+        "title": "Quotation",
+        "item": "Item",
+        "quantity": "Qty",
+        "price": "Price",
+        "total": "Total",
+        "check": "Please confirm this price",
+        "items": ["Oak dining chair", "Round side table", "Tall blue vase"]
+      },
+      "request": "RFQ",
+      "requests": "RFQs",
+      "ready": "Ready to check"
+    },
+    "steps": {
+      "title": "From first question to finished build",
+      "account": {
+        "title": "Create your account",
+        "body": "Sign up with your email and invite code. If you don’t have a code, we’ll email you to arrange a call."
+      },
+      "interview": {
+        "title": "Tell us how your team works",
+        "body": "AI asks the questions, one at a time. You can stop and come back.",
+        "question": "How do customer orders reach you today?",
+        "answer": "WhatsApp, mostly. Someone copies them into a spreadsheet at the end of the day."
+      },
+      "proposals": {
+        "title": "Get three proposals",
+        "body": "Our team reads every answer, then sends you three builds within 2 working days.",
+        "pick": "Our pick"
+      },
+      "call": {
+        "title": "Choose one on a call",
+        "body": "Talk through the build you like with us, and ask anything."
+      },
+      "pilot": {
+        "title": "Try it with your team",
+        "body": "We build it. It’s ready to try within 3 to 4 weeks."
+      }
+    },
+    "end": {
+      "title": "Tell us how your team works",
+      "lead": "Answer our questions, and we’ll send you three builds within 2 working days."
     }
   },
   "app": {

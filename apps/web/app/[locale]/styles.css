@@ -1,1 +1,88 @@
-@import "@repo/design-system/public-site/globals.css";
+@import "@repo/design-system/styles/globals.css";
+
+/*
+ * Sizes. The plain styles are for phones and tall windows. `wide` is every
+ * other window; `medium`, `huge` and `low` are wide windows too.
+ */
+@custom-variant small (@media (width <= 760px) and (height <= 760px));
+@custom-variant wide (@media (width > 760px) and (aspect-ratio > 9 / 10));
+@custom-variant medium {
+  @media (760px < width <= 1200px) and (aspect-ratio > 9 / 10) {
+    @slot;
+  }
+}
+@custom-variant huge (@media (width >= 1700px) and (aspect-ratio > 9 / 10));
+@custom-variant low {
+  @media (width > 760px) and (height <= 780px) and (aspect-ratio > 9 / 10) {
+    @slot;
+  }
+}
+
+/* Chinese needs more room between lines, and none taken between letters. */
+@custom-variant zh (&:lang(zh-Hant));
+
+/*
+ * What the page is doing, as classes on <html>:
+ *
+ *   moving    the live model is used. Without it (reduced motion, or no
+ *             WebGL 2) the page shows still pictures
+ *   waiting   the words wait to fall into place
+ *   drawn     the model is on the page, so the flat logo behind it can go
+ *   covered   the steps cover the model
+ *   settled   the model is the flat logo again, and the steps' ring takes over
+ */
+@custom-variant moving (&:is(.moving *));
+@custom-variant waiting (&:is(.waiting *));
+@custom-variant drawn (&:is(.drawn *));
+@custom-variant covered (&:is(.covered *));
+@custom-variant settled (&:is(.settled *));
+
+@theme {
+  /* The sheets and screens in the examples, which are light. */
+  --color-paper: #f4eee2;
+  --color-paper-line: #d3ccbd;
+  --color-paper-muted: #575145;
+  --color-person: #d8d0c0;
+  --color-agent: #d6a468;
+  --color-check: #f0d9b4;
+  --color-check-foreground: #6b4310;
+  --color-pick: #3a2e20;
+}
+
+:root {
+  /* The page under the navbar, and the space at its sides. */
+  --view: calc(100svh - var(--navbar-height));
+  --gutter: 1.25rem;
+  /* The logo beside the steps, whose ring fills up. */
+  --ring-size: min(36vw, calc(var(--view) - 190px), 560px);
+  --ring-top: calc(var(--navbar-height) + (var(--view) - var(--ring-size)) / 2);
+}
+@media (width > 760px) {
+  :root {
+    --gutter: max(3rem, 3.34vw);
+  }
+}
+
+html {
+  scroll-padding-top: var(--navbar-height);
+}
+html.moving {
+  scroll-behavior: smooth;
+}
+body {
+  overflow-x: clip;
+}
+
+/* Keeps the navigation readable where the house is behind it. */
+@utility bg-fade {
+  background: linear-gradient(
+    90deg,
+    #0e0d0a 8%,
+    #0e0d0af0 30%,
+    #0e0d0adc 52%,
+    #0e0d0aa8 65%,
+    #0e0d0a48 80%,
+    #0e0d0a12 93%,
+    #0e0d0a00
+  );
+}

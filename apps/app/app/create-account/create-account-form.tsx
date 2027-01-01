@@ -3,13 +3,29 @@
 import { Button } from "@repo/design-system/components/ui/button";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useEffect, useRef } from "react";
 import { createAccount } from "@/app/actions/joining";
 import { FORM, TEXT_LINK } from "@/components/auth-shell";
 import { FormField, FormMessage } from "@/components/form-field";
 import { useFormAction } from "@/lib/use-form-action";
 
+// The public site sends the address someone typed there, after the #.
+const useEmailFromSite = () => {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const { hash, pathname } = window.location;
+    const email = new URLSearchParams(hash.slice(1)).get("email");
+    if (email && input.current) {
+      input.current.value = email;
+      window.history.replaceState(null, "", pathname);
+    }
+  }, []);
+  return input;
+};
+
 export const CreateAccountForm = () => {
   const t = useTranslations("auth");
+  const email = useEmailFromSite();
   const [state, onSubmit, pending] = useFormAction(createAccount, {
     status: "idle",
   });
@@ -29,6 +45,7 @@ export const CreateAccountForm = () => {
         label={t("fields.email")}
         name="email"
         placeholder={t("signUp.emailPlaceholder")}
+        ref={email}
         required
         type="email"
       />

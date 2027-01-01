@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @source "../**/*.{ts,tsx}";
-@source not "../public-site";
 
 @plugin "@tailwindcss/typography";
 
