@@ -195,7 +195,7 @@ Prices are worked out in code from what a build needs (names normalised, counted
 - **Design direction:** Agentic Maison (Sean, 2026-12-28): stone or black ground, one typeface, brass buttons, square corners, no shadows. Light and dark; the page follows the device until the person picks a mode.
 - **Colours (`packages/design-system/styles/globals.css`):** the exact values of the design's `tokens.css`, checked by `contrast.test.ts` in both modes. Red is only for error text.
 - **Typography:** Mona Sans, then Noto Sans HK for Han characters. Body text is 18px and nothing is smaller than 16px.
-- **Public site:** `apps/web` keeps the old orange look, frozen in `packages/design-system/public-site`, until it is retired.
+- **Public site:** `apps/web` is the landing page "the round house" (Sean, 2027-01-01): the logo seen from above tilts into a round house that opens on three example builds. Always dark.
 - **Localization:** Every customer-facing string lives in both `packages/internationalization/messages/en.json` and `zh-Hant.json` (parity enforced by tests). The English is the design's wording. The Chinese is a draft, written not to belong to one place; a native reader checks it before release. Nothing a customer reads ties the company to Hong Kong. Operator screens (`/ops`) are English-only with inline strings.
 
 ---
